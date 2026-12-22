@@ -24,8 +24,8 @@ class ReportController extends Controller
             $mine = $this->context->role()->value === 'cashier';
             $sales = fn () => Sale::query()->when($mine, fn ($q) => $q->where('user_id', $request->user()->id));
             $data['sales_count'] = $sales()->where('status', 'posted')->where('occurred_at', '>=', $start)->where('occurred_at', '<', $end)->count();
-            $data['recent'] = $sales()->with('customer:id,name')->latest('occurred_at')->limit(6)->get()
-                ->map(fn (Sale $s) => $s->only('id', 'number', 'status', 'total', 'due', 'occurred_at') + ['customer' => $s->customer?->name]);
+            $data['recent'] = $sales()->with(['customer:id,name', 'items:id,sale_id,name'])->latest('occurred_at')->limit(6)->get()
+                ->map(fn (Sale $s) => $s->only('id', 'number', 'status', 'total', 'due', 'occurred_at') + ['customer' => $s->customer?->name, 'products' => $s->items->pluck('name')->all()]);
         }
         if ($this->context->can(Permission::ViewReports)) {
             $data += [

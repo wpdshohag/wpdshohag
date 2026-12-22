@@ -1,0 +1,77 @@
+"use client";
+
+import clsx from "clsx";
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { useDeferredValue, useState } from "react";
+import { buttonClass, Choice, Empty, Loading, LoadError, PageHead, Pager, SearchBox, Tag } from "@/components/ui";
+import { api, type Page, type SaleRow } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
+import { isZero } from "@/lib/money";
+
+type Status = "all" | "due" | "reversed";
+
+const dhakaDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" });
+/** Rows arrive newest first, so one pass is enough. */
+function byDay(rows: SaleRow[]) {
+  const days: { date: string; rows: SaleRow[] }[] = [];
+  for (const row of rows) {
+    const date = dhakaDate.format(new Date(row.occurred_at));
+    if (days.at(-1)?.date === date) days.at(-1)!.rows.push(row);
+    else days.push({ date, rows: [row] });
+  }
+  return days;
+}
+
+export default function SalesPage() {
+  const { t, money, longDay, time, products } = useI18n();
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<Status>("all");
+  const [page, setPage] = useState(1);
+  const query = useDeferredValue(search.trim());
+  const list = useQuery({
+    queryKey: ["sales", query, status, page],
+    queryFn: () => api<Page<SaleRow>>("GET", `sales?${new URLSearchParams({ search: query, status: status === "all" ? "" : status, page: String(page) })}`),
+    placeholderData: (previous) => previous,
+  });
+  const blank = list.data?.meta.total === 0 && !query && status === "all";
+
+  return (
+    <>
+      <PageHead title={t("nav.sales")} />
+      {list.error ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : blank ? (
+        <Empty title={t("sales.empty")} hint={t("sales.empty.hint")}><Link href="/pos" className={buttonClass("primary")}>{t("nav.pos")}</Link></Empty>
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-2 px-4 pb-4 lg:px-8">
+            <SearchBox value={search} placeholder={t("sales.search")} onChange={(v) => { setSearch(v); setPage(1); }} />
+            <Choice<Status> hideLabel label={t("common.show")} value={status} onChange={(v) => { setStatus(v); setPage(1); }}
+              options={[{ value: "all", label: t("common.all") }, { value: "due", label: t("sales.due") }, { value: "reversed", label: t("sales.reversed") }]} />
+          </div>
+          {list.data.data.length === 0 ? <Empty title={t("common.nothing")} hint={t("common.nothing.hint")} /> : (
+            byDay(list.data.data).map(({ date, rows }) => (
+              <section key={date} className="pb-5">
+                <h2 className="px-4 pb-1.5 font-medium text-ink-2 lg:px-8">{longDay(date)}</h2>
+                <ul className="divide-y divide-line border-y border-line bg-sheet">
+                  {rows.map((sale) => (
+                    <li key={sale.id}>
+                      <Link href={`/sales/view?id=${sale.id}`} className="flex min-h-16 items-center gap-4 px-4 py-2 hover:bg-sunk lg:px-8">
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-lg leading-snug font-medium">{sale.customer?.name ?? products(sale.products)}</span>
+                          <span className="num block truncate text-sm text-ink-2">{sale.number}, {time(sale.occurred_at)}{sale.customer && `, ${products(sale.products)}`}</span>
+                        </span>
+                        {sale.status === "reversed" ? <Tag>{t("receipt.cancelled")}</Tag> : !isZero(sale.due) && <Tag tone="khata">{t("receipt.due")} {money(sale.due)}</Tag>}
+                        <span className={clsx("num w-20 text-right text-lg font-semibold sm:w-24", sale.status === "reversed" && "text-ink-3 line-through")}>{money(sale.total)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))
+          )}
+          <Pager {...list.data.meta} onChange={setPage} />
+        </>
+      )}
+    </>
+  );
+}

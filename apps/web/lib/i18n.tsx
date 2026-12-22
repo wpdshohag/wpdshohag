@@ -1,0 +1,93 @@
+"use client";
+
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { ApiError } from "./api";
+import { trimQuantity } from "./money";
+import { strings, type StringKey } from "./strings";
+
+export type Language = "bn" | "en";
+type Values = Record<string, string | number>;
+const ZONE = "Asia/Dhaka";
+
+function build(language: Language) {
+  const index = language === "bn" ? 0 : 1;
+  const locale = language === "bn" ? "bn-BD" : "en-IN";
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
+  const whole = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+  const exact = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const day = new Intl.DateTimeFormat(locale, { timeZone: ZONE, day: "numeric", month: "short", ...(language === "bn" && { numberingSystem: "beng" }) });
+  const longDay = new Intl.DateTimeFormat(locale, { timeZone: ZONE, weekday: "long", day: "numeric", month: "long" });
+  const time = new Intl.DateTimeFormat(locale, { timeZone: ZONE, hour: "numeric", minute: "2-digit" });
+  const hour = new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, hour: "2-digit", hourCycle: "h23" });
+  /** People say "রাত ৮:৪৫", not "৮:৪৫ PM". */
+  const partOfDay = (date: Date) => {
+    const h = Number(hour.format(date));
+    return h < 4 ? "রাত" : h < 6 ? "ভোর" : h < 12 ? "সকাল" : h < 15 ? "দুপুর" : h < 18 ? "বিকাল" : h < 20 ? "সন্ধ্যা" : "রাত";
+  };
+
+  const count = (value: string | number) => number.format(value as Intl.StringNumericLiteral);
+  /** Whole taka stay short; paisa appear only when there are any. Strings are formatted exactly. */
+  const money = (value: string) => {
+    const negative = value.startsWith("-");
+    const absolute = value.replace("-", "") as Intl.StringNumericLiteral;
+    return `${negative ? "−" : ""}৳${(/\.(?!0*$)/.test(absolute) ? exact : whole).format(absolute)}`;
+  };
+  const t = (key: StringKey, values?: Values) =>
+    strings[key][index].replace(/\{(\w+)\}/g, (_, name: string) => {
+      const value = values?.[name] ?? "";
+      return typeof value === "number" ? count(value) : value;
+    });
+
+  return {
+    language, t, money, count,
+    quantity: (value: string) => count(trimQuantity(value)),
+    day: (iso: string) => day.format(new Date(iso.length === 10 ? `${iso}T12:00:00+06:00` : iso)),
+    longDay: (iso: string) => longDay.format(new Date(iso.length === 10 ? `${iso}T12:00:00+06:00` : iso)),
+    time: (iso: string) => {
+      const date = new Date(iso);
+      if (language === "en") return time.format(date);
+      const clock = time.formatToParts(date).filter((p) => p.type === "hour" || p.type === "minute").map((p) => p.value).join(":");
+      return `${partOfDay(date)} ${clock}`;
+    },
+    /** What was sold, in one line: the first two names and how many more. */
+    products: (names: string[]) => names.slice(0, 2).join(", ") + (names.length > 2 ? ` ${t("sales.more", { count: names.length - 2 })}` : ""),
+    /** Known units are translated; anything else a shop typed is shown as it is. */
+    unit: (unit: string) => (`unit.${unit}` in strings ? t(`unit.${unit}` as StringKey) : unit),
+    errorText: (error: unknown) => {
+      if (!(error instanceof ApiError)) return t("error.server");
+      const key = `error.${error.code}` as StringKey;
+      if (!(key in strings)) return t("error.server");
+      const values = Object.fromEntries(Object.entries(error.details).map(([name, value]) => [
+        name,
+        ["price", "limit", "balance", "due"].includes(name) ? money(value) : ["available", "limit_percent"].includes(name) ? count(trimQuantity(value)) : value,
+      ]));
+      return t(key, values);
+    },
+  };
+}
+
+export type I18n = ReturnType<typeof build> & { setLanguage: (language: Language) => void };
+const Context = createContext<I18n | null>(null);
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [language, setLanguage] = useState<Language>("bn");
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved choice exists only in the browser
+    if (localStorage.getItem("dokanos.language") === "en") setLanguage("en");
+  }, []);
+  const value = useMemo(() => ({
+    ...build(language),
+    setLanguage: (next: Language) => {
+      localStorage.setItem("dokanos.language", next);
+      document.documentElement.lang = next;
+      setLanguage(next);
+    },
+  }), [language]);
+  return <Context value={value}>{children}</Context>;
+}
+
+export function useI18n() {
+  const value = useContext(Context);
+  if (!value) throw new Error("useI18n needs I18nProvider");
+  return value;
+}

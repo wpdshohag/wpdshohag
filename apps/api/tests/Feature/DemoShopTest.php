@@ -1,0 +1,20 @@
+<?php
+
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+test('the example shop has a month of trade and its books balance', function () {
+    $user = User::create(['name' => 'Owner', 'phone' => '01710000999', 'password' => 'secret-pass'])->fresh();
+    $this->artisan('dokanos:demo', ['phone' => '01710000999'])->assertSuccessful();
+
+    $id = $this->actingAs($user)->getJson('/api/v1/auth/me')->json('data.shops.0.id');
+    $shop = new Shop($id, $user);
+    $shop->assertBooksAgree();
+    $counts = $shop->inside(fn () => DB::selectOne('SELECT (SELECT count(*) FROM sales) sales, (SELECT count(*) FROM sales WHERE occurred_at > now()) future, (SELECT count(*) FROM purchases) purchases'));
+    expect($counts->sales)->toBeGreaterThan(300)->and($counts->future)->toBe(0)->and($counts->purchases)->toBeGreaterThan(3);
+});
+
+test('example records are refused in production', function () {
+    $this->app['env'] = 'production';
+    $this->artisan('dokanos:demo', ['phone' => '01710000999'])->assertFailed();
+});

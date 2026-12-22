@@ -34,6 +34,7 @@ class CatalogController extends Controller
             'search' => ['nullable', 'string', 'max:100'],
             'category_id' => ['nullable', 'uuid'],
             'filter' => ['nullable', 'in:low,inactive'],
+            'sort' => ['nullable', 'in:popular'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:500'],
         ]);
         $page = ProductVariant::query()->with(['product.category'])
@@ -46,6 +47,10 @@ class CatalogController extends Controller
                 $q->where(fn ($q) => $q->where('products.name', 'ilike', $like)->orWhere('products.name_alt', 'ilike', $like)
                     ->orWhere('product_variants.sku', 'ilike', $like)->orWhere('product_variants.barcode', $search));
             })
+            // The till shows what this shop sells most often first.
+            ->when(($filters['sort'] ?? null) === 'popular', fn ($q) => $q
+                ->leftJoinSub($reports->saleCounts(30), 'popular', 'popular.variant_id', '=', 'product_variants.id')
+                ->orderByRaw('coalesce(popular.times, 0) DESC'))
             ->orderBy('products.name')->orderBy('product_variants.id')->paginate($filters['per_page'] ?? 30);
         $stock = $this->stockFor($page->pluck('id')->all());
 

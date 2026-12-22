@@ -6,6 +6,7 @@ use App\Enums\Account;
 use App\Support\Decimal;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /** Every figure is read from posted ledger lines, so screens and reports always agree. */
@@ -105,6 +106,15 @@ final class ReportService
             ->groupBy('i.variant_id', 'i.unit')->orderByRaw('sum(i.line_total) DESC')->limit($limit)
             ->selectRaw('i.variant_id, max(i.name) AS name, i.unit, sum(i.quantity)::text AS quantity, sum(i.line_total)::text AS amount')
             ->get()->all();
+    }
+
+    /** How many times each product was sold in the last days, for ordering lists. */
+    public function saleCounts(int $days): Builder
+    {
+        return DB::table('sale_items as i')->join('sales as s', 's.id', '=', 'i.sale_id')
+            ->where('i.tenant_id', $this->context->tenant()->id)->where('s.status', 'posted')
+            ->where('s.occurred_at', '>=', now()->subDays($days))
+            ->groupBy('i.variant_id')->selectRaw('i.variant_id, count(*) AS times');
     }
 
     /** Money received and paid out by method. */

@@ -142,3 +142,13 @@ test('the database refuses an unbalanced journal entry', function () {
         DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
     })))->toThrow(QueryException::class, 'unbalanced');
 });
+
+test('the till lists what this shop sells most often first', function () {
+    $shop = shop();
+    $shop->product(['name' => 'Apple']);
+    $often = $shop->product(['name' => 'Zinc']);
+    $shop->sell($often, '1', ['payments' => [['method' => 'cash', 'amount' => '102']]])->assertCreated();
+    $names = fn (string $query) => array_column($shop->get("products{$query}")->assertOk()->json('data'), 'name');
+    expect($names('?sort=popular'))->toBe(['Zinc', 'Apple'])->and($names(''))->toBe(['Apple', 'Zinc']);
+    expect($shop->get('sales')->json('data.0.products'))->toBe(['Zinc']);
+});

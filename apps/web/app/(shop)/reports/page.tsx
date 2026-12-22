@@ -1,0 +1,99 @@
+"use client";
+
+import clsx from "clsx";
+import { useQuery } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { DailyChart } from "@/components/daily-chart";
+import { Choice, Loading, LoadError, PageHead, TextField } from "@/components/ui";
+import { api, type Daily, type Flow, type ProfitLoss, type TopProduct } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
+import { isZero } from "@/lib/money";
+import type { StringKey } from "@/lib/strings";
+
+type Period = "today" | "week" | "month" | "last_month" | "custom";
+type Report = { summary: ProfitLoss; expenses: { category: string; amount: string }[]; money_flow: Flow[]; top_products: TopProduct[]; daily: Daily[] };
+
+const dhakaToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
+const shift = (date: string, change: (d: Date) => void) => { const d = new Date(`${date}T00:00:00Z`); change(d); return d.toISOString().slice(0, 10); };
+function rangeFor(period: Exclude<Period, "custom">) {
+  const today = dhakaToday();
+  const first = `${today.slice(0, 7)}-01`;
+  if (period === "today") return { from: today, to: today };
+  if (period === "week") return { from: shift(today, (d) => d.setUTCDate(d.getUTCDate() - 6)), to: today };
+  if (period === "month") return { from: first, to: today };
+  return { from: shift(first, (d) => d.setUTCMonth(d.getUTCMonth() - 1)), to: shift(first, (d) => d.setUTCDate(0)) };
+}
+
+export default function ReportsPage() {
+  const { t, money, quantity, unit } = useI18n();
+  const [period, setPeriod] = useState<Period>("month");
+  const [custom, setCustom] = useState(() => rangeFor("month"));
+  const range = period === "custom" ? custom : rangeFor(period);
+  const valid = !!range.from && !!range.to && range.from <= range.to;
+  const report = useQuery({
+    queryKey: ["report", range.from, range.to], enabled: valid, placeholderData: (previous) => previous,
+    queryFn: () => api<{ data: Report }>("GET", `reports/profit-loss?from=${range.from}&to=${range.to}`).then((r) => r.data),
+  });
+  const s = report.data?.summary;
+  const line = (label: StringKey, value: string, kind: "plain" | "minus" | "sum" = "plain") => (
+    <div className={clsx("flex items-baseline justify-between gap-4 px-4 py-2.5 lg:px-6", kind === "sum" ? "border-y border-line-strong text-lg font-semibold" : "text-ink-2")}>
+      <dt>{t(label)}</dt><dd className={clsx("num", kind !== "sum" && "text-ink")}>{kind === "minus" && !isZero(value) ? "− " : ""}{money(kind === "minus" ? value.replace("-", "") : value)}</dd>
+    </div>
+  );
+  const loss = s?.net_profit.startsWith("-");
+
+  return (
+    <>
+      <PageHead title={t("nav.reports")} />
+      <div className="space-y-3 px-4 pb-5 lg:px-8">
+        <Choice<Period> hideLabel label={t("common.date")} value={period} onChange={(p) => { if (p === "custom" && period !== "custom") setCustom(rangeFor(period)); setPeriod(p); }}
+          options={(["today", "week", "month", "last_month", "custom"] as const).map((value) => ({ value, label: t(`report.${value}`) }))} />
+        {period === "custom" && (
+          <div className="grid max-w-sm grid-cols-2 gap-3">
+            <TextField type="date" label={t("report.from")} value={custom.from} max={custom.to} onChange={(from) => setCustom({ ...custom, from })} />
+            <TextField type="date" label={t("report.to")} value={custom.to} min={custom.from} onChange={(to) => setCustom({ ...custom, to })} />
+          </div>
+        )}
+      </div>
+      {report.error ? <LoadError error={report.error} retry={() => report.refetch()} /> : !report.data || !s ? <Loading /> : (
+        <div className="lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-10 lg:px-8">
+          <section>
+            <dl className="border-y border-line bg-sheet lg:border-x">
+              {line("report.sales", s.sales)}
+              {line("report.discounts", s.discounts, "minus")}
+              {line("report.net_sales", s.net_sales, "sum")}
+              {line("report.cost", s.cost_of_goods, "minus")}
+              {line("report.gross", s.gross_profit, "sum")}
+              {line("report.expenses", s.expenses, "minus")}
+              {!isZero(s.stock_loss) && line("report.stock_loss", s.stock_loss, s.stock_loss.startsWith("-") ? "plain" : "minus")}
+              <div className={clsx("flex items-baseline justify-between gap-4 border-t-4 border-double border-ink-2 px-4 py-4 lg:px-6", loss ? "text-khata" : "text-green-deep")}>
+                <dt className="text-lg font-semibold">{t(loss ? "report.net.loss" : "report.net")}</dt>
+                <dd className="num text-3xl leading-none font-bold">{money(s.net_profit.replace("-", ""))}</dd>
+              </div>
+            </dl>
+            <p className="max-w-prose px-4 pt-3 text-ink-2 lg:px-0">{t("report.explain")}</p>
+          </section>
+          <div className="space-y-8 px-4 pt-8 lg:px-0 lg:pt-0">
+            {report.data.daily.length > 1 && report.data.daily.length <= 62 && <DailyChart days={report.data.daily} title={t("report.daily")} />}
+            {report.data.money_flow.some((f) => !isZero(f.received) || !isZero(f.paid)) && (
+              <Table title={t("report.flow")} head={["", t("report.in"), t("report.out")]}
+                rows={report.data.money_flow.filter((f) => !isZero(f.received) || !isZero(f.paid)).map((f) => [t(`method.${f.method}` as StringKey), money(f.received), money(f.paid)])} />
+            )}
+            {report.data.expenses.length > 0 && <Table title={t("report.by_expense")} head={["", t("common.amount")]} rows={report.data.expenses.map((e) => [t(`expense.${e.category}` as StringKey), money(e.amount)])} />}
+            {report.data.top_products.length > 0 && <Table title={t("report.top")} head={["", t("purchase.quantity"), t("common.amount")]} rows={report.data.top_products.map((p) => [p.name, `${quantity(p.quantity)} ${unit(p.unit)}`, money(p.amount)])} />}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Table({ title, head, rows }: { title: string; head: string[]; rows: ReactNode[][] }) {
+  return (
+    <table className="w-full">
+      <caption className="pb-1 text-left text-lg font-semibold">{title}</caption>
+      <thead className="border-b border-line-strong text-sm text-ink-2"><tr>{head.map((h, i) => <th key={i} className={clsx("py-1 font-medium", i ? "text-right" : "text-left")}>{h}</th>)}</tr></thead>
+      <tbody className="divide-y divide-line">{rows.map((row, r) => <tr key={r}>{row.map((cell, i) => <td key={i} className={clsx("py-2", i ? "num text-right" : "pr-3")}>{cell}</td>)}</tr>)}</tbody>
+    </table>
+  );
+}

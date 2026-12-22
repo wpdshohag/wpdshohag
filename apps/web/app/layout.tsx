@@ -1,0 +1,25 @@
+import type { Metadata, Viewport } from "next";
+import { Providers } from "@/components/providers";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "DokanOS",
+  description: "দোকানের বিক্রি, স্টক, বাকি আর লাভের হিসাব এক জায়গায়।",
+  icons: { icon: "/app/icon.svg" },
+  robots: { index: false },
+};
+export const viewport: Viewport = { themeColor: "#0b6343" };
+
+// Runs before the first paint, so a dark theme or English page never flashes.
+const boot = `try{var d=document.documentElement;if(localStorage.getItem("dokanos.theme")==="dark")d.dataset.theme="dark";if(localStorage.getItem("dokanos.language")==="en")d.lang="en"}catch(e){}`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="bn" suppressHydrationWarning>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: boot }} />
+        <Providers>{children}</Providers>
+      </body>
+    </html>
+  );
+}

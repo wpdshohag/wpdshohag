@@ -24,7 +24,7 @@ class SaleController extends Controller
             'to' => ['nullable', 'date_format:Y-m-d', 'required_with:from', 'after_or_equal:from'],
             'status' => ['nullable', 'in:due,reversed'],
         ]);
-        $page = Sale::with(['customer:id,name', 'user:id,name'])
+        $page = Sale::with(['customer:id,name', 'user:id,name', 'items:id,sale_id,name'])
             // A cashier sees their own sales only.
             ->when($this->context->role()->value === 'cashier', fn ($q) => $q->where('user_id', $request->user()->id))
             ->when($filters['from'] ?? null, function ($q) use ($filters, $reports) {
@@ -82,6 +82,7 @@ class SaleController extends Controller
         return $sale->only('id', 'number', 'status', 'total', 'paid', 'due', 'occurred_at') + [
             'customer' => $sale->customer?->only('id', 'name'),
             'cashier' => $sale->user->name,
+            'products' => $sale->items->pluck('name')->all(),
         ];
     }
 

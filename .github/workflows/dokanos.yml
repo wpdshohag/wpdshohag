@@ -1,0 +1,41 @@
+name: DokanOS
+on:
+  pull_request:
+    paths: ["apps/**", ".github/workflows/dokanos.yml"]
+  push:
+    branches: [main]
+    paths: ["apps/**", ".github/workflows/dokanos.yml"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGPASSWORD: postgres
+      DB_PASSWORD: dokanos
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.3", extensions: "pdo_pgsql, bcmath, intl, pcntl", coverage: none }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      # The app role is not a superuser. A superuser would skip row-level security.
+      - run: |
+          psql -h 127.0.0.1 -U postgres -c "CREATE ROLE dokanos LOGIN PASSWORD 'dokanos'"
+          psql -h 127.0.0.1 -U postgres -c "CREATE DATABASE dokanos_test OWNER dokanos"
+          psql -h 127.0.0.1 -U postgres -c "CREATE DATABASE dokanos_e2e OWNER dokanos"
+      - run: composer install --no-interaction --prefer-dist && cp .env.example .env && php artisan key:generate
+        working-directory: apps/api
+      - run: vendor/bin/pint --test && vendor/bin/pest
+        working-directory: apps/api
+      - run: npm ci && npm run lint && npm run typecheck && npm test && npm run deploy:local
+        working-directory: apps/web
+      - run: npx playwright install --with-deps chromium && npm run e2e
+        working-directory: apps/web
