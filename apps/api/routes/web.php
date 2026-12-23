@@ -24,6 +24,7 @@ Route::fallback(function (string $path = '') {
                 'txt' => 'text/plain; charset=utf-8',
                 'js' => 'text/javascript; charset=utf-8',
                 'webmanifest' => 'application/manifest+json',
+                'apk' => 'application/vnd.android.package-archive',
                 'svg' => 'image/svg+xml',
                 default => null,
             };

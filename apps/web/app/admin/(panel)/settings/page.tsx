@@ -6,12 +6,13 @@ import { PasswordField } from "@/components/password";
 import { useToast } from "@/components/providers";
 import { Button, ErrorNote, Loading, LoadError, NumberField, PageHead, TextField, useFieldError } from "@/components/ui";
 import { useWords, type PlanName } from "@/lib/admin";
+import { SmsSettings, type SmsAccount } from "@/components/sms-settings";
 import { api } from "@/lib/api";
 import { parseNumber, trimQuantity } from "@/lib/money";
 import { useSave } from "@/lib/session";
 
 type PlanRow = PlanName & { monthly_price: string; max_products: number | null; max_staff: number | null; max_branches: number | null; monthly_sms: number; monthly_questions: number };
-type Settings = { bkash: string | null; nagad: string | null; support_phone: string | null; plans: PlanRow[] };
+type Settings = { bkash: string | null; nagad: string | null; support_phone: string | null; sms: SmsAccount; plans: PlanRow[] };
 
 export default function AdminSettings() {
   const { w } = useWords();
@@ -22,6 +23,7 @@ export default function AdminSettings() {
     <>
       <PageHead title={w("সেটিংস", "Settings")} />
       <div className="divide-y divide-line border-y border-line bg-sheet [&>*]:px-4 [&>*]:py-6 lg:[&>*]:px-8">
+        <SmsSettings account={view.data.sms} />
         <Numbers settings={view.data} />
         <section>
           <h2 className="text-lg font-semibold">{w("প্ল্যান ও দাম", "Plans and prices")}</h2>

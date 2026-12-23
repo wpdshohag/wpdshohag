@@ -85,10 +85,11 @@ export function Choice<T extends string>({ label, value, options, onChange, hide
   return (
     <fieldset className="min-w-0">
       <legend className={hideLabel ? "sr-only" : "mb-1 font-medium"}>{label}</legend>
-      <div className="flex flex-wrap gap-2">
+      {/* On a phone, filters above a list stay on one line that slides sideways, so the list starts higher. */}
+      <div className={clsx("flex flex-wrap gap-2", hideLabel && "[scrollbar-width:none] max-lg:-m-1 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:p-1")}>
         {options.map((option) => (
           <label key={option.value} className={clsx(
-            "inline-flex min-h-11 cursor-pointer items-center rounded-md border px-3.5 font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-green",
+            "relative inline-flex shrink-0 min-h-11 cursor-pointer items-center rounded-md border px-3.5 font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-green",
             option.value === value ? "border-green bg-green-soft text-green-deep" : "border-line-strong bg-sheet hover:bg-sunk",
           )}>
             <input type="radio" name={name} className="sr-only" checked={option.value === value} onChange={() => onChange(option.value)} />

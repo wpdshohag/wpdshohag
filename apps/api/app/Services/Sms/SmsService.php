@@ -31,23 +31,35 @@ final class SmsService
 
             return SmsMessage::create([
                 'tenant_id' => $tenant, 'customer_id' => $customer->id, 'user_id' => auth()->id(), 'phone' => $customer->phone,
-                'purpose' => 'due', 'body' => $text, 'parts' => self::parts($text), 'status' => 'sending', 'provider' => config('dokanos.sms.driver'),
+                'purpose' => 'due', 'body' => $text, 'parts' => self::parts($text), 'status' => 'sending', 'provider' => $this->gateway->name(),
             ]);
         });
 
         return $this->deliver($message, $text);
     }
 
-    public function sendCode(string $phone, string $code, int $minutes): void
+    public function sendCode(string $phone, string $code): void
     {
         $this->assertConnected();
-        $text = "DokanOS code: {$code}. Valid for {$minutes} minutes. Do not share it.";
+        // BulkSMSBD asks for these very words for codes. Other wordings may be held back.
+        $text = "Your DokanOS OTP is {$code}";
         $message = TenantContext::asPlatform(fn () => $this->deliver(SmsMessage::create([
-            'phone' => $phone, 'purpose' => 'code', 'parts' => self::parts($text), 'status' => 'sending', 'provider' => config('dokanos.sms.driver'),
+            'phone' => $phone, 'purpose' => 'code', 'parts' => self::parts($text), 'status' => 'sending', 'provider' => $this->gateway->name(),
         ]), $text));
         if ($message->status === 'failed') {
-            throw new DomainRuleException('sms_failed', 'The SMS could not be sent.', 422);
+            throw new DomainRuleException('code_not_sent', 'The code could not be sent.', 422);
         }
+    }
+
+    /** The panel's own check that the account works. The answer is what the provider said. */
+    public function sendTest(string $phone): SmsMessage
+    {
+        $this->assertConnected();
+        $text = 'DokanOS test message. SMS is working.';
+
+        return TenantContext::asPlatform(fn () => $this->deliver(SmsMessage::create([
+            'phone' => $phone, 'purpose' => 'test', 'parts' => self::parts($text), 'status' => 'sending', 'provider' => $this->gateway->name(),
+        ]), $text));
     }
 
     /** How many messages the network charges for. Bangla letters make each part shorter. */

@@ -16,14 +16,29 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21, cache: gradle }
-      # The runner has the Android SDK and Gradle. The release bundle is left unsigned: the upload key is never here.
-      - run: gradle --no-daemon :app:lintRelease :app:assembleDebug :app:bundleRelease
+      # The runner has the Android SDK and Gradle. The release files are left unsigned: no key is ever here.
+      - run: gradle --no-daemon :app:lintRelease :app:assembleDebug :app:assembleRelease :app:bundleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: dokanos-android
           path: |
             apps/android/app/build/outputs/apk/debug/*.apk
+            apps/android/app/build/outputs/apk/release/*.apk
             apps/android/app/build/outputs/bundle/release/*.aab
+  # The label "apk" on a pull request also puts the unsigned APK on a draft release, which only people who can write here see.
+  apk:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'apk')
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: { contents: write }
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", TAG: "apk-pr-${{ github.event.pull_request.number }}" }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: dokanos-android }
+      - run: |
+          gh release delete "$TAG" --yes || true
+          gh release create "$TAG" --draft --title "Unsigned APK of $TAG" --notes "Built from ${{ github.event.pull_request.head.sha }}. Sign it before use." $(find . -name '*release*.apk')
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20

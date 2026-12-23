@@ -54,6 +54,8 @@
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
+  /* In the installed app, pulling down past the top must not reload a half-made bill. */
+  @media (display-mode: standalone), (display-mode: fullscreen) { html { overscroll-behavior-y: none; } }
   body { background: var(--color-page); color: var(--color-ink); font-size: 16px; line-height: 1.5; }
   button, a, label, select { touch-action: manipulation; }
   button:not(:disabled), select, summary { cursor: pointer; }
@@ -90,6 +92,8 @@
   .labels-sheet { display: flex; flex-wrap: wrap; width: 210mm; }
   .label { break-inside: avoid; }
   .labels:not(.labels-sheet) .label + .label { break-before: page; }
+  /* In the installed app, pulling down past the top must not reload a half-made bill. */
+  @media (display-mode: standalone), (display-mode: fullscreen) { html { overscroll-behavior-y: none; } }
   body { background: #fff; }
   .no-print { display: none !important; }
   .paper { page: paper; border: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }

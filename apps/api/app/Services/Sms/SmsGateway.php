@@ -4,6 +4,12 @@ namespace App\Services\Sms;
 
 interface SmsGateway
 {
+    /** A short name, kept with each message. */
+    public function name(): string;
+
+    /** Taka left in the account, or null when there is no clear answer. */
+    public function balance(): ?string;
+
     /**
      * Hands one message to the provider.
      *

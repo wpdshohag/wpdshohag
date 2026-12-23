@@ -114,7 +114,10 @@ function Frame({ children }: { children: ReactNode }) {
         {tabs.filter((item) => !item.needs || can(item.needs)).map((item) => (
           <Link key={item.href} href={item.href} aria-current={active(item) ? "page" : undefined}
             className={clsx(tab, active(item) ? "font-semibold text-green-deep" : "text-ink-2")}>
-            <item.icon size={21} strokeWidth={active(item) ? 2.3 : 1.8} aria-hidden /> {t(item.label)}
+            {item.href === "/pos"
+              ? <span className="-mt-5 grid size-11 place-items-center rounded-full bg-green text-sheet ring-4 ring-sheet"><item.icon size={22} aria-hidden /></span>
+              : <item.icon size={21} strokeWidth={active(item) ? 2.3 : 1.8} aria-hidden />}
+            {t(item.label)}
           </Link>
         ))}
         <button type="button" className={clsx(tab, "text-ink-2")} onClick={() => setMore(true)}>

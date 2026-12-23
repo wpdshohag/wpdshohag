@@ -19,7 +19,7 @@ export function useWords() {
 const actions: Record<string, [string, string]> = {
   "admin.signed_in": ["সাইন ইন", "Signed in"], "admin.password_changed": ["পাসওয়ার্ড বদল", "Changed password"], "shop.days_given": ["ফ্রি দিন দিয়েছেন", "Gave free days"],
   "shop.blocked": ["দোকান বন্ধ করেছেন", "Blocked shop"], "shop.unblocked": ["দোকান খুলেছেন", "Unblocked shop"], "payment.approved": ["টাকা মেনে নিয়েছেন", "Approved payment"],
-  "payment.refused": ["টাকা পাননি বলেছেন", "Refused payment"], "ticket.closed": ["প্রশ্ন শেষ করেছেন", "Closed question"], "settings.updated": ["সেটিংস বদল", "Changed settings"], "plan.updated": ["প্ল্যান বদল", "Changed plan"],
+  "payment.refused": ["টাকা পাননি বলেছেন", "Refused payment"], "ticket.closed": ["প্রশ্ন শেষ করেছেন", "Closed question"], "sms.connected": ["SMS অ্যাকাউন্ট যোগ", "Connected SMS"], "sms.removed": ["SMS অ্যাকাউন্ট সরানো", "Removed SMS"], "sms.tested": ["পরীক্ষার SMS", "Sent test SMS"], "settings.updated": ["সেটিংস বদল", "Changed settings"], "plan.updated": ["প্ল্যান বদল", "Changed plan"],
 };
 export const actionName = (action: string, bangla: boolean) => actions[action]?.[bangla ? 0 : 1] ?? action;
 /** The details of an event as short text. */
