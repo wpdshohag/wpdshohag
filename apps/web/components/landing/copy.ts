@@ -37,7 +37,7 @@ const bn = {
     ] },
     close: { sales: "বিক্রি", cost: "মালের কেনা দাম", expense: "খরচ (ভ্যান ভাড়া, চা-নাশতা)", profit: "আজ হাতে লাভ", expected: "খাতা বলছে ক্যাশে থাকবে", counted: "গুনে পেলেন", match: "মিলে গেছে" },
   },
-  real: { title: "ভেতরটা দেখতে এমন", body: "রাতের জন্য গাঢ় রং, দিনের জন্য উজ্জ্বল। একই দোকান ফোনে, ট্যাবে আর কম্পিউটারে।", caption: "DokanOS-এর আসল পর্দা, নমুনা দোকানের হিসাবসহ", desktop: "কম্পিউটারে আজকের হিসাবের পাতা", phone: "ফোনে বিক্রির পাতা" },
+  real: { title: "ভেতরটা দেখতে এমন", body: "রাতের জন্য গাঢ় রং, দিনের জন্য উজ্জ্বল। একই দোকান ফোনে, ট্যাবে আর কম্পিউটারে।", caption: "DokanOS-এর আসল পর্দা, নমুনা দোকানের হিসাবসহ", app: "Android অ্যাপ নামান", appNote: "Android ৮ বা তার পরের ফোনে চলে। অ্যাপ ছাড়াও ব্রাউজারে সবই পাবেন।", desktop: "কম্পিউটারে আজকের হিসাবের পাতা", phone: "ফোনে বিক্রির পাতা" },
   shops: {
     title: "যেমন দোকান, তেমন খাতা", lead: "মুদির মেয়াদ, কাপড়ের সাইজ, মোবাইলের IMEI। যার যেটা লাগে, সেটাই সামনে থাকে।",
     rows: [
@@ -123,7 +123,7 @@ const en: typeof bn = {
     ] },
     close: { sales: "Sales", cost: "Cost of goods", expense: "Expenses (van fare, tea)", profit: "Net profit today", expected: "The khata expects", counted: "You counted", match: "It matches" },
   },
-  real: { title: "This is what it looks like", body: "Dark for the night, bright for the day. The same shop on a phone, a tablet and a computer.", caption: "Real DokanOS screens with an example shop's records", desktop: "Today's figures on a computer", phone: "The till on a phone" },
+  real: { title: "This is what it looks like", body: "Dark for the night, bright for the day. The same shop on a phone, a tablet and a computer.", caption: "Real DokanOS screens with an example shop's records", app: "Get the Android app", appNote: "For Android 8 and later. Everything works in the browser too.", desktop: "Today's figures on a computer", phone: "The till on a phone" },
   shops: {
     title: "Every shop keeps its own kind of khata", lead: "Expiry for grocers, sizes for clothing, IMEI for phones. You see what your trade needs.",
     rows: [

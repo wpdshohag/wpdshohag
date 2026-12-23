@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, Plus } from "lucide-react";
+import { ArrowDown, Download, Plus } from "lucide-react";
 import Link from "next/link";
 import { Logo, Wordmark } from "@/components/logo";
 import { useBelongs } from "@/lib/belongs";
@@ -10,6 +10,9 @@ import { Day } from "./day";
 import { Khata } from "./khata";
 import { Prices, useOffers } from "./prices";
 import "./landing.css";
+
+/** Put on the server by deploy/cpanel.sh. */
+const apk = "/dokanos.apk";
 
 /** The public front page. Its colours do not follow dark mode: the page itself goes from morning to night. */
 export function Landing() {
@@ -51,7 +54,10 @@ export function Landing() {
 
         <section className="night bg-page pt-10 pb-24 text-ink lg:pt-16 lg:pb-36">
           <div className="wrap">
-            <div className="grid gap-4 border-t border-line-strong pt-12 lg:grid-cols-2 lg:gap-16 lg:pt-20"><h2 className="title">{c.real.title}</h2><p className="lead lg:self-end">{c.real.body}</p></div>
+            <div className="grid gap-4 border-t border-line-strong pt-12 lg:grid-cols-2 lg:gap-16 lg:pt-20"><h2 className="title">{c.real.title}</h2><div className="lg:self-end">
+              <p className="lead">{c.real.body}</p>
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2"><a href={apk} download className="inline-flex min-h-13 items-center gap-2 rounded-md bg-green px-6 text-lg font-semibold text-page hover:bg-green-deep"><Download size={20} aria-hidden /> {c.real.app}</a><p className="max-w-72 text-ink-2">{c.real.appNote}</p></div>
+            </div></div>
             <figure className="mt-12">
               <div className="screens">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a static export has no image server, and both files are already small */}
@@ -119,7 +125,7 @@ export function Landing() {
       <footer className="border-t border-line">
         <div className="wrap flex flex-wrap items-center gap-x-8 gap-y-4 py-8 text-ink-2">
           <span className="flex items-center gap-2"><Logo size={22} /> {c.end.made}</span>
-          <nav aria-label={c.nav.menu} className="flex flex-wrap gap-x-5 lg:ml-auto">{sections.map(([to, label]) => <a key={to} href={to} className="flex min-h-11 items-center hover:text-ink">{label}</a>)}</nav>
+          <nav aria-label={c.nav.menu} className="flex flex-wrap gap-x-5 lg:ml-auto">{sections.map(([to, label]) => <a key={to} href={to} className="flex min-h-11 items-center hover:text-ink">{label}</a>)}<a href={apk} download className="flex min-h-11 items-center hover:text-ink">{c.real.app}</a></nav>
           {phone && <a href={`tel:${phone}`} className="num flex min-h-11 items-center font-medium text-ink">{c.end.phone}: {phone}</a>}
         </div>
       </footer>

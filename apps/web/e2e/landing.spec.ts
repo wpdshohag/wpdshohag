@@ -24,6 +24,7 @@ test("a visitor tries the khata, sees today's prices and starts an account", asy
   await expect(page.getByText("সব খাতায় উঠেছে")).toBeVisible();
 
   await expect(page.locator("#price")).toContainText("৳১৯৯");
+  await expect(page.getByRole("main").getByRole("link", { name: "Android অ্যাপ নামান" })).toHaveAttribute("href", "/dokanos.apk");
   await click(page, "English");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("You do the selling.");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
