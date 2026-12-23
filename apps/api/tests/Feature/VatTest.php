@@ -22,7 +22,7 @@ test('VAT-1: VAT is taken out of the price and never counted as income', functio
     $shop->post('cashbook/moves', ['client_id' => (string) Str::uuid(), 'kind' => 'vat_paid', 'amount' => '15', 'method' => 'cash'])->assertCreated();
     $today = now('Asia/Dhaka')->toDateString();
     $shop->get("reports/vat?from={$today}&to={$today}")->assertOk()->assertJsonPath('data.owed', '0.00')
-        ->assertJsonPath('data.months.0', ['month' => substr($today, 0, 7), 'collected' => '30.00', 'returned' => '15.00', 'paid' => '15.00']);
+        ->assertJsonPath('data.months.0', ['month' => substr($today, 0, 7), 'collected' => '30.00', 'returned' => '15.00', 'credited' => '0.00', 'paid' => '15.00']);
     expect($shop->profit()['net_profit'])->toBe('70.00');
     $shop->assertBooksAgree();
 });

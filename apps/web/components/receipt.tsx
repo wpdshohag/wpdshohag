@@ -59,6 +59,7 @@ export function Receipt() {
             {!local && sale.status === "posted" && can("reverse_sale") && sale.returns.length === 0 && <Button className="text-khata" onClick={() => setCancelling(true)}>{t("sales.reverse")}</Button>}
             {sale.customer_phone && <a className={buttonClass()} href={`https://wa.me/88${sale.customer_phone}?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer">{t("receipt.whatsapp")}</a>}
             {!local && <Link href={`/sales/challan?id=${sale.id}`} className={buttonClass()}>{t("challan.title")}</Link>}
+            {sale.vat_invoice_number && <Link href={`/sales/vat?id=${sale.id}`} className={buttonClass()}>{t("mushak.invoice")}</Link>}
             {canSend && <Button onClick={() => setParcel("make")}>{t("delivery.make")}</Button>}
             <Button look="primary" onClick={() => window.print()}>{t("receipt.print")}</Button>
           </div>

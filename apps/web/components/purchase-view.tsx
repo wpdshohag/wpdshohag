@@ -19,6 +19,7 @@ type PurchaseItem = {
 type Purchase = {
   id: string;
   number: string; reference: string | null; subtotal: string; discount: string; total: string; paid: string; due: string; occurred_at: string;
+  vat: string; vat_credit: string; vat_invoice_number: string | null; vat_invoice_date: string | null;
   supplier: { id: string; name: string } | null; items: PurchaseItem[];
   returns: { id: string; number: string; total: string; credited: string; refunded: string; reason: string; occurred_at: string; user: string; serials: string[] }[];
 };
@@ -40,7 +41,7 @@ export function PurchaseView() {
       </PageHead>
       <p className="px-4 pb-4 text-lg lg:px-8">
         {p.supplier ? <Link className="font-medium text-green underline underline-offset-4" href={`/suppliers/view?id=${p.supplier.id}`}>{p.supplier.name}</Link> : t("purchase.supplier.none")}
-        <span className="num text-ink-2">, {day(p.occurred_at)}{p.reference && `, ${p.reference}`}</span>
+        <span className="num text-ink-2">, {day(p.occurred_at)}{p.reference && `, ${p.reference}`}{p.vat_invoice_number && `, ${t("mushak.supplier_invoice")} ${p.vat_invoice_number}${p.vat_invoice_date ? ` (${day(p.vat_invoice_date)})` : ""}`}</span>
       </p>
       <ul className="divide-y divide-line border-y border-line bg-sheet">
         {p.items.map((item) => (
@@ -58,6 +59,8 @@ export function PurchaseView() {
         {!isZero(p.discount) && total(t("receipt.subtotal"), p.subtotal)}
         {!isZero(p.discount) && total(t("pos.discount"), `-${p.discount}`)}
         {total(t("common.total"), p.total, true)}
+        {!isZero(p.vat) && total(t("vat.included"), p.vat)}
+        {!isZero(p.vat_credit) && total(t("mushak.claimed"), p.vat_credit)}
         {total(t("supplier.credit"), p.paid)}
         {!isZero(p.due) && total(t("receipt.due"), p.due)}
       </dl>

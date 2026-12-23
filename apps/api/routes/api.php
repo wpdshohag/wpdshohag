@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\ShopController;
 use App\Http\Controllers\Api\StockLotController;
 use App\Http\Controllers\Api\StockTransferController;
 use App\Http\Controllers\Api\SupportController;
+use App\Http\Controllers\Api\VatController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
@@ -74,6 +75,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('reports/profit-loss', [ReportController::class, 'profitLoss'])->middleware('can.shop:view_reports');
 
         Route::get('reports/vat', [ReportController::class, 'vat'])->middleware('can.shop:view_reports');
+        Route::middleware('can.shop:view_reports')->group(function () {
+            Route::get('vat/return', [VatController::class, 'return']);
+            Route::get('vat/large-bills', [VatController::class, 'largeBills']);
+            Route::get('vat/register', [VatController::class, 'registerPages']);
+            Route::get('vat/register/{variant}', [VatController::class, 'register'])->whereUuid('variant');
+        });
         Route::get('reports/employees', [ReportController::class, 'employees'])->middleware('can.shop:view_reports');
         Route::name('branches.')->group(function () {
             Route::get('branches', [BranchController::class, 'index'])->name('index');
@@ -130,6 +137,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('sales', [SaleController::class, 'index']);
             Route::get('sales/{sale}', [SaleController::class, 'show']);
             Route::post('sales', [SaleController::class, 'store']);
+            Route::get('sales/{sale}/vat', [VatController::class, 'papers']);
+            Route::put('sales/{sale}/vat', [VatController::class, 'buyer']);
             Route::get('sellers', [SaleController::class, 'sellers']);
         });
         Route::middleware('can.shop:sell')->group(function () {

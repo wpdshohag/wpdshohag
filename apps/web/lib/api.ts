@@ -113,13 +113,13 @@ export type Product = {
   sku: string | null; barcode: string | null; sale_price: string; wholesale_price: string | null; min_stock: string; stock: string;
   stock_value?: string; average_cost?: string; elsewhere?: { id: string; name: string; quantity: string }[];
 };
-export type Party = { id: string; name: string; phone: string | null; address: string | null; note: string | null; credit_limit?: string | null; balance: string; due_date?: string | null; last_reminded_at?: string | null; draft?: boolean };
+export type Party = { id: string; name: string; phone: string | null; address: string | null; note: string | null; credit_limit?: string | null; balance: string; due_date?: string | null; last_reminded_at?: string | null; draft?: boolean; vat_number?: string | null; national_id?: string | null };
 export type SaleRow = {
   id: string; number: string; status: "posted" | "reversed"; total: string; paid: string; due: string; occurred_at: string;
   customer: { id: string; name: string } | null; cashier: string; products: string[]; branch?: Branch;
 };
 export type Sale = SaleRow & {
-  subtotal: string; item_discount: string; invoice_discount: string; change: string; vat?: string; cost?: string; customer_phone: string | null;
+  subtotal: string; item_discount: string; invoice_discount: string; change: string; vat?: string; vat_invoice_number?: string | null; cost?: string; customer_phone: string | null;
   seller?: string | null; shop: Letterhead; delivery?: Delivery | null;
   items: { id: string; name: string; unit: string; quantity: string; unit_price: string; discount: string; line_total: string; returned: string; serials: string[]; warranty_until: string | null }[];
   payments: { method: Method; amount: string; reference: string | null }[];
@@ -139,7 +139,7 @@ export type Plan = {
 };
 export type ShopDetails = {
   name: string; business_type: string; phone: string | null; address: string | null; allow_negative_stock: boolean; cashier_discount_limit: string;
-  auto_reminders: boolean; assistant_enabled: boolean; letterhead: Letterhead; vat_rate: string | null; vat_number: string | null; sms: boolean;
+  auto_reminders: boolean; assistant_enabled: boolean; letterhead: Letterhead; vat_rate: string | null; vat_number: string | null; vat_signer_name: string | null; vat_signer_title: string | null; sms: boolean;
   plan: { id: string; name_bn: string; name_en: string; features: string[]; status: PlanStatus; ends_at: string | null };
 };
 export type PlanStatus = "trial" | "active" | "grace" | "ended" | "free";

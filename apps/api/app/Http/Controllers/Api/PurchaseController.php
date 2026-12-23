@@ -41,6 +41,10 @@ class PurchaseController extends Controller
             'supplier_id' => ['nullable', 'uuid'],
             'reference' => ['nullable', 'string', 'max:60'],
             'discount' => ['nullable', ...self::MONEY],
+            'vat' => ['nullable', ...self::MONEY],
+            'vat_claim' => ['nullable', 'boolean'],
+            'vat_invoice_number' => ['nullable', 'string', 'max:60'],
+            'vat_invoice_date' => ['nullable', 'date_format:Y-m-d'],
             'paid' => ['nullable', ...self::MONEY],
             'method' => ['nullable', Rule::enum(PaymentMethod::class)],
             'items' => ['required', 'array', 'min:1', 'max:200'],
@@ -85,7 +89,7 @@ class PurchaseController extends Controller
         $purchase->load(['branch', 'supplier', 'items', 'returns.user', 'returns.items']);
         $returned = app(PurchaseReturnService::class)->returned($purchase->items->pluck('id')->all());
 
-        return $this->summary($purchase) + $purchase->only('subtotal', 'discount')
+        return $this->summary($purchase) + $purchase->only('subtotal', 'discount', 'vat', 'vat_credit', 'vat_invoice_number') + ['vat_invoice_date' => $purchase->vat_invoice_date?->toDateString()]
             + [
                 'branch' => $purchase->branch->only('id', 'name'),
                 'items' => $purchase->items->map(fn ($i) => $i->only('id', 'name', 'unit', 'quantity', 'unit_cost', 'line_total', 'batch_no') + [

@@ -12,7 +12,7 @@ class PurchaseReturn extends TenantModel
 
     protected function casts(): array
     {
-        return ['total' => 'decimal:2', 'credited' => 'decimal:2', 'refunded' => 'decimal:2', 'cost' => 'decimal:2', 'method' => PaymentMethod::class, 'occurred_at' => 'datetime'];
+        return ['total' => 'decimal:2', 'credited' => 'decimal:2', 'refunded' => 'decimal:2', 'cost' => 'decimal:2', 'vat_credit' => 'decimal:2', 'method' => PaymentMethod::class, 'occurred_at' => 'datetime'];
     }
 
     public function items(): HasMany

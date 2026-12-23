@@ -28,7 +28,7 @@ const items: Item[] = [
   { href: "/suppliers", label: "nav.suppliers", icon: Truck, needs: "manage_purchases" },
   { href: "/expenses", label: "nav.expenses", icon: Wallet, needs: "manage_expenses" },
   { href: "/cash", label: "nav.cash", icon: Banknote, needs: "manage_cash" },
-  { href: "/reports", label: "nav.reports", icon: ChartNoAxesColumn, needs: "view_reports" },
+  { href: "/reports", also: ["/vat"], label: "nav.reports", icon: ChartNoAxesColumn, needs: "view_reports" },
   { href: "/assistant", label: "nav.assistant", icon: MessageCircleQuestion },
   { href: "/team", label: "nav.team", icon: Users, needs: "manage_shop" },
   { href: "/attendance", label: "nav.attendance", icon: CalendarCheck, needs: "mark_attendance" },

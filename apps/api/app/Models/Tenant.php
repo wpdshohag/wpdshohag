@@ -10,11 +10,11 @@ class Tenant extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['name', 'business_type', 'phone', 'address', 'allow_negative_stock', 'cashier_discount_limit', 'owner_id', 'auto_reminders', 'vat_rate', 'vat_number', 'assistant_enabled'];
+    protected $fillable = ['name', 'business_type', 'phone', 'address', 'allow_negative_stock', 'cashier_discount_limit', 'owner_id', 'auto_reminders', 'vat_rate', 'vat_number', 'vat_signer_name', 'vat_signer_title', 'assistant_enabled'];
 
     protected $attributes = [
         'currency' => 'BDT', 'timezone' => 'Asia/Dhaka', 'allow_negative_stock' => false, 'cashier_discount_limit' => '5.00',
-        'blocked_at' => null, 'blocked_reason' => null, 'last_used_on' => null, 'auto_reminders' => false, 'vat_rate' => null, 'vat_number' => null, 'assistant_enabled' => false,
+        'blocked_at' => null, 'blocked_reason' => null, 'last_used_on' => null, 'auto_reminders' => false, 'vat_rate' => null, 'vat_number' => null, 'vat_signer_name' => null, 'vat_signer_title' => null, 'assistant_enabled' => false,
     ];
 
     public function owner(): BelongsTo

@@ -135,6 +135,7 @@ function PartyPage({ kind, id }: { kind: PartyKind; id: string }) {
           {owes && party.due_date && <p className={isPast(party.due_date) ? "font-medium text-khata" : "text-ink-2"}>{t("customer.promised", { date: day(party.due_date) })}</p>}
           {party.last_reminded_at && <p className="text-ink-2">{t("customer.remind.last", { date: day(party.last_reminded_at) })}</p>}
           {party.credit_limit && <p className="text-ink-2">{t("customer.limit")}: {money(party.credit_limit)}</p>}
+          {party.vat_number && <p className="num text-ink-2">BIN: {party.vat_number}</p>}
           {party.note && <p className="max-w-prose text-ink-2">{party.note}</p>}
         </div>
         <div className="flex gap-2 max-sm:w-full">
@@ -281,12 +282,14 @@ export function PartyForm({ kind, party, name: initialName = "", onClose, onSave
   const toast = useToast();
   const [form, setForm] = useState({
     name: party?.name ?? initialName, phone: party?.phone ?? "", address: party?.address ?? "", note: party?.note ?? "",
-    credit_limit: party?.credit_limit?.replace(/\.00$/, "") ?? "", opening_balance: "", due_date: party?.due_date ?? "",
+    credit_limit: party?.credit_limit?.replace(/\.00$/, "") ?? "", opening_balance: "", due_date: party?.due_date ?? "", vat_number: party?.vat_number ?? "", national_id: party?.national_id ?? "",
   });
+  const vat = useShopDetails().data?.vat_rate != null;
   const set = (field: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [field]: value }));
   const send = () => api<{ data: Party }>(party ? "PATCH" : "POST", party ? `${kind}s/${party.id}` : `${kind}s`, {
     name: form.name.trim(), phone: form.phone.trim() || null, address: form.address.trim() || null, note: form.note.trim() || null,
     ...(kind === "customer" && { credit_limit: form.credit_limit ? parseNumber(form.credit_limit) : null, due_date: form.due_date || null }),
+    ...(vat && { vat_number: form.vat_number.trim() || null, national_id: form.national_id.trim() || null }),
     ...(!party && { opening_balance: form.opening_balance ? parseNumber(form.opening_balance) : null }),
   });
   const save = useSave(async () => {
@@ -313,6 +316,8 @@ export function PartyForm({ kind, party, name: initialName = "", onClose, onSave
         {kind === "customer" && <NumberField optional label={t("customer.limit")} hint={t("customer.limit.hint")} value={form.credit_limit} onChange={set("credit_limit")} error={fieldError("credit_limit")} />}
         {kind === "customer" && <DateField label={t("customer.due_date")} value={form.due_date} onChange={set("due_date")} days={[7, 15, 30]} />}
         <TextField optional label={t("common.address")} value={form.address} onChange={set("address")} maxLength={255} />
+        {vat && <TextField optional label={t("vat.number")} hint={t("mushak.party.hint")} value={form.vat_number} onChange={set("vat_number")} maxLength={20} />}
+        {vat && <TextField optional label={t("mushak.national_id")} value={form.national_id} onChange={set("national_id")} maxLength={20} />}
         <TextField optional label={t("common.note")} value={form.note} onChange={set("note")} maxLength={1000} />
         <ErrorNote error={save.error} />
         {existing && <Link href={`/${kind}s/view?id=${existing.id}`} className="font-medium text-green underline">{t("party.open_existing", { name: existing.name })}</Link>}

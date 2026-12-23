@@ -168,7 +168,7 @@ class SaleController extends Controller
     {
         $sale->load(['branch', 'worker:id,name', 'customer', 'user', 'items', 'payments', 'returns.user', 'returns.items']);
         $returned = app(SaleReturnService::class)->returned($sale->items->pluck('id')->all());
-        $row = $this->summary($sale) + $sale->only('subtotal', 'item_discount', 'invoice_discount', 'change', 'vat') + [
+        $row = $this->summary($sale) + $sale->only('subtotal', 'item_discount', 'invoice_discount', 'change', 'vat', 'vat_invoice_number') + [
             'shop' => $this->letterhead($sale->branch),
             'branch' => $sale->branch->only('id', 'name'),
             'seller' => $sale->worker?->name,
