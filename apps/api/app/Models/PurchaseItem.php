@@ -1,0 +1,13 @@
+<?php
+
+namespace App\Models;
+
+class PurchaseItem extends TenantModel
+{
+    public $timestamps = false;
+
+    protected function casts(): array
+    {
+        return ['quantity' => 'decimal:3', 'unit_cost' => 'decimal:2', 'line_total' => 'decimal:2', 'landed_value' => 'decimal:2'];
+    }
+}

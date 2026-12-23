@@ -1,0 +1,35 @@
+{
+  "name": "@dokanos/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "deploy:local": "next build && rm -rf ../api/public/app && cp -r out ../api/public/app"
+  },
+  "dependencies": {
+    "@fontsource-variable/anek-bangla": "5.3.1",
+    "@tanstack/react-query": "5.108.9",
+    "clsx": "^2",
+    "lucide-react": "1.95.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

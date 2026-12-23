@@ -1,0 +1,90 @@
+@import "tailwindcss";
+@import "@fontsource-variable/anek-bangla/wght.css";
+
+/*
+ * DokanOS design tokens.
+ * Bottle green is for actions and money in. Khata red is only for money owed and destructive actions.
+ * Structure comes from ruled lines, as in a paper khata, not from floating cards.
+ */
+@theme {
+  --font-sans: "Anek Bangla Variable", "Noto Sans Bengali", system-ui, sans-serif;
+
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-page: #f4f6f4;
+  --color-sheet: #ffffff;
+  --color-sunk: #ecefec;
+  --color-line: #dce2dd;
+  --color-line-strong: #b4beb6;
+  --color-ink: #14201a;
+  --color-ink-2: #4b5a51;
+  --color-ink-3: #66746b;
+  --color-green: #0b6343;
+  --color-green-deep: #084a32;
+  --color-green-soft: #e3f0e9;
+  --color-khata: #ab2a1f;
+  --color-khata-soft: #faebe8;
+  --color-amber: #855300;
+  --color-amber-soft: #fbf0d9;
+
+  --radius-*: initial;
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 8px;
+}
+
+:root[data-theme="dark"] {
+  --color-page: #101613;
+  --color-sheet: #171f1b;
+  --color-sunk: #202a25;
+  --color-line: #2b3731;
+  --color-line-strong: #4d5d54;
+  --color-ink: #e9efeb;
+  --color-ink-2: #b0bdb5;
+  --color-ink-3: #8f9d95;
+  --color-green: #4fbf90;
+  --color-green-deep: #79d3ad;
+  --color-green-soft: #18352a;
+  --color-khata: #f08a7c;
+  --color-khata-soft: #3b1f1b;
+  --color-amber: #e3b45a;
+  --color-amber-soft: #362a12;
+  color-scheme: dark;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { background: var(--color-page); color: var(--color-ink); font-size: 16px; line-height: 1.5; }
+  button, a, label, select { touch-action: manipulation; }
+  button:not(:disabled), select, summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-green); outline-offset: 2px; }
+  ::placeholder { color: var(--color-ink-3); opacity: 1; }
+  h1, h2, h3 { text-wrap: balance; }
+  dialog { color: inherit; }
+  dialog::backdrop { background: rgb(10 20 15 / 0.45); }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The double red margin rule of a paper khata. Used only on account ledgers. */
+@utility khata-rule {
+  background-image: linear-gradient(to right, transparent 0 1px, transparent 1px),
+    linear-gradient(to right, var(--color-khata) 1px, transparent 1px 3px, var(--color-khata) 3px 4px, transparent 4px);
+  background-repeat: no-repeat;
+  background-position: var(--rule-x, 6.5rem) 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: rise 140ms ease-out; }
+  @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
+}
+
+@media print {
+  body { background: #fff; }
+  .no-print { display: none !important; }
+  .receipt { border: 0 !important; width: 72mm !important; margin: 0 !important; padding: 0 !important; }
+  @page { margin: 4mm; }
+}

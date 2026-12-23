@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Services;
+
+use App\Exceptions\DomainRuleException;
+use App\Models\OtpCode;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * One-time codes. Drivers:
+ *  - log:    the code goes to the server log (local development)
+ *  - screen: sign-up codes are returned to the browser (test sites without SMS); refused in production
+ */
+final class OtpService
+{
+    private const TTL_MINUTES = 5;
+
+    private const MAX_ATTEMPTS = 5;
+
+    /** @return string|null the code, only when it may be shown on screen */
+    public function send(string $phone, string $purpose): ?string
+    {
+        $driver = config('dokanos.otp_driver');
+        $allowed = match ($driver) {
+            'log' => app()->environment('local', 'testing'),
+            // Showing a reset code would let anyone take over any account.
+            'screen' => ! app()->isProduction() && $purpose === 'register',
+            default => false,
+        };
+        if (! $allowed) {
+            throw new DomainRuleException('sms_not_connected', 'No SMS provider is connected, so a code cannot be sent.', 503);
+        }
+
+        $code = (string) random_int(100000, 999999);
+        OtpCode::query()->where(compact('phone', 'purpose'))->whereNull('consumed_at')->update(['consumed_at' => now()]);
+        OtpCode::create([
+            'phone' => $phone,
+            'purpose' => $purpose,
+            'code_hash' => Hash::make($code),
+            'expires_at' => now()->addMinutes(self::TTL_MINUTES),
+        ]);
+
+        if ($driver === 'log') {
+            Log::info('OTP code', compact('phone', 'purpose', 'code'));
+
+            return null;
+        }
+
+        return $code;
+    }
+
+    public function consume(string $phone, string $purpose, string $code): void
+    {
+        $otp = OtpCode::query()->where(compact('phone', 'purpose'))
+            ->whereNull('consumed_at')->where('expires_at', '>', now())->latest()->first();
+
+        // The attempt is counted before the check, atomically, so parallel guesses cannot pass the limit.
+        $counted = $otp && OtpCode::whereKey($otp->id)->where('attempts', '<', self::MAX_ATTEMPTS)->increment('attempts');
+        if (! $counted || ! Hash::check($code, $otp->code_hash)
+            || ! OtpCode::whereKey($otp->id)->whereNull('consumed_at')->update(['consumed_at' => now()])) {
+            throw new DomainRuleException('otp_invalid', 'The code is wrong or has expired.');
+        }
+    }
+}

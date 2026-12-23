@@ -1,0 +1,96 @@
+# DokanOS
+
+Bangla-first shop management for small retailers in Bangladesh: sales, Baki, stock, purchases, expenses and profit.
+Many shops share one installation, and each shop sees only its own records.
+
+| Folder | What it is |
+|---|---|
+| `api` | Laravel 13 REST API (`/api/v1`) on PostgreSQL. It also serves the built interface. |
+| `web` | Next.js 16 interface, exported as static files into `api/public/app`. |
+
+## Run it locally
+
+Needs PHP 8.3+ with `pdo_pgsql`, Composer, Node 22 and PostgreSQL. The database role must **not** be a superuser, because superusers skip row-level security.
+
+```bash
+psql -U postgres -c "CREATE ROLE dokanos LOGIN PASSWORD 'choose-one'" -c "CREATE DATABASE dokanos OWNER dokanos"
+
+cd apps/api
+composer install
+cp .env.example .env            # then set DB_PASSWORD
+php artisan key:generate
+php artisan migrate
+
+cd ../web
+npm ci
+npm run deploy:local            # builds and copies into apps/api/public/app
+
+cd ../api && php artisan serve  # open http://localhost:8000
+```
+
+With `OTP_DRIVER=log`, sign-up codes are written to `apps/api/storage/logs/laravel.log`.
+For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` and open http://localhost:3000.
+
+`php artisan dokanos:demo 01XXXXXXXXX` adds an example shop with a month of trade to an existing account. It is refused in production.
+
+## Tests
+
+| Command | Covers | Needs |
+|---|---|---|
+| `apps/api: vendor/bin/pest` | Accounting, tenant isolation, permissions, idempotency, parallel sales | database `dokanos_test` |
+| `apps/web: npm test` | Exact money arithmetic | |
+| `apps/web: npm run e2e` | A shopkeeper's first day in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
+
+## How the money stays right
+
+- **One writer.** Only `Ledger` posts journal entries and only `Stock` moves stock. A database trigger refuses an unbalanced entry.
+- **Nothing is erased.** Journal, stock, payment and sale lines are append-only in the database. Cancelling posts a reversal.
+- **Exact numbers.** `numeric` columns, `brick/math` on the server and `BigInt` paisa in the browser. No floats.
+- **Cost** is moving weighted average, with purchase discounts spread over the items bought.
+- **Profit** = net sales − cost of goods − expenses − stock losses. Collecting Baki or buying stock does not change it.
+- **No duplicates.** Each sale, purchase, payment and expense carries a client ID. Sending it again returns the first record, and the same ID with other content is refused.
+
+## How shops are kept apart
+
+1. `X-Shop-Id` only selects a shop. The server checks the signed-in user's membership on every request.
+2. Queries are scoped to the verified shop.
+3. PostgreSQL row-level security (`FORCE`) blocks other shops' rows even if a query forgets its scope.
+4. Foreign keys include the shop, so a record cannot point into another shop.
+
+## Decisions that differ from the first plan
+
+- **Static export served by Laravel, on one hostname.** One server process and first-party session cookies. No token is stored in the browser.
+- **Own small interface kit on native elements** instead of shadcn/ui, React Hook Form, Zod, Zustand and Recharts. This keeps the download small for low-end phones. The server validates every field.
+- **Database queue, cache and sessions** instead of Redis, because the test host has none. Change `QUEUE_CONNECTION` and `CACHE_STORE` to move.
+- **PostgreSQL 10 compatible SQL**, because the test host runs 10.23. That version is past end of life, so use a supported version for real shops.
+
+## Deploy
+
+1. Point the site's document root at `apps/api/public`. Nothing above it may be reachable from the web.
+2. `composer install --no-dev --optimize-autoloader`
+3. Copy the contents of `apps/web/out` to `apps/api/public/app`.
+4. Create `.env` on the server, never in Git: `APP_ENV`, `APP_DEBUG=false`, `APP_URL`, `DB_*`, `SANCTUM_STATEFUL_DOMAINS` (the hostname), `SESSION_SECURE_COOKIE=true`, `OTP_DRIVER`.
+5. `php artisan key:generate`, once only. Changing the key later signs everyone out.
+6. **Back up the database**, then `php artisan migrate --force`.
+7. `php artisan config:cache && php artisan route:cache`
+8. Check `/up`, sign in, and make and cancel one small sale.
+
+On a cPanel test host, `deploy/cpanel.sh hostname` does steps 2 to 7. cPanel's Git Version Control runs it through `.cpanel.yml`.
+It creates the database and `.env` once, on the server. Shared hosts have too little memory for the Next.js build,
+so run `deploy/build-web.sh` after a change in `apps/web` and commit `deploy/web.tar.gz`. The deploy stops if that archive is out of date.
+It ends with `php artisan dokanos:check`, which trades for a month in a temporary shop on the server's own database and rolls it all back.
+The first account of the site then gets the example shop, once.
+
+`OTP_DRIVER=screen` shows sign-up codes on the page. It is for test sites and is refused when `APP_ENV=production`.
+A real launch needs an SMS provider. None is connected yet, so production sign-up answers `sms_not_connected`.
+
+**Back up** daily: `pg_dump --format=custom --file=dokanos-$(date +%F).dump dokanos`, kept on another machine.
+The app role is subject to row-level security, so dump with a role that can bypass it, and test a restore.
+
+**Roll back:** check out the previous commit, copy its build, run steps 2 and 7. If a migration ran, restore the backup taken in step 6 instead of using `migrate:rollback`, which would drop data.
+
+## Not built yet
+
+Employee invitations (roles are enforced, but there is no screen), returns of part of a sale, purchase cancellation, cash sessions,
+variants and batches, product images, offline selling, camera scanning, PDF and Excel export, SMS and WhatsApp reminders,
+subscriptions and billing, notifications, platform administration, and the AI assistant.

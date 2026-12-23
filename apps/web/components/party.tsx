@@ -1,0 +1,237 @@
+"use client";
+
+import clsx from "clsx";
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useDeferredValue, useState } from "react";
+import { api, ApiError, type Method, type Page, type Party } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
+import { isZero, parseNumber } from "@/lib/money";
+import { newClientId, useSave, useSession } from "@/lib/session";
+import type { StringKey } from "@/lib/strings";
+import { useToast } from "./providers";
+import { Button, Choice, Dialog, Empty, ErrorNote, Loading, LoadError, NumberField, PageHead, Pager, SearchBox, TextField, useFieldError, useMethodOptions } from "./ui";
+
+export type PartyKind = "customer" | "supplier";
+const text = (kind: PartyKind, key: string) => `${kind}.${key}` as StringKey;
+
+/** Customers and suppliers share one screen: who owes, how much, and the ledger behind it. */
+export function PartyList({ kind }: { kind: PartyKind }) {
+  const { t, money } = useI18n();
+  const { can } = useSession();
+  const [search, setSearch] = useState("");
+  const [onlyDue, setOnlyDue] = useState(false);
+  const [page, setPage] = useState(1);
+  const [adding, setAdding] = useState(false);
+  const query = useDeferredValue(search.trim());
+  const list = useQuery({
+    queryKey: [kind, "list", query, onlyDue, page],
+    queryFn: () => api<Page<Party, { total_due: string; due_count: number }>>("GET", `${kind}s?${new URLSearchParams({ search: query, filter: onlyDue ? "due" : "", page: String(page) })}`),
+    placeholderData: (previous) => previous,
+  });
+  const mayAdd = kind === "supplier" || can("manage_customers");
+  const add = mayAdd && <Button look="primary" onClick={() => setAdding(true)}>{t(text(kind, "add"))}</Button>;
+  const blank = list.data?.meta.total === 0 && !query && !onlyDue;
+
+  return (
+    <>
+      <PageHead title={t(kind === "customer" ? "nav.customers" : "nav.suppliers")}>{!blank && add}</PageHead>
+      {list.error ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : blank ? (
+        <Empty title={t(text(kind, "empty"))} hint={t(text(kind, "empty.hint"))}>{add}</Empty>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-4 pb-4 lg:px-8">
+            <p>
+              <span className="block text-ink-2">{t(text(kind, "total_due"))}, {t(text(kind, "due_count"), { count: list.data.meta.due_count })}</span>
+              <strong className="num text-3xl leading-tight font-bold text-khata">{money(list.data.meta.total_due)}</strong>
+            </p>
+            <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:flex-nowrap sm:[&_input[type=search]]:w-72">
+              <SearchBox value={search} placeholder={t("pos.customer.find")} onChange={(v) => { setSearch(v); setPage(1); }} />
+              <Choice hideLabel label={t("common.show")} value={onlyDue ? "due" : "all"} onChange={(v) => { setOnlyDue(v === "due"); setPage(1); }}
+                options={[{ value: "all", label: t("common.all") }, { value: "due", label: t(text(kind, "only_due")) }]} />
+            </div>
+          </div>
+          {list.data.data.length === 0 ? <Empty title={t("common.nothing")} hint={t("common.nothing.hint")} /> : (
+            <ul className="divide-y divide-line border-y border-line bg-sheet">
+              {list.data.data.map((party) => (
+                <li key={party.id}>
+                  <Link href={`/${kind}s/view?id=${party.id}`} className="flex min-h-16 items-center justify-between gap-4 px-4 py-2 hover:bg-sunk lg:px-8">
+                    <span className="min-w-0">
+                      <span className="block truncate text-lg leading-snug font-medium">{party.name}</span>
+                      <span className="num text-ink-2">{party.phone ?? party.address}</span>
+                    </span>
+                    <Balance kind={kind} balance={party.balance} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Pager {...list.data.meta} onChange={setPage} />
+        </>
+      )}
+      {adding && <PartyForm kind={kind} onClose={() => setAdding(false)} />}
+    </>
+  );
+}
+
+function Balance({ kind, balance, large }: { kind: PartyKind; balance: string; large?: boolean }) {
+  const { t, money } = useI18n();
+  const size = large ? "text-4xl leading-tight font-bold" : "text-lg font-semibold";
+  if (isZero(balance)) return <span className={large ? "text-xl font-medium text-ink-2" : "text-ink-3"}>{large ? t("party.balance.clear") : money("0")}</span>;
+  const advance = balance.startsWith("-");
+  return (
+    <span className={clsx(!large && "text-right")}>
+      {(large || advance) && <span className="block text-ink-2">{t(advance ? (kind === "customer" ? "party.balance.advance" : "supplier.balance.advance") : kind === "customer" ? "party.balance.due" : "supplier.balance.due")}</span>}
+      <span className={clsx("num", size, advance ? "text-green" : "text-khata")}>{money(balance.replace("-", ""))}</span>
+    </span>
+  );
+}
+
+type Entry = { id: string; type: string; memo: string | null; occurred_at: string; debit: string; credit: string; balance: string; document: { id: string; number: string } | null };
+
+export function PartyView({ kind }: { kind: PartyKind }) {
+  const id = useSearchParams().get("id") ?? "";
+  const { t, money, day } = useI18n();
+  const { can } = useSession();
+  const [page, setPage] = useState(1);
+  const [dialog, setDialog] = useState<"pay" | "edit" | null>(null);
+  const view = useQuery({
+    queryKey: [kind, id, page],
+    queryFn: () => api<Page<Entry, { party: Party }>>("GET", `${kind}s/${id}?page=${page}`),
+    placeholderData: (previous) => previous,
+  });
+  if (view.error) return <LoadError error={view.error} retry={() => view.refetch()} />;
+  if (!view.data) return <Loading />;
+  const { party } = view.data.meta;
+  const mayPay = can(kind === "customer" ? "collect_due" : "pay_suppliers");
+  const given = kind === "customer" ? "debit" : "credit";
+  const settled = kind === "customer" ? "credit" : "debit";
+
+  return (
+    <>
+      <PageHead title={party.name}>
+        {(kind === "supplier" || can("manage_customers")) && <Button onClick={() => setDialog("edit")}>{t("common.edit")}</Button>}
+      </PageHead>
+      <div className="flex flex-wrap items-end justify-between gap-5 px-4 pb-6 lg:px-8">
+        <div>
+          <Balance kind={kind} balance={party.balance} large />
+          <p className="mt-1 text-ink-2">
+            {party.phone && <a href={`tel:${party.phone}`} className="num underline underline-offset-2">{party.phone}</a>}
+            {party.phone && party.address && ", "}{party.address}
+          </p>
+          {party.credit_limit && <p className="text-ink-2">{t("customer.limit")}: {money(party.credit_limit)}</p>}
+          {party.note && <p className="max-w-prose text-ink-2">{party.note}</p>}
+        </div>
+        {mayPay && <Button look="primary" className="text-lg max-sm:w-full" onClick={() => setDialog("pay")}>{t(kind === "customer" ? "customer.collect" : "supplier.pay")}</Button>}
+      </div>
+
+      <div className="overflow-x-auto border-y border-line bg-sheet">
+        <table className="khata-rule w-full [--rule-x:5.25rem] lg:[--rule-x:8rem]">
+          <caption className="sr-only">{t("party.ledger")}</caption>
+          <thead className="text-left text-sm text-ink-2">
+            <tr className="border-b border-line">
+              <th className="w-[5.25rem] py-2 pl-4 font-medium lg:w-32 lg:pl-8">{t("common.date")}</th>
+              <th className="py-2 pl-4 font-medium">{t("party.ledger")}</th>
+              <th className="px-3 py-2 text-right font-medium max-sm:hidden">{t(kind === "customer" ? "party.debit" : "supplier.debit")}</th>
+              <th className="px-3 py-2 text-right font-medium max-sm:hidden">{t(kind === "customer" ? "party.credit" : "supplier.credit")}</th>
+              <th className="py-2 pl-2 text-right font-medium sm:hidden">{t("common.amount")}</th>
+              <th className="py-2 pr-4 pl-3 text-right font-medium lg:pr-8">{t("party.balance")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {view.data.data.length === 0 && <tr><td /><td colSpan={4} className="px-4 py-8 text-ink-2">{t("party.balance.clear")}</td></tr>}
+            {view.data.data.map((entry) => (
+              <tr key={entry.id} className="border-b border-line last:border-0">
+                <td className="num py-3 pl-4 text-ink-2 lg:pl-8">{day(entry.occurred_at)}</td>
+                <td className="py-3 pl-4">
+                  {entry.document
+                    ? <Link className="font-medium text-green underline underline-offset-2" href={`/${kind === "customer" ? "sales" : "purchases"}/view?id=${entry.document.id}`}>{t(`entry.${entry.type}` as StringKey)} {entry.document.number}</Link>
+                    : <span className="font-medium">{t(`entry.${entry.type}` as StringKey)}</span>}
+                  {entry.memo && <span className="block text-sm text-ink-2">{entry.memo}</span>}
+                </td>
+                <td className={clsx("num py-3 pl-2 text-right sm:hidden", !isZero(entry[settled]) && "text-green")}>{isZero(entry[settled]) ? money(entry[given]) : `−${money(entry[settled])}`}</td>
+                <td className="num px-3 py-3 text-right max-sm:hidden">{!isZero(entry[given]) && money(entry[given])}</td>
+                <td className="num px-3 py-3 text-right text-green max-sm:hidden">{!isZero(entry[settled]) && money(entry[settled])}</td>
+                <td className="num py-3 pr-4 pl-3 text-right font-semibold lg:pr-8">{money(entry.balance)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Pager {...view.data.meta} onChange={setPage} />
+      {dialog === "pay" && <PaymentForm kind={kind} party={party} onClose={() => setDialog(null)} />}
+      {dialog === "edit" && <PartyForm kind={kind} party={party} onClose={() => setDialog(null)} />}
+    </>
+  );
+}
+
+function PaymentForm({ kind, party, onClose }: { kind: PartyKind; party: Party; onClose: () => void }) {
+  const { t, money } = useI18n();
+  const toast = useToast();
+  const methods = useMethodOptions();
+  const [clientId] = useState(newClientId);
+  const [amount, setAmount] = useState("");
+  const [method, setMethod] = useState<Method>("cash");
+  const [reference, setReference] = useState("");
+  const parsed = parseNumber(amount);
+  const save = useSave((allowAdvance: boolean) => api<{ data: { balance: string } }>("POST", `${kind}s/${party.id}/payments`, {
+    client_id: clientId, amount: parsed, method, reference: reference || null, allow_advance: allowAdvance,
+  }), { onSuccess: ({ data }) => { toast(t(kind === "customer" ? "customer.collected" : "supplier.paid", { balance: money(data.balance) })); onClose(); } });
+  const over = save.error instanceof ApiError && save.error.code === "more_than_due";
+
+  return (
+    <Dialog title={t(kind === "customer" ? "customer.collect" : "supplier.pay")} onClose={onClose}>
+      <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save.mutate(false); }}>
+        <div className="flex items-end gap-2">
+          <div className="flex-1">
+            <NumberField autoFocus label={t(kind === "customer" ? "customer.collect.amount" : "supplier.pay.amount")} value={amount} onChange={(v) => { setAmount(v); save.reset(); }} className="min-h-14 text-2xl font-semibold" />
+          </div>
+          {!isZero(party.balance) && !party.balance.startsWith("-") && <Button className="min-h-14" onClick={() => { setAmount(party.balance.replace(/\.00$/, "")); save.reset(); }}>{money(party.balance)}</Button>}
+        </div>
+        <Choice label={t("method.label")} value={method} options={methods} onChange={setMethod} />
+        {method !== "cash" && <TextField optional label={t("common.reference")} value={reference} onChange={setReference} maxLength={60} />}
+        {over ? <p role="alert" className="rounded-md bg-amber-soft px-3 py-2 font-medium text-amber">{t("party.advance.confirm")}</p> : <ErrorNote error={save.error} />}
+        {over
+          ? <Button look="primary" className="w-full text-lg" busy={save.isPending} onClick={() => save.mutate(true)}>{t("party.advance.ok")}</Button>
+          : <Button type="submit" look="primary" className="w-full text-lg" busy={save.isPending} disabled={!parsed || isZero(parsed)}>{t("common.save")}</Button>}
+      </form>
+    </Dialog>
+  );
+}
+
+export function PartyForm({ kind, party, name: initialName = "", onClose, onSaved }: {
+  kind: PartyKind; party?: Party; name?: string; onClose: () => void; onSaved?: (party: Party) => void;
+}) {
+  const { t } = useI18n();
+  const toast = useToast();
+  const [form, setForm] = useState({
+    name: party?.name ?? initialName, phone: party?.phone ?? "", address: party?.address ?? "", note: party?.note ?? "",
+    credit_limit: party?.credit_limit?.replace(/\.00$/, "") ?? "", opening_balance: "",
+  });
+  const set = (field: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [field]: value }));
+  const save = useSave(() => api<{ data: Party }>(party ? "PATCH" : "POST", party ? `${kind}s/${party.id}` : `${kind}s`, {
+    name: form.name.trim(), phone: form.phone.trim() || null, address: form.address.trim() || null, note: form.note.trim() || null,
+    ...(kind === "customer" && { credit_limit: form.credit_limit ? parseNumber(form.credit_limit) : null }),
+    ...(!party && { opening_balance: form.opening_balance ? parseNumber(form.opening_balance) : null }),
+  }), { onSuccess: ({ data }) => { toast(t("common.saved")); onSaved?.(data); onClose(); } });
+  const fieldError = useFieldError(save.error);
+  const existing = save.error instanceof ApiError && save.error.code === "party_exists" ? save.error.details : null;
+  const invalid = [form.credit_limit, form.opening_balance].some((v) => v !== "" && parseNumber(v) === null);
+
+  return (
+    <Dialog title={t(text(kind, party ? "edit" : "add"))} onClose={onClose}>
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+        <TextField autoFocus required label={t("common.name")} value={form.name} onChange={set("name")} maxLength={120} error={fieldError("name")} />
+        <TextField optional type="tel" label={t("common.phone")} hint={t("auth.phone.hint")} value={form.phone} onChange={set("phone")} error={fieldError("phone")} />
+        {!party && <NumberField optional label={t(text(kind, "opening"))} value={form.opening_balance} onChange={set("opening_balance")} error={fieldError("opening_balance")} />}
+        {kind === "customer" && <NumberField optional label={t("customer.limit")} hint={t("customer.limit.hint")} value={form.credit_limit} onChange={set("credit_limit")} error={fieldError("credit_limit")} />}
+        <TextField optional label={t("common.address")} value={form.address} onChange={set("address")} maxLength={255} />
+        <TextField optional label={t("common.note")} value={form.note} onChange={set("note")} maxLength={1000} />
+        <ErrorNote error={save.error} />
+        {existing && <Link href={`/${kind}s/view?id=${existing.id}`} className="font-medium text-green underline">{t("party.open_existing", { name: existing.name })}</Link>}
+        <Button type="submit" look="primary" className="w-full" busy={save.isPending} disabled={!form.name.trim() || invalid}>{t("common.save")}</Button>
+      </form>
+    </Dialog>
+  );
+}

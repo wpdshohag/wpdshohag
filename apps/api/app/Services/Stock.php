@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Services;
+
+use App\Exceptions\DomainRuleException;
+use App\Models\Inventory;
+use App\Models\JournalEntry;
+use App\Models\StockMovement;
+use App\Support\Decimal;
+use App\Support\TenantContext;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * The only writer of stock. Costing method: moving weighted average, kept as quantity and total value
+ * per branch and variant. Value always equals the inventory account in the ledger.
+ */
+final class Stock
+{
+    public function __construct(private TenantContext $context) {}
+
+    /**
+     * Locks stock rows in a fixed order, so two sales can never deadlock or both take the last item.
+     *
+     * @param  list<string>  $variantIds
+     * @return array<string, Inventory>
+     */
+    public function lock(array $variantIds): array
+    {
+        $variantIds = array_values(array_unique($variantIds));
+        sort($variantIds);
+        $scope = ['tenant_id' => $this->context->tenant()->id, 'branch_id' => $this->context->branch()->id];
+
+        DB::table('inventory')->insertOrIgnore(array_map(fn ($id) => $scope + [
+            'id' => (string) Str::uuid7(), 'variant_id' => $id, 'created_at' => now(), 'updated_at' => now(),
+        ], $variantIds));
+
+        return Inventory::where('branch_id', $scope['branch_id'])->whereIn('variant_id', $variantIds)
+            ->orderBy('variant_id')->lockForUpdate()->get()->keyBy('variant_id')->all();
+    }
+
+    /** Value that leaves stock with this quantity. Selling everything takes the full remaining value. */
+    public function costOf(Inventory $row, BigDecimal $quantity): BigDecimal
+    {
+        $onHand = Decimal::of($row->quantity);
+        if ($onHand->isPositive() && $onHand->isEqualTo($quantity)) {
+            return Decimal::money($row->value);
+        }
+        if ($onHand->isPositive() && $onHand->isGreaterThan($quantity)) {
+            return Decimal::of($row->value)->multipliedBy($quantity)->dividedBy($onHand, 2, RoundingMode::HalfUp);
+        }
+
+        // Stock goes below zero: take all remaining value, then use the last known cost for the shortage.
+        $covered = $onHand->isPositive() ? $onHand : Decimal::of(0);
+        $coveredValue = $onHand->isPositive() ? Decimal::of($row->value) : Decimal::of(0);
+
+        return Decimal::money($coveredValue->plus($quantity->minus($covered)->multipliedBy($row->last_unit_cost)));
+    }
+
+    public function assertAvailable(Inventory $row, BigDecimal $quantity, string $name): void
+    {
+        if ($quantity->isGreaterThan($row->quantity)) {
+            throw new DomainRuleException('insufficient_stock', "Not enough stock for {$name}.", 409, [
+                'variant_id' => $row->variant_id, 'name' => $name, 'available' => $row->quantity,
+            ]);
+        }
+    }
+
+    /** Applies a signed quantity and value. The caller posts the matching ledger lines in $journal. */
+    public function move(Inventory $row, string $type, BigDecimal $quantity, BigDecimal $value, JournalEntry $journal, ?string $reason = null): void
+    {
+        $newQuantity = Decimal::of($row->quantity)->plus($quantity);
+        $row->quantity = (string) $newQuantity;
+        $row->value = (string) Decimal::of($row->value)->plus($value);
+        if (! $quantity->isZero() && ! $value->isZero()) {
+            $row->last_unit_cost = (string) $value->dividedBy($quantity, 6, RoundingMode::HalfUp)->abs();
+        }
+        $row->save();
+
+        StockMovement::create([
+            'branch_id' => $row->branch_id,
+            'variant_id' => $row->variant_id,
+            'journal_entry_id' => $journal->id,
+            'user_id' => auth()->id(),
+            'type' => $type,
+            'quantity' => (string) $quantity,
+            'value' => (string) $value,
+            'balance_after' => (string) $newQuantity,
+            'reason' => $reason,
+            'occurred_at' => $journal->occurred_at,
+        ]);
+    }
+}

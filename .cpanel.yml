@@ -1,0 +1,4 @@
+---
+deployment:
+  tasks:
+    - /bin/bash deploy/cpanel.sh dokanos.floeb.com >> "$HOME/dokanos-deploy.log" 2>&1

@@ -1,0 +1,36 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { PasswordField } from "@/components/password";
+import { Button, ErrorNote, TextField } from "@/components/ui";
+import { api, type Me } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
+import { useSave } from "@/lib/session";
+
+export default function LoginPage() {
+  const { t } = useI18n();
+  const router = useRouter();
+  const client = useQueryClient();
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const login = useSave(() => api<{ data: Me }>("POST", "auth/login", { phone, password }), {
+    onSuccess: ({ data }) => { client.clear(); client.setQueryData(["me"], data); router.replace(data.shops.length ? "/" : "/setup"); },
+  });
+
+  return (
+    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); login.mutate(); }}>
+      <h1 className="mb-6 text-3xl font-bold">{t("auth.login.title")}</h1>
+      <TextField type="tel" autoComplete="username" required label={t("common.phone")} value={phone} onChange={setPhone} />
+      <PasswordField autoComplete="current-password" value={password} onChange={setPassword} />
+      <ErrorNote error={login.error} />
+      <Button type="submit" look="primary" className="w-full text-lg" busy={login.isPending}>{t("auth.login")}</Button>
+      <p className="flex flex-wrap justify-between gap-2 pt-2">
+        <Link className="py-2 font-medium text-green underline underline-offset-4" href="/signup">{t("auth.signup")}</Link>
+        <Link className="py-2 text-ink-2 underline underline-offset-4" href="/reset">{t("auth.forgot")}</Link>
+      </p>
+    </form>
+  );
+}
