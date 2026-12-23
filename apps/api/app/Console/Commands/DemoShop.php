@@ -64,7 +64,7 @@ class DemoShop extends Command
         ['নাসরিন আক্তার', '2000', '650'],
     ];
 
-    public function handle(TenantContext $context, SaleService $sales, PurchaseService $purchases, MoneyService $money): int
+    public function handle(): int
     {
         if (app()->isProduction()) {
             $this->error('This command adds example records and is refused in production.');
@@ -77,18 +77,24 @@ class DemoShop extends Command
 
             return self::FAILURE;
         }
+        $this->fill($user);
+        $this->info('The example shop is ready.');
+
+        return self::SUCCESS;
+    }
+
+    public function fill(User $user): void
+    {
+        $context = app(TenantContext::class);
         Auth::setUser($user);
         TenantContext::identify($user->id);
 
         try {
-            $this->trade($user, $context, $sales, $purchases, $money);
+            $this->trade($user, $context, app(SaleService::class), app(PurchaseService::class), app(MoneyService::class));
         } finally {
             Carbon::setTestNow();
             $context->leave();
         }
-        $this->info('The example shop is ready.');
-
-        return self::SUCCESS;
     }
 
     private function trade(User $user, TenantContext $context, SaleService $sales, PurchaseService $purchases, MoneyService $money): void

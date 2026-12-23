@@ -18,3 +18,8 @@ test('example records are refused in production', function () {
     $this->app['env'] = 'production';
     $this->artisan('dokanos:demo', ['phone' => '01710000999'])->assertFailed();
 });
+
+test('the host check passes and keeps nothing', function () {
+    $this->artisan('dokanos:check')->expectsOutputToContain('Check passed')->assertSuccessful();
+    expect(User::count())->toBe(0)->and(DB::table('tenants')->count())->toBe(0);
+});

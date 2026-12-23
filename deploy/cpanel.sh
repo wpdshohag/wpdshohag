@@ -95,4 +95,5 @@ rm -rf "$web/node_modules" "$web/.next" "$web/out"
 cd "$api"
 php artisan config:cache
 php artisan route:cache
+php artisan dokanos:check --no-interaction
 echo "== finished"
