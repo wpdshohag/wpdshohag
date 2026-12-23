@@ -204,6 +204,8 @@ test('ADM-9: a shop counts once on each day it is used, also after it opened new
     ])->and($growth['daily'])->toHaveCount(30)->and($growth['new'])->toBe(2)->and($growth['counted_since'])->toBe('2027-02-09');
     $admin('GET', 'overview?days=7')->assertStatus(422);
     $admin('GET', "shops/{$books}")->assertJsonPath('data.days_used', ['2027-02-09', '2027-02-10']);
+    // Starting again does not make it a new shop.
+    $admin('GET', 'shops')->assertJsonPath('data.*.id', [$idle->id, $books])->assertJsonPath('data.1.created_at', '2027-02-09T06:00:00.000000Z');
     $admin('GET', "shops/{$idle->id}")->assertJsonPath('data.days_used', []);
     $admin('GET', 'waiting')->assertExactJson(['data' => ['payments' => 0, 'tickets' => 0]]);
 });

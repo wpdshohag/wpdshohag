@@ -37,6 +37,12 @@ class Tenant extends Model
         return self::query()->sameShop($this)->orderBy('id')->pluck('id')->all();
     }
 
+    /** The books this shop began with, or null while it still uses those. */
+    public function firstBooks(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'first_id');
+    }
+
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');

@@ -27,7 +27,7 @@ class ShopController extends Controller
         $now = now();
         $filter = $filters['filter'] ?? null;
         $shops = $filter === 'care' ? $this->figures->needCare() : Tenant::query()->open()->select('tenants.*');
-        $page = $shops->with('owner:id,name,phone')->leftJoin('subscriptions as s', 's.tenant_id', '=', 'tenants.id')
+        $page = $shops->with(['owner:id,name,phone', 'firstBooks:id,created_at'])->leftJoin('subscriptions as s', 's.tenant_id', '=', 'tenants.id')
             ->when($filters['search'] ?? null, function ($q, $search) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
                 $digits = Phone::latinDigits($like);
@@ -41,14 +41,15 @@ class ShopController extends Controller
                 'ended' => $q->where(fn ($q) => $q->whereNull('s.paid_until')->orWhere('s.paid_until', '<=', $now))->where(fn ($q) => $q->whereNull('s.trial_ends_at')->orWhere('s.trial_ends_at', '<=', $now)),
                 'blocked' => $q->whereNotNull('tenants.blocked_at'),
             })
-            ->orderByDesc('tenants.created_at')->orderBy('tenants.id')->paginate(30);
+            // A shop that opened new books is not a new shop.
+            ->orderByRaw('coalesce((SELECT f.created_at FROM tenants f WHERE f.id = tenants.first_id), tenants.created_at) DESC')->orderBy('tenants.id')->paginate(30);
 
         return $this->page($page, $this->present(...));
     }
 
     public function show(string $shop)
     {
-        $tenant = Tenant::with('owner:id,name,phone')->findOrFail($shop);
+        $tenant = Tenant::with(['owner:id,name,phone', 'firstBooks:id,created_at'])->findOrFail($shop);
 
         return $this->data($this->present($tenant) + [
             'address' => $tenant->address, 'phone' => $tenant->phone, 'blocked_reason' => $tenant->blocked_reason,
@@ -95,7 +96,8 @@ class ShopController extends Controller
     {
         $plan = $this->plan->of($tenant->id);
 
-        return $tenant->only('id', 'name', 'business_type', 'created_at') + [
+        return $tenant->only('id', 'name', 'business_type') + [
+            'created_at' => $tenant->firstBooks->created_at ?? $tenant->created_at,
             'last_used_on' => $tenant->last_used_on?->toDateString(), 'is_blocked' => $tenant->blocked_at !== null,
             'owner' => $tenant->owner?->only('name', 'phone'),
             'plan' => $plan['plan']->only('id', 'name_bn', 'name_en') + ['status' => $plan['status'], 'ends_at' => $plan['ends_at']],
