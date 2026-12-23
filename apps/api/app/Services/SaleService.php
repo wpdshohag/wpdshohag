@@ -6,6 +6,7 @@ use App\Enums\Account;
 use App\Enums\PaymentMethod;
 use App\Enums\Permission;
 use App\Exceptions\DomainRuleException;
+use App\Models\CashCount;
 use App\Models\Customer;
 use App\Models\JournalEntry;
 use App\Models\Payment;
@@ -15,10 +16,14 @@ use App\Models\SaleItem;
 use App\Support\Decimal;
 use App\Support\TenantContext;
 use Brick\Math\RoundingMode;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 final class SaleService
 {
+    private const OFFLINE_DAYS = 30;
+
     public function __construct(
         private TenantContext $context,
         private Documents $documents,
@@ -30,31 +35,58 @@ final class SaleService
     /**
      * Records a sale with its payments, Baki, stock and ledger lines, or nothing at all.
      *
-     * @param  array{client_id: string, customer_id?: ?string, invoice_discount?: string,
-     *     items: list<array{variant_id: string, quantity: string, unit_price: string, discount?: string}>,
+     * @param  array{client_id: string, customer_id?: ?string, new_customer?: ?array{name: string, phone: string}, invoice_discount?: string,
+     *     offline?: bool, sold_at?: string, due_date?: ?string,
+     *     items: list<array{variant_id?: ?string, name?: ?string, quantity: string, unit_price: string, discount?: string}>,
      *     payments?: list<array{method: string, amount: string, reference?: ?string}>}  $data
      */
     public function create(array $data): Sale
     {
-        return $this->documents->once(Sale::class, $data['client_id'], $data, fn (string $hash) => $this->post($data, $hash));
+        // A till that lost its connection sends the same sale again with these two added.
+        // They are left out of the comparison, so the server recognises it and records it once.
+        $content = array_diff_key($data, ['offline' => 0, 'sold_at' => 0]);
+
+        return $this->documents->once(Sale::class, $data['client_id'], $content, fn (string $hash) => $this->post($data, $hash));
     }
 
+    /**
+     * An online sale that breaks a rule is refused. An offline one has already happened: the goods and the money
+     * changed hands. It is recorded as it was, and what it broke is kept as flags for the owner to review.
+     */
     private function post(array $data, string $hash): Sale
     {
-        $variants = ProductVariant::with('product')
-            ->whereIn('id', array_column($data['items'], 'variant_id'))->get()->keyBy('id');
+        $offline = (bool) ($data['offline'] ?? false);
+        $flags = [];
+        $refuse = function (DomainRuleException $problem, array $extra = []) use ($offline, &$flags) {
+            if (! $offline) {
+                throw $problem;
+            }
+            $flags[] = ['code' => $problem->errorCode] + $extra + $problem->details;
+        };
+        $now = now();
+        $soldAt = $offline ? $this->soldAt($data['sold_at'], $now, $flags) : $now;
+
+        $variants = ProductVariant::with(['product' => fn ($q) => $q->withTrashed()])->when($offline, fn ($q) => $q->withTrashed())
+            ->whereIn('id', array_filter(array_column($data['items'], 'variant_id')))->get()->keyBy('id');
 
         $lines = [];
         foreach ($data['items'] as $item) {
-            $variant = $variants->get($item['variant_id']);
-            if (! $variant || $variant->product->trashed() || ! $variant->product->is_active) {
-                throw new DomainRuleException('product_unavailable', 'A product in this sale is no longer sold.', 409, ['variant_id' => $item['variant_id']]);
-            }
             $price = Decimal::money($item['unit_price']);
-            if (! $price->isEqualTo($variant->sale_price)) {
-                throw new DomainRuleException('price_changed', "The price of {$variant->product->name} has changed.", 409, [
-                    'variant_id' => $variant->id, 'name' => $variant->product->name, 'price' => $variant->sale_price,
-                ]);
+            $variant = null;
+            if ($id = $item['variant_id'] ?? null) {
+                $variant = $variants->get($id);
+                $unavailable = new DomainRuleException('product_unavailable', 'A product in this sale is no longer sold.', 409, ['variant_id' => $id]);
+                if (! $variant) {
+                    throw $unavailable;
+                }
+                if ($variant->trashed() || $variant->product->trashed() || ! $variant->product->is_active) {
+                    $refuse($unavailable, ['name' => $variant->product->name]);
+                }
+                if (! $price->isEqualTo($variant->sale_price)) {
+                    $refuse(new DomainRuleException('price_changed', "The price of {$variant->product->name} has changed.", 409, [
+                        'variant_id' => $variant->id, 'name' => $variant->product->name, 'price' => $variant->sale_price,
+                    ]), ['sold_price' => (string) $price]);
+                }
             }
             $quantity = Decimal::of($item['quantity']);
             $gross = Decimal::money($price->multipliedBy($quantity));
@@ -62,7 +94,8 @@ final class SaleService
             if ($discount->isGreaterThan($gross)) {
                 throw new DomainRuleException('discount_too_large', 'A discount is larger than the price.');
             }
-            $lines[] = compact('variant', 'price', 'quantity', 'gross', 'discount');
+            $name = $variant ? trim($variant->product->name.' '.$variant->label) : $item['name'];
+            $lines[] = compact('variant', 'name', 'price', 'quantity', 'gross', 'discount');
         }
 
         $subtotal = Decimal::sum(array_column($lines, 'gross'));
@@ -72,22 +105,25 @@ final class SaleService
         if ($total->isNegative()) {
             throw new DomainRuleException('discount_too_large', 'A discount is larger than the price.');
         }
-        $this->checkDiscountLimit($itemDiscount->plus($invoiceDiscount), $subtotal);
+        $this->checkDiscountLimit($itemDiscount->plus($invoiceDiscount), $subtotal, $refuse);
 
         [$payments, $paid, $change] = $this->settle($data['payments'] ?? [], $total);
         $due = $total->minus($paid);
-        $customer = $this->customerFor($data['customer_id'] ?? null, $due);
+        $customer = $this->customerFor($data, $due, $refuse);
 
-        $rows = $this->stock->lock($variants->keys()->all());
+        $rows = $variants->isEmpty() ? [] : $this->stock->lock($variants->keys()->all());
         $wanted = [];
-        foreach ($lines as &$line) {
-            $id = $line['variant']->id;
-            $wanted[$id] = ($wanted[$id] ?? Decimal::of(0))->plus($line['quantity']);
-            if (! $this->context->tenant()->allow_negative_stock) {
-                $this->stock->assertAvailable($rows[$id], $wanted[$id], $line['variant']->product->name);
+        foreach ($lines as $line) {
+            if ($id = $line['variant']?->id) {
+                $wanted[$id] = ($wanted[$id] ?? Decimal::of(0))->plus($line['quantity']);
             }
         }
-        unset($line);
+        foreach ($wanted as $id => $quantity) {
+            $name = $variants[$id]->product->name;
+            if (! $this->context->tenant()->allow_negative_stock && $problem = $this->stock->shortage($rows[$id], $quantity, $name)) {
+                $refuse($problem, ['sold' => (string) $quantity]);
+            }
+        }
 
         // One stock movement per product, with its cost shared across repeated lines.
         $costs = [];
@@ -96,14 +132,18 @@ final class SaleService
         }
         $lineCosts = [];
         foreach ($costs as $id => $cost) {
-            $indexes = array_keys(array_filter($lines, fn ($line) => $line['variant']->id === $id));
+            $indexes = array_keys(array_filter($lines, fn ($line) => $line['variant']?->id === $id));
             $shares = Decimal::allocate($cost, array_map(fn ($i) => $lines[$i]['quantity'], $indexes));
             foreach ($indexes as $position => $index) {
                 $lineCosts[$index] = $shares[$position];
             }
         }
         $cost = Decimal::sum($costs);
-        $now = now();
+        if ($offline && Decimal::sum(array_column(array_filter($payments, fn ($p) => $p['method'] === PaymentMethod::Cash), 'amount'))->isPositive()
+            && CashCount::where('occurred_at', '>', $soldAt)->exists()) {
+            // The box was counted with this money already in it.
+            $flags[] = ['code' => 'cash_counted'];
+        }
 
         $sale = Sale::create([
             'branch_id' => $this->context->branch()->id,
@@ -121,21 +161,23 @@ final class SaleService
             'change' => (string) $change,
             'cost' => (string) $cost,
             'status' => 'posted',
-            'occurred_at' => $now,
+            'occurred_at' => $soldAt,
+            'synced_at' => $offline ? $now : null,
+            'flags' => $flags ?: null,
         ]);
 
         foreach ($lines as $index => $line) {
             $variant = $line['variant'];
             SaleItem::create([
                 'sale_id' => $sale->id,
-                'variant_id' => $variant->id,
-                'name' => trim($variant->product->name.' '.$variant->label),
-                'unit' => $variant->product->unit,
+                'variant_id' => $variant?->id,
+                'name' => $line['name'],
+                'unit' => $variant?->product->unit ?? 'pc',
                 'quantity' => (string) $line['quantity'],
                 'unit_price' => (string) $line['price'],
                 'discount' => (string) $line['discount'],
                 'line_total' => (string) $line['gross']->minus($line['discount']),
-                'cost' => (string) $lineCosts[$index],
+                'cost' => (string) ($lineCosts[$index] ?? Decimal::money(0)),
             ]);
         }
 
@@ -153,7 +195,7 @@ final class SaleService
         foreach ($payments as $payment) {
             $journalLines[] = Ledger::debit($payment['method']->account(), $payment['amount']);
         }
-        $journal = $this->ledger->post('sale', $journalLines, $now, $sale);
+        $journal = $this->ledger->post('sale', $journalLines, $soldAt, $sale);
 
         foreach ($costs as $id => $value) {
             $this->stock->move($rows[$id], 'sale', $wanted[$id]->negated(), $value->negated(), $journal);
@@ -168,8 +210,11 @@ final class SaleService
                 'reference' => $payment['reference'],
                 'customer_id' => $customer?->id,
                 'sale_id' => $sale->id,
-                'occurred_at' => $now,
+                'occurred_at' => $soldAt,
             ]);
+        }
+        if ($customer && $due->isPositive() && filled($data['due_date'] ?? null)) {
+            $customer->update(['due_date' => $data['due_date']]);
         }
 
         return $sale;
@@ -184,8 +229,12 @@ final class SaleService
                 throw new DomainRuleException('already_reversed', 'This sale is already cancelled.', 409);
             }
 
-            $items = $sale->items()->get();
-            $rows = $this->stock->lock($items->pluck('variant_id')->all());
+            if ($sale->returns()->exists()) {
+                throw new DomainRuleException('has_returns', 'Goods from this sale were already returned.', 409);
+            }
+
+            $items = $sale->items()->whereNotNull('variant_id')->get();
+            $rows = $items->isEmpty() ? [] : $this->stock->lock($items->pluck('variant_id')->all());
             $original = JournalEntry::where('source_type', 'Sale')->where('source_id', $sale->id)->firstOrFail();
             $journal = $this->ledger->reverse($original, 'sale_reversal', $reason);
 
@@ -216,7 +265,32 @@ final class SaleService
         });
     }
 
-    private function checkDiscountLimit($discount, $subtotal): void
+    /** The till's clock is used within reason. A wrong clock must not move a sale into another month unnoticed. */
+    private function soldAt(string $claimed, CarbonInterface $now, array &$flags): CarbonInterface
+    {
+        $time = CarbonImmutable::parse($claimed)->utc();
+        if ($time->greaterThan($now->copy()->addMinutes(5)) || $time->lessThan($now->copy()->subDays(self::OFFLINE_DAYS))) {
+            $flags[] = ['code' => 'wrong_clock', 'claimed' => $time->toJSON()];
+
+            return $now;
+        }
+
+        return $time->greaterThan($now) ? $now : $time;
+    }
+
+    /** A customer first met while offline. The mobile number decides who it is, so nobody is added twice. */
+    private function newCustomer(?array $data): ?string
+    {
+        if (! $data) {
+            return null;
+        }
+        $this->context->authorize(Permission::ManageCustomers);
+
+        return Customer::where('phone', $data['phone'])->value('id')
+            ?? Customer::createOrFirst(['phone' => $data['phone']], ['name' => $data['name']])->id;
+    }
+
+    private function checkDiscountLimit($discount, $subtotal, callable $refuse): void
     {
         if ($discount->isZero() || $this->context->can(Permission::DiscountFreely)) {
             return;
@@ -224,9 +298,9 @@ final class SaleService
         $limit = $this->context->tenant()->cashier_discount_limit;
         $allowed = $subtotal->multipliedBy($limit)->dividedBy(100, 2, RoundingMode::Down);
         if ($discount->isGreaterThan($allowed)) {
-            throw new DomainRuleException('discount_over_limit', "Your discount limit is {$limit}%.", 403, [
+            $refuse(new DomainRuleException('discount_over_limit', "Your discount limit is {$limit}%.", 403, [
                 'limit_percent' => $limit, 'allowed' => (string) $allowed,
-            ]);
+            ]), ['given' => (string) $discount]);
         }
     }
 
@@ -262,8 +336,9 @@ final class SaleService
         return [$payments, $nonCash->plus($cashKept), $cash->minus($cashKept)];
     }
 
-    private function customerFor(?string $customerId, $due): ?Customer
+    private function customerFor(array $data, $due, callable $refuse): ?Customer
     {
+        $customerId = $data['customer_id'] ?? $this->newCustomer($data['new_customer'] ?? null);
         if (! $customerId) {
             if ($due->isPositive()) {
                 throw new DomainRuleException('customer_required', 'Choose a customer to sell on credit.');
@@ -278,9 +353,9 @@ final class SaleService
         if ($due->isPositive() && $customer->credit_limit !== null && ! $this->context->can(Permission::ExceedCreditLimit)) {
             $balance = $this->ledger->customerBalance($customer->id);
             if ($balance->plus($due)->isGreaterThan($customer->credit_limit)) {
-                throw new DomainRuleException('credit_limit_exceeded', 'This sale is above the customer\'s credit limit.', 403, [
+                $refuse(new DomainRuleException('credit_limit_exceeded', 'This sale is above the customer\'s credit limit.', 403, [
                     'limit' => $customer->credit_limit, 'balance' => (string) $balance,
-                ]);
+                ]));
             }
         }
 

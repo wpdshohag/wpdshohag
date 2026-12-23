@@ -16,6 +16,8 @@ Route::fallback(function (string $path = '') {
             $type = match (pathinfo($file, PATHINFO_EXTENSION)) {
                 'html' => 'text/html; charset=utf-8',
                 'txt' => 'text/plain; charset=utf-8',
+                'js' => 'text/javascript; charset=utf-8',
+                'webmanifest' => 'application/manifest+json',
                 'svg' => 'image/svg+xml',
                 default => null,
             };

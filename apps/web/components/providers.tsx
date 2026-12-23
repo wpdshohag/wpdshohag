@@ -2,7 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { ApiError } from "@/lib/api";
+import { ApiError, isUnreachable } from "@/lib/api";
 import { I18nProvider } from "@/lib/i18n";
 
 const ToastContext = createContext<(message: string) => void>(() => {});
@@ -10,10 +10,18 @@ export const useToast = () => useContext(ToastContext);
 
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(() => new QueryClient({
-    defaultOptions: { queries: { staleTime: 15_000, retry: (count, error) => count < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500) } },
+    defaultOptions: {
+      // Requests are always tried: the browser's own idea of being online is often wrong.
+      mutations: { networkMode: "always" },
+      queries: { networkMode: "always", staleTime: 15_000, retry: (count, error) => count < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500) && !isUnreachable(error) },
+    },
   }));
   const [toast, setToast] = useState<{ message: string; id: number } | null>(null);
   const show = useCallback((message: string) => setToast({ message, id: Date.now() }), []);
+  // The service worker keeps the app itself on the device. Development has none.
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production") void navigator.serviceWorker?.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
+  }, []);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(null), 3500);

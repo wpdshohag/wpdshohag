@@ -24,8 +24,10 @@ function rangeFor(period: Exclude<Period, "custom">) {
   return { from: shift(first, (d) => d.setUTCMonth(d.getUTCMonth() - 1)), to: shift(first, (d) => d.setUTCDate(0)) };
 }
 
+type Staff = { user_id: string; name: string; sales: number; total: string; due: string; discount: string; returned: string };
+
 export default function ReportsPage() {
-  const { t, money, quantity, unit } = useI18n();
+  const { t, money, quantity, unit, count } = useI18n();
   const [period, setPeriod] = useState<Period>("month");
   const [custom, setCustom] = useState(() => rangeFor("month"));
   const range = period === "custom" ? custom : rangeFor(period);
@@ -33,6 +35,10 @@ export default function ReportsPage() {
   const report = useQuery({
     queryKey: ["report", range.from, range.to], enabled: valid, placeholderData: (previous) => previous,
     queryFn: () => api<{ data: Report }>("GET", `reports/profit-loss?from=${range.from}&to=${range.to}`).then((r) => r.data),
+  });
+  const staff = useQuery({
+    queryKey: ["report", "staff", range.from, range.to], enabled: valid, placeholderData: (previous) => previous,
+    queryFn: () => api<{ data: Staff[] }>("GET", `reports/employees?from=${range.from}&to=${range.to}`).then((r) => r.data),
   });
   const s = report.data?.summary;
   const line = (label: StringKey, value: string, kind: "plain" | "minus" | "sum" = "plain") => (
@@ -61,16 +67,19 @@ export default function ReportsPage() {
             <dl className="border-y border-line bg-sheet lg:border-x">
               {line("report.sales", s.sales)}
               {line("report.discounts", s.discounts, "minus")}
+              {!isZero(s.returns) && line("report.returns", s.returns, "minus")}
               {line("report.net_sales", s.net_sales, "sum")}
               {line("report.cost", s.cost_of_goods, "minus")}
               {line("report.gross", s.gross_profit, "sum")}
               {line("report.expenses", s.expenses, "minus")}
               {!isZero(s.stock_loss) && line("report.stock_loss", s.stock_loss, s.stock_loss.startsWith("-") ? "plain" : "minus")}
+              {!isZero(s.cash_difference) && line("report.cash_difference", s.cash_difference, s.cash_difference.startsWith("-") ? "plain" : "minus")}
               <div className={clsx("flex items-baseline justify-between gap-4 border-t-4 border-double border-ink-2 px-4 py-4 lg:px-6", loss ? "text-khata" : "text-green-deep")}>
                 <dt className="text-lg font-semibold">{t(loss ? "report.net.loss" : "report.net")}</dt>
                 <dd className="num text-3xl leading-none font-bold">{money(s.net_profit.replace("-", ""))}</dd>
               </div>
             </dl>
+            {!isZero(s.uncosted_sales) && !s.uncosted_sales.startsWith("-") && <p className="max-w-prose px-4 pt-3 font-medium text-amber lg:px-0">{t("report.uncosted", { amount: money(s.uncosted_sales) })}</p>}
             <p className="max-w-prose px-4 pt-3 text-ink-2 lg:px-0">{t("report.explain")}</p>
           </section>
           <div className="space-y-8 px-4 pt-8 lg:px-0 lg:pt-0">
@@ -81,6 +90,7 @@ export default function ReportsPage() {
             )}
             {report.data.expenses.length > 0 && <Table title={t("report.by_expense")} head={["", t("common.amount")]} rows={report.data.expenses.map((e) => [t(`expense.${e.category}` as StringKey), money(e.amount)])} />}
             {report.data.top_products.length > 0 && <Table title={t("report.top")} head={["", t("purchase.quantity"), t("common.amount")]} rows={report.data.top_products.map((p) => [p.name, `${quantity(p.quantity)} ${unit(p.unit)}`, money(p.amount)])} />}
+            {!!staff.data?.length && <Table title={t("report.staff")} head={["", t("report.staff.count"), t("receipt.due"), t("common.amount")]} rows={staff.data.map((p) => [p.name, count(p.sales), money(p.due), money(p.total)])} />}
           </div>
         </div>
       )}

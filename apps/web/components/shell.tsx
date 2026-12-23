@@ -1,14 +1,17 @@
 "use client";
 
 import clsx from "clsx";
-import { BookUser, ChartNoAxesColumn, House, Menu, Package, PackagePlus, ReceiptText, Settings, ShoppingBasket, Truck, Wallet } from "lucide-react";
+import { ArrowDownUp, Banknote, BookUser, ChartNoAxesColumn, House, Menu, Package, PackagePlus, ReceiptText, Settings, ShoppingBasket, Truck, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
+import { useOfflineKeeper, useOnline, useQueue } from "@/lib/offline/hooks";
 import { SessionGate, useSession } from "@/lib/session";
 import type { StringKey } from "@/lib/strings";
+import { Invitations, PasswordForm } from "./account-gate";
 import { Logo } from "./logo";
+import { useToast } from "./providers";
 import { Dialog, LoadError } from "./ui";
 
 type Item = { href: string; label: StringKey; icon: typeof House; needs?: string };
@@ -20,7 +23,10 @@ const items: Item[] = [
   { href: "/purchases", label: "nav.purchases", icon: PackagePlus, needs: "manage_purchases" },
   { href: "/suppliers", label: "nav.suppliers", icon: Truck, needs: "manage_purchases" },
   { href: "/expenses", label: "nav.expenses", icon: Wallet, needs: "manage_expenses" },
+  { href: "/cash", label: "nav.cash", icon: Banknote, needs: "manage_cash" },
   { href: "/reports", label: "nav.reports", icon: ChartNoAxesColumn, needs: "view_reports" },
+  { href: "/team", label: "nav.team", icon: Users, needs: "manage_shop" },
+  { href: "/data", label: "nav.data", icon: ArrowDownUp, needs: "manage_shop" },
   { href: "/settings", label: "nav.settings", icon: Settings },
 ];
 
@@ -28,6 +34,10 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <SessionGate
       fallback={<div className="grid min-h-dvh place-items-center" aria-busy="true"><Logo size={44} /></div>}
+      before={(me) => {
+        const step = me.must_change_password ? <PasswordForm first /> : me.shops.length === 0 && me.invitations.length > 0 ? <Invitations me={me} /> : null;
+        return step && <main className="mx-auto max-w-sm px-5 pt-16"><div className="mb-8"><Logo size={36} /></div>{step}</main>;
+      }}
       failed={(error, retry) => <main className="mx-auto max-w-lg pt-24"><LoadError error={error} retry={retry} /></main>}
     >
       <Frame>{children}</Frame>
@@ -40,6 +50,8 @@ function Frame({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const { shop, can, me } = useSession();
   const [more, setMore] = useState(false);
+  const toast = useToast();
+  useOfflineKeeper(me, shop, useCallback((count: number) => toast(t("offline.synced", { count })), [toast, t]));
   const allowed = items.filter((item) => !item.needs || can(item.needs));
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
@@ -75,7 +87,7 @@ function Frame({ children }: { children: ReactNode }) {
         <nav className="space-y-0.5">{allowed.map((item) => link(item))}</nav>
       </aside>
 
-      <main className="min-w-0 pb-20 lg:pb-10">{children}</main>
+      <main className="min-w-0 pb-20 lg:pb-10 lg:has-[[data-offline-bar]]:[--bar:2.75rem]"><OfflineBar />{children}</main>
 
       <nav className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-sheet pb-[env(safe-area-inset-bottom)] lg:hidden">
         {tabs.filter((item) => !item.needs || can(item.needs)).map((item) => (
@@ -89,6 +101,23 @@ function Frame({ children }: { children: ReactNode }) {
         </button>
       </nav>
       {more && <Dialog title={shop.name} onClose={() => setMore(false)}><nav className="space-y-1">{allowed.map((item) => link(item, () => setMore(false)))}</nav></Dialog>}
+    </div>
+  );
+}
+
+/** One line at the top when the internet is gone, or when a sale on this device needs attention. */
+function OfflineBar() {
+  const { t } = useI18n();
+  const { me, can } = useSession();
+  const online = useOnline();
+  const mine = useQueue().filter((sale) => sale.userId === me.id);
+  const pending = mine.filter((sale) => sale.state === "pending").length;
+  const failed = mine.filter((sale) => sale.state === "failed").length;
+  if (online && !pending && !failed) return null;
+  return (
+    <div role="status" data-offline-bar className={clsx("no-print flex flex-wrap items-center gap-x-4 gap-y-0.5 px-4 py-2 font-medium lg:h-11 lg:flex-nowrap lg:px-8 lg:py-0 lg:whitespace-nowrap", failed ? "bg-khata-soft text-khata" : "bg-amber-soft text-amber")}>
+      {!online && <span>{t(can("sell") ? "offline.banner" : "offline.banner.plain")}</span>}
+      {(pending > 0 || failed > 0) && <Link href="/waiting" className="underline underline-offset-4">{failed ? t("offline.failed", { count: failed }) : t("offline.waiting", { count: pending })}</Link>}
     </div>
   );
 }

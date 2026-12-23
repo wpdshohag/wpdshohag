@@ -10,6 +10,6 @@ class Customer extends TenantModel
 
     protected function casts(): array
     {
-        return ['credit_limit' => 'decimal:2'];
+        return ['credit_limit' => 'decimal:2', 'due_date' => 'date:Y-m-d', 'last_reminded_at' => 'datetime'];
     }
 }

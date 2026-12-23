@@ -23,7 +23,7 @@ export function DailyChart({ days, title }: { days: Daily[]; title: string }) {
         </span>
       </figcaption>
       <div className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3" onMouseLeave={() => setPicked(null)}>
-        <div className="num relative w-10 text-right text-sm text-ink-3">
+        <div className="num relative w-12 text-right text-sm text-ink-3">
           <span className="absolute top-0 right-0 -translate-y-1/2">{count(top)}</span>
           <span className="absolute top-1/2 right-0 -translate-y-1/2">{count(top / 2)}</span>
           <span className="absolute right-0 bottom-0 translate-y-1/2">{count(0)}</span>

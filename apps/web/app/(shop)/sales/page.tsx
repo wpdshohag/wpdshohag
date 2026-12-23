@@ -3,13 +3,15 @@
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useDeferredValue, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useDeferredValue, useState } from "react";
 import { buttonClass, Choice, Empty, Loading, LoadError, PageHead, Pager, SearchBox, Tag } from "@/components/ui";
 import { api, type Page, type SaleRow } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { isZero } from "@/lib/money";
+import { useSession } from "@/lib/session";
 
-type Status = "all" | "due" | "reversed";
+type Status = "all" | "due" | "returned" | "reversed" | "review";
 
 const dhakaDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" });
 /** Rows arrive newest first, so one pass is enough. */
@@ -24,9 +26,15 @@ function byDay(rows: SaleRow[]) {
 }
 
 export default function SalesPage() {
+  return <Suspense fallback={<Loading />}><Sales /></Suspense>;
+}
+
+function Sales() {
+  const params = useSearchParams();
+  const { can } = useSession();
   const { t, money, longDay, time, products } = useI18n();
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<Status>("all");
+  const [status, setStatus] = useState<Status>(params.get("status") === "review" ? "review" : "all");
   const [page, setPage] = useState(1);
   const query = useDeferredValue(search.trim());
   const list = useQuery({
@@ -46,7 +54,7 @@ export default function SalesPage() {
           <div className="flex flex-wrap gap-2 px-4 pb-4 lg:px-8">
             <SearchBox value={search} placeholder={t("sales.search")} onChange={(v) => { setSearch(v); setPage(1); }} />
             <Choice<Status> hideLabel label={t("common.show")} value={status} onChange={(v) => { setStatus(v); setPage(1); }}
-              options={[{ value: "all", label: t("common.all") }, { value: "due", label: t("sales.due") }, { value: "reversed", label: t("sales.reversed") }]} />
+              options={[{ value: "all", label: t("common.all") }, { value: "due", label: t("sales.due") }, { value: "returned", label: t("sales.returned") }, { value: "reversed", label: t("sales.reversed") }, ...(can("reverse_sale") ? [{ value: "review" as const, label: t("sales.review") }] : [])]} />
           </div>
           {list.data.data.length === 0 ? <Empty title={t("common.nothing")} hint={t("common.nothing.hint")} /> : (
             byDay(list.data.data).map(({ date, rows }) => (

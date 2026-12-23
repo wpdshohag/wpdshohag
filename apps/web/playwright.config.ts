@@ -20,6 +20,6 @@ export default defineConfig({
     url: `${url}/up`,
     timeout: 25_000,
     gracefulShutdown: { signal: "SIGTERM", timeout: 2000 },
-    env: { DB_DATABASE: database, OTP_DRIVER: "screen", APP_URL: url, SANCTUM_STATEFUL_DOMAINS: "127.0.0.1:8100" },
+    env: { PHP_CLI_SERVER_WORKERS: "4", DB_DATABASE: database, OTP_DRIVER: "screen", APP_URL: url, SANCTUM_STATEFUL_DOMAINS: "127.0.0.1:8100" },
   },
 });

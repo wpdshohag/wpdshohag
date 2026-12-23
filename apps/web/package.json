@@ -4,17 +4,18 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/service-worker.mjs",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "deploy:local": "next build && rm -rf ../api/public/app && cp -r out ../api/public/app"
+    "deploy:local": "npm run build && rm -rf ../api/public/app && cp -r out ../api/public/app"
   },
   "dependencies": {
     "@fontsource-variable/anek-bangla": "5.3.1",
     "@tanstack/react-query": "5.108.9",
     "clsx": "^2",
+    "idb": "8.0.4",
     "lucide-react": "1.95.0",
     "next": "16.5.3",
     "react": "19.3.1",

@@ -21,13 +21,17 @@ final class SelectShop
 
         $membership = Str::isUuid($shopId)
             ? Membership::with('tenant')->where('user_id', $request->user()->id)
-                ->where('tenant_id', $shopId)->where('is_active', true)->first()
+                ->where('tenant_id', $shopId)->usable()->first()
             : null;
         if (! $membership) {
             throw new DomainRuleException('shop_not_available', 'This shop is not available to you.', 403);
         }
 
-        $this->context->enter($membership->tenant, $membership->role);
+        if ($request->user()->must_change_password) {
+            throw new DomainRuleException('password_change_required', 'Choose your own password first.', 403);
+        }
+
+        $this->context->enter($membership->tenant, $membership->role, $membership->allowed());
 
         return $next($request);
     }

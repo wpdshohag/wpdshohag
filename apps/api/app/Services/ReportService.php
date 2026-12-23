@@ -39,21 +39,27 @@ final class ReportService
 
         $sales = $get(Account::Sales)->negated();
         $discount = $get(Account::SalesDiscount);
-        $netSales = $sales->minus($discount);
+        $returns = $get(Account::SalesReturn);
+        $netSales = $sales->minus($discount)->minus($returns);
         $cost = $get(Account::CostOfGoods);
         $gross = $netSales->minus($cost);
         $expenses = $get(Account::Expense);
         $stockLoss = $get(Account::StockLoss);
+        $cashDifference = $get(Account::CashDifference);
 
         return array_map(strval(...), [
             'sales' => $sales,
             'discounts' => $discount,
+            'returns' => $returns,
             'net_sales' => $netSales,
             'cost_of_goods' => $cost,
             'gross_profit' => $gross,
             'expenses' => $expenses,
             'stock_loss' => $stockLoss,
-            'net_profit' => $gross->minus($expenses)->minus($stockLoss),
+            'cash_difference' => $cashDifference,
+            'net_profit' => $gross->minus($expenses)->minus($stockLoss)->minus($cashDifference),
+            // Amounts typed without a product. Their cost is unknown, so profit looks higher by that cost.
+            'uncosted_sales' => $this->uncostedSales($from, $to),
         ]);
     }
 
@@ -79,8 +85,8 @@ final class ReportService
         $rows = $this->lines()
             ->whereBetween('j.occurred_at', [$start, $end->subMicrosecond()])
             ->selectRaw("to_char(j.occurred_at AT TIME ZONE ?, 'YYYY-MM-DD') AS day", [$this->context->tenant()->timezone])
-            ->selectRaw("sum(CASE WHEN l.account IN ('sales', 'sales_discount') THEN l.credit - l.debit ELSE 0 END) AS net_sales")
-            ->selectRaw("sum(CASE WHEN l.account IN ('sales', 'sales_discount', 'cogs') THEN l.credit - l.debit ELSE 0 END) AS gross_profit")
+            ->selectRaw("sum(CASE WHEN l.account IN ('sales', 'sales_discount', 'sales_return') THEN l.credit - l.debit ELSE 0 END) AS net_sales")
+            ->selectRaw("sum(CASE WHEN l.account IN ('sales', 'sales_discount', 'sales_return', 'cogs') THEN l.credit - l.debit ELSE 0 END) AS gross_profit")
             ->groupBy('day')->get()->keyBy('day');
 
         $days = [];
@@ -100,11 +106,17 @@ final class ReportService
     {
         [$start, $end] = $this->range($from, $to);
 
+        $returned = DB::table('sale_return_items')->where('tenant_id', $this->context->tenant()->id)
+            ->groupBy('sale_item_id')->selectRaw('sale_item_id, sum(quantity) AS quantity');
+
         return DB::table('sale_items as i')->join('sales as s', 's.id', '=', 'i.sale_id')
-            ->where('i.tenant_id', $this->context->tenant()->id)->where('s.status', 'posted')
+            ->leftJoinSub($returned, 'r', 'r.sale_item_id', '=', 'i.id')
+            ->where('i.tenant_id', $this->context->tenant()->id)->where('s.status', 'posted')->whereNotNull('i.variant_id')
+            ->whereRaw('i.quantity > coalesce(r.quantity, 0)')
             ->where('s.occurred_at', '>=', $start)->where('s.occurred_at', '<', $end)
-            ->groupBy('i.variant_id', 'i.unit')->orderByRaw('sum(i.line_total) DESC')->limit($limit)
-            ->selectRaw('i.variant_id, max(i.name) AS name, i.unit, sum(i.quantity)::text AS quantity, sum(i.line_total)::text AS amount')
+            ->groupBy('i.variant_id', 'i.unit')->orderByRaw('sum(i.line_total * (1 - coalesce(r.quantity, 0) / i.quantity)) DESC')->limit($limit)
+            ->selectRaw('i.variant_id, max(i.name) AS name, i.unit, sum(i.quantity - coalesce(r.quantity, 0))::text AS quantity,
+                round(sum(i.line_total * (1 - coalesce(r.quantity, 0) / i.quantity)), 2)::text AS amount')
             ->get()->all();
     }
 
@@ -114,7 +126,7 @@ final class ReportService
         return DB::table('sale_items as i')->join('sales as s', 's.id', '=', 'i.sale_id')
             ->where('i.tenant_id', $this->context->tenant()->id)->where('s.status', 'posted')
             ->where('s.occurred_at', '>=', now()->subDays($days))
-            ->groupBy('i.variant_id')->selectRaw('i.variant_id, count(*) AS times');
+            ->whereNotNull('i.variant_id')->groupBy('i.variant_id')->selectRaw('i.variant_id, count(*) AS times');
     }
 
     /** Money received and paid out by method. */
@@ -141,6 +153,73 @@ final class ReportService
             ->where('occurred_at', '>=', $start)->where('occurred_at', '<', $end)
             ->groupBy('category')->orderByRaw('sum(amount) DESC')
             ->selectRaw('category, sum(amount)::text AS amount')->get()->all();
+    }
+
+    /** What each person sold, gave away as discount, took back and left on credit. */
+    public function byEmployee(string $from, string $to): array
+    {
+        [$start, $end] = $this->range($from, $to);
+        $within = fn ($query, string $table) => $query->where("{$table}.tenant_id", $this->context->tenant()->id)
+            ->where("{$table}.occurred_at", '>=', $start)->where("{$table}.occurred_at", '<', $end);
+        $returned = $within(DB::table('sale_returns')->join('sales', 'sales.id', '=', 'sale_returns.sale_id'), 'sale_returns')
+            ->groupBy('sales.user_id')->selectRaw('sales.user_id, sum(sale_returns.total) AS amount');
+
+        return $within(DB::table('sales'), 'sales')->where('sales.status', 'posted')
+            ->join('users', 'users.id', '=', 'sales.user_id')->leftJoinSub($returned, 'r', 'r.user_id', '=', 'sales.user_id')
+            ->groupBy('sales.user_id', 'users.name', 'r.amount')->orderByRaw('sum(sales.total) DESC')
+            ->selectRaw('sales.user_id, users.name, count(*) AS sales, sum(sales.total)::text AS total, sum(sales.due)::text AS due,
+                sum(sales.item_discount + sales.invoice_discount)::text AS discount, coalesce(r.amount, 0)::text AS returned')
+            ->get()->all();
+    }
+
+    /** One day of one money account: what it started with, each movement, and what it ended with. */
+    public function moneyDay(string $account, string $date): array
+    {
+        [$start, $end] = $this->range($date, $date);
+        $lines = fn () => $this->lines()->where('l.account', $account);
+        $opening = Decimal::money($lines()->where('j.occurred_at', '<', $start)->selectRaw('coalesce(sum(l.debit - l.credit), 0)::text AS total')->value('total'));
+        $rows = $lines()->where('j.occurred_at', '>=', $start)->where('j.occurred_at', '<', $end)
+            ->join('users as u', 'u.id', '=', 'j.user_id')->leftJoin('sales as s', 's.id', '=', 'j.source_id')
+            ->leftJoin('expenses as e', 'e.id', '=', 'j.source_id')->leftJoin('customers as c', 'c.id', '=', 'j.source_id')
+            ->leftJoin('suppliers as p', 'p.id', '=', 'j.source_id')
+            ->groupBy('j.id', 'j.type', 'j.memo', 'j.occurred_at', 'u.name', 's.id', 's.number', 'e.category', 'c.name', 'p.name')
+            ->orderByDesc('j.occurred_at')->orderByDesc('j.id')
+            ->selectRaw('j.id, j.type, j.memo, j.occurred_at, u.name AS user_name, s.id AS sale_id, s.number, e.category,
+                coalesce(c.name, p.name) AS party, sum(l.debit)::text AS received, sum(l.credit)::text AS paid')->get();
+        $received = Decimal::sum($rows->pluck('received'));
+        $paid = Decimal::sum($rows->pluck('paid'));
+
+        return [
+            'opening' => (string) $opening, 'received' => (string) $received, 'paid' => (string) $paid,
+            'closing' => (string) $opening->plus($received)->minus($paid),
+            'rows' => $rows->map(fn ($row) => ['occurred_at' => CarbonImmutable::parse($row->occurred_at)->toJSON()] + (array) $row)->all(),
+        ];
+    }
+
+    private function uncostedSales(string $from, string $to): string
+    {
+        [$start, $end] = $this->range($from, $to);
+        $tenant = $this->context->tenant()->id;
+        $sold = DB::table('sale_items as i')->join('sales as s', 's.id', '=', 'i.sale_id')
+            ->where('i.tenant_id', $tenant)->where('s.status', 'posted')->whereNull('i.variant_id')
+            ->where('s.occurred_at', '>=', $start)->where('s.occurred_at', '<', $end)
+            ->selectRaw('coalesce(sum(i.line_total), 0)::text AS total')->value('total');
+        $returned = DB::table('sale_return_items as r')->join('sale_items as i', 'i.id', '=', 'r.sale_item_id')
+            ->join('sale_returns as d', 'd.id', '=', 'r.sale_return_id')->where('r.tenant_id', $tenant)->whereNull('i.variant_id')
+            ->where('d.occurred_at', '>=', $start)->where('d.occurred_at', '<', $end)
+            ->selectRaw('coalesce(sum(r.amount), 0)::text AS total')->value('total');
+
+        return (string) Decimal::money($sold)->minus(Decimal::money($returned));
+    }
+
+    /** Customers who said they would pay by today and still owe. */
+    public function promisedCount(): int
+    {
+        $tenant = $this->context->tenant()->id;
+
+        return DB::table('customers as c')->where('c.tenant_id', $tenant)->whereNull('c.deleted_at')->where('c.due_date', '<=', $this->today())
+            ->whereRaw("(SELECT coalesce(sum(l.debit - l.credit), 0) FROM ledger_entries l WHERE l.tenant_id = c.tenant_id AND l.customer_id = c.id AND l.account = 'receivable') > 0")
+            ->count();
     }
 
     public function lowStockCount(): int

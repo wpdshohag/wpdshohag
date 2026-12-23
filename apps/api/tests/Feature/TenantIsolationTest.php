@@ -14,7 +14,8 @@ test('SEC-1: every endpoint with a record ID answers "not found" for another sho
     $sale = $other->sell($product, '1', ['payments' => [['method' => 'cash', 'amount' => '102']]])->assertCreated()->json('data');
     $purchase = $other->post('purchases', ['client_id' => (string) Str::uuid(), 'paid' => '50', 'items' => [['variant_id' => $product['id'], 'quantity' => '1', 'unit_cost' => '50']]])->assertCreated()->json('data');
     $expense = $other->post('expenses', ['client_id' => (string) Str::uuid(), 'category' => 'rent', 'amount' => '5', 'method' => 'cash'])->json('data');
-    $ids = ['variant' => $product['id'], 'customer' => $customer['id'], 'supplier' => $supplier['id'], 'sale' => $sale['id'], 'purchase' => $purchase['id'], 'expense' => $expense['id']];
+    $employee = $other->post('employees', ['name' => 'Ali', 'phone' => '01911111111', 'role' => 'cashier', 'password' => 'first-pass'])->assertCreated()->json('data');
+    $ids = ['employee' => $employee['id'], 'variant' => $product['id'], 'customer' => $customer['id'], 'supplier' => $supplier['id'], 'sale' => $sale['id'], 'purchase' => $purchase['id'], 'expense' => $expense['id']];
 
     $checked = 0;
     foreach (Route::getRoutes() as $route) {

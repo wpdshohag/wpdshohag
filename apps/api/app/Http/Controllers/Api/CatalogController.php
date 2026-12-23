@@ -3,15 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\Permission;
-use App\Exceptions\DomainRuleException;
 use App\Http\Controllers\Controller;
 use App\Models\Inventory;
-use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductVariant;
 use App\Models\StockMovement;
 use App\Services\Audit;
 use App\Services\MoneyService;
+use App\Services\RecordService;
 use App\Services\ReportService;
 use App\Support\Decimal;
 use App\Support\TenantContext;
@@ -57,44 +56,23 @@ class CatalogController extends Controller
         return $this->page($page, fn (ProductVariant $v) => $this->present($v, $stock[$v->id] ?? null));
     }
 
-    public function store(Request $request, MoneyService $money, Audit $audit)
+    public function store(Request $request, RecordService $records)
     {
-        $data = $request->validate($this->rules('required') + [
-            'opening_stock' => ['nullable', 'numeric', 'min:0', 'max:9999999', 'regex:/^\d+(\.\d{1,3})?$/'],
-            'purchase_cost' => ['nullable', 'required_with:opening_stock', ...self::MONEY],
-        ]);
-        $this->assertCodesFree($data);
-
-        $variant = DB::transaction(function () use ($data, $money, $audit) {
-            $product = Product::create([
-                'name' => $data['name'], 'name_alt' => $data['name_alt'] ?? null, 'unit' => $data['unit'],
-                'category_id' => $this->categoryId($data['category'] ?? null), 'is_active' => true,
-            ]);
-            $variant = ProductVariant::create([
-                'product_id' => $product->id,
-                'sku' => $data['sku'] ?? null, 'barcode' => $data['barcode'] ?? null,
-                'sale_price' => $data['sale_price'], 'wholesale_price' => $data['wholesale_price'] ?? null,
-                'min_stock' => $data['min_stock'] ?? 0,
-            ]);
-            $money->openingStock($variant, (string) ($data['opening_stock'] ?? 0), (string) ($data['purchase_cost'] ?? 0));
-            $audit->record('product.created', $product, ['name' => $product->name]);
-
-            return $variant;
-        });
+        $variant = $records->product($request->validate(self::createRules()));
 
         return $this->data($this->one($variant->id), 201);
     }
 
-    public function update(Request $request, ProductVariant $variant, Audit $audit)
+    public function update(Request $request, ProductVariant $variant, Audit $audit, RecordService $records)
     {
-        $data = $request->validate($this->rules('sometimes') + ['is_active' => ['sometimes', 'boolean']]);
-        $this->assertCodesFree($data, $variant->id);
+        $data = $request->validate(self::rules('sometimes') + ['is_active' => ['sometimes', 'boolean']]);
+        $records->assertCodesFree($data, $variant->id);
 
-        DB::transaction(function () use ($data, $variant, $audit) {
+        DB::transaction(function () use ($data, $variant, $audit, $records) {
             $product = $variant->product;
             $product->fill(array_intersect_key($data, array_flip(['name', 'name_alt', 'unit', 'is_active'])));
             if (array_key_exists('category', $data)) {
-                $product->category_id = $this->categoryId($data['category']);
+                $product->category_id = $records->categoryId($data['category']);
             }
             $variant->fill(array_intersect_key($data, array_flip(['sku', 'barcode', 'sale_price', 'wholesale_price', 'min_stock'])));
             if (array_key_exists('min_stock', $data) && $data['min_stock'] === null) {
@@ -130,7 +108,16 @@ class CatalogController extends Controller
         return $this->page($page, fn (StockMovement $m) => $m->only('id', 'type', 'quantity', 'value', 'balance_after', 'reason', 'occurred_at') + ['user' => $m->user->name]);
     }
 
-    private function rules(string $presence): array
+    /** Rules for a new product, shared with the import. */
+    public static function createRules(): array
+    {
+        return self::rules('required') + [
+            'opening_stock' => ['nullable', 'numeric', 'min:0', 'max:9999999', 'regex:/^\d+(\.\d{1,3})?$/'],
+            'purchase_cost' => ['nullable', 'required_with:opening_stock', ...self::MONEY],
+        ];
+    }
+
+    private static function rules(string $presence): array
     {
         return [
             'name' => [$presence, 'string', 'max:160'],
@@ -143,20 +130,6 @@ class CatalogController extends Controller
             'wholesale_price' => ['nullable', ...self::MONEY],
             'min_stock' => ['nullable', 'numeric', 'min:0', 'max:9999999', 'regex:/^\d+(\.\d{1,3})?$/'],
         ];
-    }
-
-    private function assertCodesFree(array $data, ?string $exceptId = null): void
-    {
-        foreach (['barcode', 'sku'] as $field) {
-            if (filled($data[$field] ?? null) && ProductVariant::where($field, $data[$field])->when($exceptId, fn ($q) => $q->whereKeyNot($exceptId))->exists()) {
-                throw new DomainRuleException("{$field}_taken", "Another product already uses this {$field}.", 409);
-            }
-        }
-    }
-
-    private function categoryId(?string $name): ?string
-    {
-        return filled($name) ? ProductCategory::firstOrCreate(['name' => trim($name)])->id : null;
     }
 
     private function stockFor(array $variantIds): array

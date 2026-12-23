@@ -4,14 +4,17 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\Account;
 use App\Enums\PaymentMethod;
-use App\Exceptions\DomainRuleException;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Models\Reminder;
+use App\Models\SaleReturn;
 use App\Models\Supplier;
 use App\Models\TenantModel;
 use App\Services\Audit;
 use App\Services\Ledger;
 use App\Services\MoneyService;
+use App\Services\RecordService;
+use App\Services\ReportService;
 use App\Support\Decimal;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
@@ -22,7 +25,7 @@ use Illuminate\Validation\Rule;
 /** Customers with Baki, and suppliers with payables. Both balances come from the ledger. */
 class PartyController extends Controller
 {
-    public function __construct(private TenantContext $context, private Ledger $ledger, private MoneyService $money) {}
+    public function __construct(private TenantContext $context, private Ledger $ledger, private MoneyService $money, private RecordService $records, private ReportService $reports) {}
 
     public function customers(Request $request)
     {
@@ -44,14 +47,14 @@ class PartyController extends Controller
         return $this->statement($request, $supplier);
     }
 
-    public function storeCustomer(Request $request, Audit $audit)
+    public function storeCustomer(Request $request)
     {
-        return $this->store($request, Customer::class, $audit);
+        return $this->store($request, Customer::class);
     }
 
-    public function storeSupplier(Request $request, Audit $audit)
+    public function storeSupplier(Request $request)
     {
-        return $this->store($request, Supplier::class, $audit);
+        return $this->store($request, Supplier::class);
     }
 
     public function updateCustomer(Request $request, Customer $customer, Audit $audit)
@@ -71,6 +74,17 @@ class PartyController extends Controller
         return $this->data(['id' => $payment->id, 'balance' => (string) $this->ledger->customerBalance($customer->id)], 201);
     }
 
+    /** Notes that a reminder was opened in WhatsApp or SMS. DokanOS does not send it, so it never says "sent". */
+    public function remind(Request $request, Customer $customer)
+    {
+        $data = $request->validate(['channel' => ['required', 'in:whatsapp,sms,call']]);
+        $balance = (string) $this->ledger->customerBalance($customer->id);
+        Reminder::create(['customer_id' => $customer->id, 'user_id' => $request->user()->id, 'channel' => $data['channel'], 'balance' => $balance]);
+        $customer->update(['last_reminded_at' => now()]);
+
+        return $this->data($this->present($customer, $balance), 201);
+    }
+
     public function paySupplier(Request $request, Supplier $supplier)
     {
         $payment = $this->money->paySupplier($supplier, $this->paymentData($request));
@@ -82,7 +96,7 @@ class PartyController extends Controller
     {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'filter' => ['nullable', 'in:due'],
+            'filter' => ['nullable', 'in:due,promised'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:200'],
         ]);
         [$account, $column, $sign] = $this->ledgerColumns($model);
@@ -97,6 +111,9 @@ class PartyController extends Controller
 
         $page = $query
             ->when(($filters['filter'] ?? null) === 'due', fn ($q) => $q->where('b.balance', '>', 0))
+            // Everyone who said they would pay by today and still owes.
+            ->when(($filters['filter'] ?? null) === 'promised' && $model === Customer::class, fn ($q) => $q
+                ->where('b.balance', '>', 0)->where('customers.due_date', '<=', $this->reports->today()))
             ->when($filters['search'] ?? null, function ($q, $search) use ($table) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
                 $q->where(fn ($q) => $q->where("{$table}.name", 'ilike', $like)->orWhere("{$table}.phone", 'like', $like));
@@ -122,30 +139,28 @@ class PartyController extends Controller
 
         $numbers = DB::table($party instanceof Customer ? 'sales' : 'purchases')->where('tenant_id', $this->context->tenant()->id)
             ->whereIn('id', $page->pluck('source_id')->filter())->pluck('number', 'id');
+        if ($party instanceof Customer) {
+            $returns = SaleReturn::whereIn('id', $page->pluck('source_id')->filter())->get(['id', 'number', 'sale_id'])->keyBy('id');
+        }
         $balance = $party instanceof Customer ? $this->ledger->customerBalance($party->id) : $this->ledger->supplierBalance($party->id);
 
         return $this->page($page, fn ($row) => [
             'id' => $row->id, 'type' => $row->type, 'memo' => $row->memo,
             'occurred_at' => CarbonImmutable::parse($row->occurred_at)->toJSON(),
             'debit' => $row->debit, 'credit' => $row->credit, 'balance' => $row->balance,
-            'document' => isset($numbers[$row->source_id]) ? ['id' => $row->source_id, 'number' => $numbers[$row->source_id]] : null,
+            'document' => match (true) {
+                isset($numbers[$row->source_id]) => ['id' => $row->source_id, 'number' => $numbers[$row->source_id]],
+                isset($returns[$row->source_id]) => ['id' => $returns[$row->source_id]->sale_id, 'number' => $returns[$row->source_id]->number],
+                default => null,
+            },
         ], ['party' => $this->present($party, (string) $balance)]);
     }
 
-    private function store(Request $request, string $model, Audit $audit)
+    private function store(Request $request, string $model)
     {
         $this->normalizePhone($request);
-        $data = $request->validate($this->rules('required', $model) + ['opening_balance' => ['nullable', ...self::MONEY]]);
-        $this->assertPhoneFree($model, $data['phone'] ?? null);
-
-        $party = DB::transaction(function () use ($model, $data, $audit) {
-            $party = $model::create(collect($data)->except('opening_balance')->all());
-            $opening = (string) ($data['opening_balance'] ?? 0);
-            $party instanceof Customer ? $this->money->openingDue($party, $opening) : $this->money->openingPayable($party, $opening);
-            $audit->record(strtolower(class_basename($model)).'.created', $party, ['name' => $party->name, 'opening_balance' => $opening]);
-
-            return $party;
-        });
+        $data = $request->validate(self::createRules($model));
+        $party = $this->records->party($model, $data);
 
         return $this->data($this->present($party->fresh(), (string) Decimal::money($data['opening_balance'] ?? 0)), 201);
     }
@@ -153,27 +168,33 @@ class PartyController extends Controller
     private function update(Request $request, TenantModel $party, Audit $audit)
     {
         $this->normalizePhone($request);
-        $data = $request->validate($this->rules('sometimes', $party::class));
-        $this->assertPhoneFree($party::class, $data['phone'] ?? null, $party->id);
+        $data = $request->validate(self::rules('sometimes', $party::class));
+        $this->records->assertPhoneFree($party::class, $data['phone'] ?? null, $party->id);
         $party->fill($data);
         $changes = $party->getDirty();
         $party->save();
         if ($changes) {
-            $audit->record(strtolower(class_basename($party)).'.updated', $party, $changes);
+            $audit->record(strtolower(class_basename($party)).'.updated', $party, $changes + ['name' => $party->name]);
         }
         $balance = $party instanceof Customer ? $this->ledger->customerBalance($party->id) : $this->ledger->supplierBalance($party->id);
 
         return $this->data($this->present($party, (string) $balance));
     }
 
-    private function rules(string $presence, string $model): array
+    /** Rules for a new customer or supplier, shared with the import. */
+    public static function createRules(string $model): array
+    {
+        return self::rules('required', $model) + ['opening_balance' => ['nullable', ...self::MONEY]];
+    }
+
+    private static function rules(string $presence, string $model): array
     {
         return [
             'name' => [$presence, 'string', 'max:120'],
             'phone' => ['nullable', self::phoneRule()],
             'address' => ['nullable', 'string', 'max:255'],
             'note' => ['nullable', 'string', 'max:1000'],
-        ] + ($model === Customer::class ? ['credit_limit' => ['nullable', ...self::MONEY]] : []);
+        ] + ($model === Customer::class ? ['credit_limit' => ['nullable', ...self::MONEY], 'due_date' => ['nullable', 'date_format:Y-m-d']] : []);
     }
 
     private function paymentData(Request $request): array
@@ -185,15 +206,8 @@ class PartyController extends Controller
             'reference' => ['nullable', 'string', 'max:60'],
             'note' => ['nullable', 'string', 'max:255'],
             'allow_advance' => ['nullable', 'boolean'],
+            'due_date' => ['nullable', 'date_format:Y-m-d'],
         ]);
-    }
-
-    private function assertPhoneFree(string $model, ?string $phone, ?string $exceptId = null): void
-    {
-        $existing = $phone ? $model::where('phone', $phone)->when($exceptId, fn ($q) => $q->whereKeyNot($exceptId))->first() : null;
-        if ($existing) {
-            throw new DomainRuleException('party_exists', 'This phone number is already saved.', 409, $existing->only('id', 'name'));
-        }
     }
 
     private function ledgerColumns(string $model): array
@@ -206,7 +220,7 @@ class PartyController extends Controller
     private function present(TenantModel $party, string $balance): array
     {
         return $party->only('id', 'name', 'phone', 'address', 'note')
-            + ($party instanceof Customer ? $party->only('credit_limit') : [])
+            + ($party instanceof Customer ? ['credit_limit' => $party->credit_limit, 'due_date' => $party->due_date?->toDateString(), 'last_reminded_at' => $party->last_reminded_at] : [])
             + ['balance' => (string) Decimal::money($balance)];
     }
 }

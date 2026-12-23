@@ -19,8 +19,13 @@ final class TenantContext
 
     private ?Role $role = null;
 
-    public function enter(Tenant $tenant, Role $role): void
+    /** @var list<Permission> */
+    private array $permissions = [];
+
+    /** @param list<Permission>|null $permissions the member's own list, or null for what the role normally has */
+    public function enter(Tenant $tenant, Role $role, ?array $permissions = null): void
     {
+        $this->permissions = $permissions ?? $role->permissions();
         $this->tenant = $tenant;
         $this->role = $role;
         $this->branch = null;
@@ -30,6 +35,7 @@ final class TenantContext
     public function leave(): void
     {
         $this->tenant = $this->branch = $this->role = null;
+        $this->permissions = [];
         self::setting('app.tenant_id', '');
         self::setting('app.user_id', '');
     }
@@ -61,7 +67,7 @@ final class TenantContext
 
     public function can(Permission $permission): bool
     {
-        return $this->role()->can($permission);
+        return in_array($permission, $this->permissions, true);
     }
 
     public function authorize(Permission $permission): void

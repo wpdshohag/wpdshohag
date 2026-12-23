@@ -4,11 +4,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { Invitations, PasswordForm } from "@/components/account-gate";
 import { useToast } from "@/components/providers";
-import { Button, Choice, ErrorNote, Loading, LoadError, NumberField, PageHead, SelectField, TextField, useFieldError } from "@/components/ui";
+import { Button, Choice, Dialog, ErrorNote, Loading, LoadError, NumberField, PageHead, SelectField, TextField, useFieldError } from "@/components/ui";
 import { api, rememberShop } from "@/lib/api";
 import { useI18n, type Language } from "@/lib/i18n";
 import { parseNumber, trimQuantity } from "@/lib/money";
+import { useQueue } from "@/lib/offline/hooks";
+import { forgetDevice } from "@/lib/offline/store";
 import { useSave, useSession } from "@/lib/session";
 import { shopTypes } from "@/lib/shop-types";
 import type { StringKey } from "@/lib/strings";
@@ -22,7 +25,9 @@ export default function SettingsPage() {
   const client = useQueryClient();
   const [theme, setTheme] = useState<"light" | "dark">(() => (typeof document !== "undefined" && document.documentElement.dataset.theme === "dark" ? "dark" : "light"));
   const details = useQuery({ queryKey: ["shop"], queryFn: () => api<{ data: ShopDetails }>("GET", "shop").then((r) => r.data) });
-  const logout = useSave(() => api("POST", "auth/logout"), { onSuccess: () => { rememberShop(null); client.clear(); router.replace("/login"); } });
+  const unsent = useQueue().filter((sale) => sale.state !== "synced" && sale.userId === me.id).length;
+  const [changing, setChanging] = useState(false);
+  const logout = useSave(() => api("POST", "auth/logout"), { onSuccess: async () => { await forgetDevice().catch(() => {}); rememberShop(null); client.clear(); router.replace("/login"); } });
   const changeTheme = (next: "light" | "dark") => {
     localStorage.setItem("dokanos.theme", next);
     if (next === "dark") document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme;
@@ -40,13 +45,17 @@ export default function SettingsPage() {
           <p className="text-lg font-medium">{me.name}</p>
           <p className="num mb-4 text-ink-2">{me.phone}, {t(`role.${shop.role}` as StringKey)}</p>
           {me.shops.length > 1 && <div className="mb-4 max-w-sm"><SelectField label={t("settings.switch")} value={shop.id} onChange={switchShop}>{me.shops.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</SelectField></div>}
+          {me.invitations.length > 0 && <div className="mb-6 border-y border-line-strong pt-4"><Invitations me={me} /></div>}
           <ErrorNote error={logout.error} />
+          {unsent > 0 && <p className="mb-3 rounded-md bg-amber-soft px-3 py-2 font-medium text-amber">{t("offline.logout", { count: unsent })} <Link href="/waiting" className="underline underline-offset-4">{t("home.view_all")}</Link></p>}
           <div className="flex flex-wrap items-center gap-4">
-            <Button busy={logout.isPending} onClick={() => logout.mutate()}>{t("auth.logout")}</Button>
+            <Button onClick={() => setChanging(true)}>{t("password.change")}</Button>
+            <Button busy={logout.isPending} disabled={unsent > 0} onClick={() => logout.mutate()}>{t("auth.logout")}</Button>
             <Link href="/setup" className="py-2 font-medium text-green underline underline-offset-4">{t("settings.new_shop")}</Link>
           </div>
         </Group>
       </div>
+      {changing && <Dialog title={t("password.change")} onClose={() => setChanging(false)}><PasswordForm onDone={() => setChanging(false)} /></Dialog>}
     </>
   );
 }

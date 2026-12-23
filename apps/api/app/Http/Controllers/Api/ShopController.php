@@ -39,6 +39,8 @@ class ShopController extends Controller
             return $tenant;
         });
         $this->context->leave();
+        // An employee who opens their own shop is no longer an account that another shop looks after.
+        $request->user()->forceFill(['managed_by' => null])->save();
 
         return $this->data(['id' => $tenant->id, 'name' => $tenant->name], 201);
     }

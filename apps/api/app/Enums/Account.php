@@ -16,6 +16,9 @@ enum Account: string
     case Sales = 'sales';
     case SalesDiscount = 'sales_discount';
     case CostOfGoods = 'cogs';
+    case SalesReturn = 'sales_return';
     case Expense = 'expense';
     case StockLoss = 'stock_loss';
+    case CashDifference = 'cash_difference';
+    case OwnerEquity = 'owner_equity';
 }

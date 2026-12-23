@@ -3,9 +3,22 @@
 import { useMutation, useQuery, useQueryClient, type UseMutationOptions } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { api, ApiError, currentShop, rememberShop, type Me, type Shop } from "./api";
+import { api, ApiError, currentShop, isUnreachable, rememberShop, type Me, type Shop } from "./api";
+import { recallMe, rememberMe } from "./offline/store";
 
-export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => api<{ data: Me }>("GET", "auth/me").then((r) => r.data), retry: false, staleTime: 300_000 });
+/** Who is signed in. Without internet it is the person this device last knew, so the till still opens. */
+async function loadMe(): Promise<Me> {
+  try {
+    const { data } = await api<{ data: Me }>("GET", "auth/me", undefined, { timeout: 10_000 });
+    await rememberMe(data).catch(() => {});
+    return data;
+  } catch (error) {
+    const known = isUnreachable(error) ? await recallMe().catch(() => undefined) : undefined;
+    if (known) return known;
+    throw error;
+  }
+}
+export const useMe = () => useQuery({ queryKey: ["me"], queryFn: loadMe, retry: false, staleTime: 300_000 });
 
 type Session = { me: Me; shop: Shop; can: (permission: string) => boolean; switchShop: (id: string) => void };
 const Context = createContext<Session | null>(null);
@@ -17,7 +30,7 @@ export function useSession() {
 }
 
 /** Shows shop screens only to a signed-in member. The server checks every request again. */
-export function SessionGate({ children, fallback, failed }: { children: ReactNode; fallback: ReactNode; failed: (error: unknown, retry: () => void) => ReactNode }) {
+export function SessionGate({ children, fallback, before, failed }: { children: ReactNode; fallback: ReactNode; before: (me: Me) => ReactNode | null; failed: (error: unknown, retry: () => void) => ReactNode }) {
   const me = useMe();
   const router = useRouter();
   const client = useQueryClient();
@@ -28,12 +41,16 @@ export function SessionGate({ children, fallback, failed }: { children: ReactNod
   const shop = shops?.find((s) => s.id === (shopId ?? currentShop())) ?? shops?.[0];
   if (shop && typeof window !== "undefined" && currentShop() !== shop.id) rememberShop(shop.id);
 
+  // A password to choose or an invitation to answer comes before the shop.
+  const first = me.data ? before(me.data) : null;
+  const homeless = !!shops && shops.length === 0 && !first;
   useEffect(() => {
     if (signedOut) router.replace("/login");
-    else if (shops && shops.length === 0) router.replace("/setup");
-  }, [signedOut, shops, router]);
+    else if (homeless) router.replace("/setup");
+  }, [signedOut, homeless, router]);
 
   if (me.error && !signedOut) return failed(me.error, () => me.refetch());
+  if (first) return first;
   if (!me.data || !shop) return fallback;
   return (
     <Context value={{

@@ -2,25 +2,33 @@
 
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
-import { Minus, Plus, UserRound, X } from "lucide-react";
+import { Minus, Plus, ScanBarcode, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useRef, useState } from "react";
 import { PartyForm } from "@/components/party";
 import { useToast } from "@/components/providers";
-import { Button, buttonClass, Choice, Dialog, Empty, ErrorNote, Loading, LoadError, NumberField, SearchBox, TextField, useMethodOptions } from "@/components/ui";
-import { api, ApiError, type Method, type Page, type Party, type Product, type Sale } from "@/lib/api";
+import { Scanner, useCanScan } from "@/components/scanner";
+import { Button, buttonClass, Choice, DateField, Dialog, Empty, ErrorNote, Loading, LoadError, NumberField, SearchBox, TextField, useMethodOptions } from "@/components/ui";
+import { api, ApiError, getConnection, isUnreachable, type Method, type Party, type Product, type Sale } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { addQuantity, compareQuantity, fromPaisa, isZero, lineTotal, paisa, parseNumber } from "@/lib/money";
+import { useQueue } from "@/lib/offline/hooks";
+import { localSale } from "@/lib/offline/local";
+import type { SaleBody } from "@/lib/offline/store";
+import { enqueue } from "@/lib/offline/sync";
+import { tillCategories, tillCopy, tillCustomers, tillProducts } from "@/lib/offline/till";
 import { newClientId, useSave, useSession } from "@/lib/session";
 
-type CartLine = { product: Product; quantity: string };
-type ProductPage = Page<Product>;
-const findProducts = (search: string, category = "", perPage = 60) =>
-  api<ProductPage>("GET", `products?${new URLSearchParams({ search, category_id: category, per_page: String(perPage), sort: "popular" })}`);
+/** A line typed as an amount has a product that exists only on this bill. */
+type CartLine = { product: Product; quantity: string; typed?: boolean };
+const typedProduct = (name: string, price: string): Product => ({
+  id: newClientId(), name, name_alt: null, unit: "pc", is_active: true, category: null, sku: null, barcode: null, sale_price: price, wholesale_price: null, min_stock: "0", stock: "0",
+});
 
 export default function PosPage() {
   const { t, money, count } = useI18n();
   const toast = useToast();
+  const [typing, setTyping] = useState(false);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [clientId, setClientId] = useState(newClientId);
   const [discount, setDiscount] = useState("");
@@ -46,8 +54,8 @@ export default function PosPage() {
   );
 
   return (
-    <div className="lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1fr)_24rem] lg:overflow-hidden">
-      <Picker onPick={add} cart={cart} onMissing={() => toast(t("pos.barcode_missing"))} />
+    <div className="lg:grid lg:h-[calc(100dvh-var(--bar,0px))] lg:grid-cols-[minmax(0,1fr)_24rem] lg:-mb-10 lg:overflow-hidden">
+      <Picker onPick={add} cart={cart} onType={() => setTyping(true)} onMissing={() => toast(t("pos.barcode_missing"))} />
       <section aria-label={t("pos.cart")} className="hidden min-h-0 flex-col border-l border-line bg-sheet lg:flex">{bill}</section>
 
       {cart.length > 0 && (
@@ -61,8 +69,10 @@ export default function PosPage() {
           onPriceChange={(id, price) => setCart((lines) => lines.map((l) => (l.product.id === id ? { ...l, product: { ...l.product, sale_price: price } } : l)))}
           onDone={(sale) => { setDone(sale); reset(); }} />
       )}
+      {typing && <AmountForm onClose={() => setTyping(false)} onAdd={(name, price) => { setCart((lines) => [...lines, { product: typedProduct(name, price), quantity: "1", typed: true }]); setTyping(false); }} />}
       {done && (
         <Dialog title={t("pos.done")} onClose={() => setDone(null)}>
+          {done.id.startsWith("local:") && <p className="mb-4 rounded-md bg-amber-soft px-3 py-2 font-medium text-amber">{t("offline.done")}</p>}
           <dl className="space-y-1 text-lg">
             <div className="flex justify-between"><dt>{t("common.total")} ({done.number})</dt><dd className="num font-semibold">{money(done.total)}</dd></div>
             {!isZero(done.due) && <div className="flex justify-between text-khata"><dt>{t("receipt.due")}</dt><dd className="num font-semibold">{money(done.due)}</dd></div>}
@@ -81,23 +91,31 @@ export default function PosPage() {
   );
 }
 
-function Picker({ onPick, cart, onMissing }: { onPick: (product: Product) => void; cart: CartLine[]; onMissing: () => void }) {
+function Picker({ onPick, cart, onMissing, onType }: { onPick: (product: Product) => void; cart: CartLine[]; onMissing: () => void; onType: () => void }) {
   const { t, money, quantity, unit } = useI18n();
-  const { can } = useSession();
+  const { can, me, shop } = useSession();
+  const toast = useToast();
+  const [scanning, setScanning] = useState(false);
+  const mayScan = useCanScan();
+  const waiting = useQueue().filter((sale) => sale.state === "pending").length;
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const input = useRef<HTMLFormElement>(null);
   const query = useDeferredValue(search.trim());
-  const products = useQuery({ queryKey: ["products", "pos", query, category], queryFn: () => findProducts(query, category), placeholderData: (previous) => previous });
-  const categories = useQuery({ queryKey: ["categories"], queryFn: () => api<{ data: { id: string; name: string }[] }>("GET", "categories").then((r) => r.data) });
+  const products = useQuery({ queryKey: ["products", "pos", query, category, waiting], queryFn: () => tillProducts(me.id, shop.id, query, category), placeholderData: (previous) => previous });
+  const categories = useQuery({ queryKey: ["categories"], queryFn: () => tillCategories(me.id, shop.id) });
 
+  const pickCode = async (code: string) => {
+    const found = await tillProducts(me.id, shop.id, code, "", 2).catch(() => null);
+    const exact = found?.data.find((p) => p.barcode === code || p.sku === code) ?? (found?.data.length === 1 ? found.data[0] : null);
+    if (exact) onPick(exact); else if (found && found.data.length === 0) onMissing();
+    return exact ?? null;
+  };
   /** A USB scanner types the code and presses Enter, faster than the list can refresh. */
   const submit = async () => {
     const code = search.trim();
     if (!code) return;
-    const found = await findProducts(code, "", 2).catch(() => null);
-    const exact = found?.data.find((p) => p.barcode === code || p.sku === code) ?? (found?.data.length === 1 ? found.data[0] : null);
-    if (exact) { onPick(exact); setSearch(""); } else if (found && found.data.length === 0) onMissing();
+    if (await pickCode(code)) setSearch("");
     input.current?.querySelector("input")?.focus();
   };
   const blank = products.data?.meta.total === 0 && !query && !category;
@@ -106,9 +124,13 @@ function Picker({ onPick, cart, onMissing }: { onPick: (product: Product) => voi
     <section className="flex min-h-0 min-w-0 flex-col">
       <h1 className="sr-only">{t("nav.pos")}</h1>
       <div className="sticky top-0 z-10 space-y-3 border-b border-line bg-page px-4 py-3 lg:static">
-        <form ref={input} className="[&_input]:min-h-12 [&_input]:max-w-none [&_input]:text-lg" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+        <div className="flex gap-2">
+        <form ref={input} className="min-w-0 flex-1 [&_input]:min-h-12 [&_input]:max-w-none [&_input]:text-lg" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <SearchBox value={search} onChange={setSearch} placeholder={t("pos.search")} />
         </form>
+        {mayScan && <Button aria-label={t("pos.scan")} title={t("pos.scan")} className="min-h-12 px-3" onClick={() => setScanning(true)}><ScanBarcode size={22} aria-hidden /></Button>}
+        <Button className="min-h-12 px-3" onClick={onType}>{t("pos.amount")}</Button>
+        </div>
         {!!categories.data?.length && (
           <div className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none]">
             {[{ id: "", name: t("common.all") }, ...categories.data].map((c) => (
@@ -118,6 +140,7 @@ function Picker({ onPick, cart, onMissing }: { onPick: (product: Product) => voi
           </div>
         )}
       </div>
+      {scanning && <Scanner onClose={() => setScanning(false)} onCode={async (code) => { const product = await pickCode(code); if (product) toast(t("pos.scan.added", { name: product.name })); }} />}
       <div className="min-h-0 flex-1 overflow-y-auto pb-24 lg:pb-0">
         {products.error ? <LoadError error={products.error} retry={() => products.refetch()} /> : !products.data ? <Loading /> : blank ? (
           <Empty title={t("pos.no_products")} hint={t("pos.no_products.hint")}>{can("manage_products") && <Link href="/products?add=1" className={buttonClass("primary")}>{t("product.add")}</Link>}</Empty>
@@ -205,6 +228,23 @@ function Bill({ cart, setCart, discount, setDiscount, subtotal, total, ready, on
   );
 }
 
+/** For small things that are not worth adding as products. */
+function AmountForm({ onAdd, onClose }: { onAdd: (name: string, price: string) => void; onClose: () => void }) {
+  const { t } = useI18n();
+  const [amount, setAmount] = useState("");
+  const [name, setName] = useState("");
+  const price = parseNumber(amount);
+  return (
+    <Dialog title={t("pos.amount")} onClose={onClose}>
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (price) onAdd(name.trim() || t("pos.amount.default"), price); }}>
+        <NumberField autoFocus label={t("common.amount")} value={amount} onChange={setAmount} className="min-h-14 text-2xl font-semibold" />
+        <TextField optional label={t("pos.amount.name")} value={name} onChange={setName} maxLength={160} hint={t("pos.amount.hint")} />
+        <Button type="submit" look="primary" className="w-full text-lg" disabled={!price || isZero(price)}>{t("pos.amount.add")}</Button>
+      </form>
+    </Dialog>
+  );
+}
+
 function Payment({ total, cart, discount, customer, setCustomer, clientId, onClose, onDone, onPriceChange }: {
   total: bigint; cart: CartLine[]; discount: string; customer: Party | null; setCustomer: (c: Party | null) => void; clientId: string;
   onClose: () => void; onDone: (sale: Sale) => void; onPriceChange: (variantId: string, price: string) => void;
@@ -218,6 +258,8 @@ function Payment({ total, cart, discount, customer, setCustomer, clientId, onClo
   const [split, setSplit] = useState(false);
   const [cashPart, setCashPart] = useState("");
   const [picking, setPicking] = useState(false);
+  const [dueDate, setDueDate] = useState(customer?.due_date ?? "");
+  const { me, shop } = useSession();
 
   const first = amount === "" ? "0" : parseNumber(amount);
   const second = !split || cashPart === "" ? "0" : parseNumber(cashPart);
@@ -227,14 +269,33 @@ function Payment({ total, cart, discount, customer, setCustomer, clientId, onClo
   const invalid = first === null || second === null;
   const tooMuchDigital = method !== "cash" && paisa(first ?? "0") > total;
 
-  const save = useSave(() => api<{ data: Sale }>("POST", "sales", {
-    client_id: clientId, customer_id: customer?.id ?? null, invoice_discount: discount,
-    items: cart.map((l) => ({ variant_id: l.product.id, quantity: parseNumber(l.quantity, 3), unit_price: l.product.sale_price })),
+  const body: SaleBody = {
+    client_id: clientId, customer_id: customer?.draft ? null : customer?.id ?? null, invoice_discount: discount,
+    ...(customer?.draft && { new_customer: { name: customer.name, phone: customer.phone! } }),
+    ...(due > 0n && dueDate && { due_date: dueDate }),
+    items: cart.map((l) => ({ variant_id: l.typed ? null : l.product.id, ...(l.typed && { name: l.product.name }), quantity: parseNumber(l.quantity, 3) ?? "0", unit_price: l.product.sale_price })),
     payments: [
-      ...(isZero(first ?? "0") ? [] : [{ method, amount: first, reference: method === "cash" ? null : reference || null }]),
-      ...(isZero(second ?? "0") ? [] : [{ method: "cash", amount: second }]),
+      ...(isZero(first ?? "0") ? [] : [{ method, amount: first!, reference: method === "cash" ? null : reference || null }]),
+      ...(isZero(second ?? "0") ? [] : [{ method: "cash", amount: second! }]),
     ],
-  }), {
+  };
+  const save = useSave(async (): Promise<{ data: Sale }> => {
+    try {
+      const { online, since } = getConnection();
+      // The connection failed moments ago. The customer should not wait for it to fail again.
+      if (!online && Date.now() - since < 15_000) throw new ApiError(0, "offline", "");
+      return await api<{ data: Sale }>("POST", "sales", body, { timeout: 12_000 });
+    } catch (error) {
+      if (!isUnreachable(error)) throw error;
+      // The answer may only be lost, so the same ID goes in the queue. The server records it once.
+      const soldAt = new Date().toISOString();
+      const copy = await tillCopy(me.id, shop.id).catch(() => null);
+      const names = new Map(cart.filter((l) => !l.typed).map((l) => [l.product.id, l.product]));
+      const view = localSale(body, soldAt, { me, shop, details: copy?.shop, customer, names });
+      await enqueue({ id: clientId, userId: me.id, shopId: shop.id, soldAt, body: { ...body, offline: true, sold_at: soldAt }, view, state: "pending" });
+      return { data: view };
+    }
+  }, {
     onSuccess: ({ data }) => onDone(data),
     onError: (error) => { if (error instanceof ApiError && error.code === "price_changed") onPriceChange(error.details.variant_id, error.details.price); },
   });
@@ -274,6 +335,7 @@ function Payment({ total, cart, discount, customer, setCustomer, clientId, onClo
             <span>{t(due > 0n ? "pos.due" : "pos.change")}</span><span className="num text-2xl">{money(fromPaisa(due > 0n ? due : difference))}</span>
           </p>
         )}
+        {due > 0n && customer && <DateField label={t("pos.due_date")} value={dueDate} onChange={setDueDate} days={[7, 15, 30]} />}
         <ErrorNote error={save.error} />
         <Button type="submit" look="primary" className="min-h-14 w-full text-xl" busy={save.isPending} disabled={invalid || tooMuchDigital}>
           {t(due === 0n ? "pos.finish" : customer ? "pos.finish.due" : "pos.customer.pick")}
@@ -285,10 +347,11 @@ function Payment({ total, cart, discount, customer, setCustomer, clientId, onClo
 
 function CustomerPicker({ onPick, onClose }: { onPick: (customer: Party | null) => void; onClose: () => void }) {
   const { t, money } = useI18n();
+  const { me, shop, can } = useSession();
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
   const query = useDeferredValue(search.trim());
-  const list = useQuery({ queryKey: ["customer", "pick", query], queryFn: () => api<Page<Party>>("GET", `customers?${new URLSearchParams({ search: query, per_page: "20" })}`), placeholderData: (previous) => previous });
+  const list = useQuery({ queryKey: ["customer", "pick", query], queryFn: () => tillCustomers(me.id, shop.id, query), placeholderData: (previous) => previous });
   if (adding) return <PartyForm kind="customer" name={/\d/.test(search) ? "" : search.trim()} onClose={() => setAdding(false)} onSaved={onPick} />;
   return (
     <Dialog title={t("pos.customer.pick")} onClose={onClose}>
@@ -305,7 +368,7 @@ function CustomerPicker({ onPick, onClose }: { onPick: (customer: Party | null) 
           </li>
         ))}
       </ul>
-      <Button className="mt-4 w-full" onClick={() => setAdding(true)}>{search.trim() && !/\d/.test(search) ? t("pos.customer.new", { name: search.trim() }) : t("customer.add")}</Button>
+      {can("manage_customers") && <Button className="mt-4 w-full" onClick={() => setAdding(true)}>{search.trim() && !/\d/.test(search) ? t("pos.customer.new", { name: search.trim() }) : t("customer.add")}</Button>}
     </Dialog>
   );
 }

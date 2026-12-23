@@ -4,9 +4,11 @@
  */
 const BANGLA_DIGITS = "০১২৩৪৫৬৭৮৯";
 
+export const toEnglishDigits = (text: string) => text.replace(/[০-৯]/g, (d) => String(BANGLA_DIGITS.indexOf(d)));
+
 /** Turns typed text such as "১,২৫০.৫" into "1250.5", or null when it is not a number. */
 export function parseNumber(input: string, decimals = 2): string | null {
-  const text = input.trim().replace(/[০-৯]/g, (d) => String(BANGLA_DIGITS.indexOf(d))).replace(/,/g, "");
+  const text = toEnglishDigits(input.trim()).replace(/,/g, "");
   if (!new RegExp(`^(\\d+(\\.\\d{0,${decimals}})?|\\.\\d{1,${decimals}})$`).test(text)) return null;
   const [whole, fraction = ""] = text.split(".");
   return `${whole.replace(/^0+(?=\d)/, "") || "0"}${fraction ? `.${fraction}` : ""}`;
@@ -36,6 +38,13 @@ export const isZero = (value: string) => /^-?0*(\.0*)?$/.test(value);
 export function addQuantity(quantity: string, step: number): string {
   const next = scaled(quantity, 3) + BigInt(step) * 1000n;
   return trimQuantity(`${next / 1000n}.${(next % 1000n).toString().padStart(3, "0")}`);
+}
+
+/** Adds two signed quantities of up to three decimals. */
+export function sumQuantity(a: string, b: string): string {
+  const total = scaled(a, 3) + scaled(b, 3);
+  const absolute = (total < 0n ? -total : total).toString().padStart(4, "0");
+  return trimQuantity(`${total < 0n ? "-" : ""}${absolute.slice(0, -3)}.${absolute.slice(-3)}`);
 }
 
 /** Compares two quantities: negative, zero or positive. */

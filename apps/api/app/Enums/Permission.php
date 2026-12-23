@@ -5,6 +5,7 @@ namespace App\Enums;
 enum Permission: string
 {
     case Sell = 'sell';
+    case ViewAllSales = 'view_all_sales';
     case DiscountFreely = 'discount_freely';
     case ReverseSale = 'reverse_sale';
     case CollectDue = 'collect_due';
@@ -16,6 +17,7 @@ enum Permission: string
     case ManagePurchases = 'manage_purchases';
     case PaySuppliers = 'pay_suppliers';
     case ManageExpenses = 'manage_expenses';
+    case ManageCash = 'manage_cash';
     case ViewReports = 'view_reports';
     case ManageShop = 'manage_shop';
 }

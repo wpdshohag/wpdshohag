@@ -25,7 +25,7 @@ enum Role: string
             ],
             self::Accountant => [
                 Permission::CollectDue, Permission::ViewCost, Permission::ManagePurchases,
-                Permission::PaySuppliers, Permission::ManageExpenses, Permission::ViewReports,
+                Permission::PaySuppliers, Permission::ManageExpenses, Permission::ManageCash, Permission::ViewReports,
             ],
         };
     }

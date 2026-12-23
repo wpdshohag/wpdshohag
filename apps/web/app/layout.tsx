@@ -5,7 +5,9 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "DokanOS",
   description: "দোকানের বিক্রি, স্টক, বাকি আর লাভের হিসাব এক জায়গায়।",
-  icons: { icon: "/app/icon.svg" },
+  icons: { icon: "/app/icon.svg", apple: "/app/icon-192.png" },
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "DokanOS" },
   robots: { index: false },
 };
 export const viewport: Viewport = { themeColor: "#0b6343" };
