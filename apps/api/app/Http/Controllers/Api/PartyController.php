@@ -6,6 +6,7 @@ use App\Enums\Account;
 use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Models\PurchaseReturn;
 use App\Models\Reminder;
 use App\Models\SaleReturn;
 use App\Models\Supplier;
@@ -139,9 +140,8 @@ class PartyController extends Controller
 
         $numbers = DB::table($party instanceof Customer ? 'sales' : 'purchases')->where('tenant_id', $this->context->tenant()->id)
             ->whereIn('id', $page->pluck('source_id')->filter())->pluck('number', 'id');
-        if ($party instanceof Customer) {
-            $returns = SaleReturn::whereIn('id', $page->pluck('source_id')->filter())->get(['id', 'number', 'sale_id'])->keyBy('id');
-        }
+        $returns = ($party instanceof Customer ? SaleReturn::select(['id', 'number', 'sale_id AS document_id']) : PurchaseReturn::select(['id', 'number', 'purchase_id AS document_id']))
+            ->whereIn('id', $page->pluck('source_id')->filter())->get()->keyBy('id');
         $balance = $party instanceof Customer ? $this->ledger->customerBalance($party->id) : $this->ledger->supplierBalance($party->id);
 
         return $this->page($page, fn ($row) => [
@@ -150,7 +150,7 @@ class PartyController extends Controller
             'debit' => $row->debit, 'credit' => $row->credit, 'balance' => $row->balance,
             'document' => match (true) {
                 isset($numbers[$row->source_id]) => ['id' => $row->source_id, 'number' => $numbers[$row->source_id]],
-                isset($returns[$row->source_id]) => ['id' => $returns[$row->source_id]->sale_id, 'number' => $returns[$row->source_id]->number],
+                isset($returns[$row->source_id]) => ['id' => $returns[$row->source_id]->document_id, 'number' => $returns[$row->source_id]->number],
                 default => null,
             },
         ], ['party' => $this->present($party, (string) $balance)]);

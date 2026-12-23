@@ -14,6 +14,8 @@ final class ReportService
 {
     private const MONEY_ACCOUNTS = ['cash', 'bkash', 'nagad', 'bank'];
 
+    public const EXPIRY_NOTICE_DAYS = 30;
+
     public function __construct(private TenantContext $context) {}
 
     /** @return array{CarbonImmutable, CarbonImmutable} business-day range, end exclusive */
@@ -225,6 +227,19 @@ final class ReportService
     public function lowStockCount(): int
     {
         return $this->lowStock()->count();
+    }
+
+    /** Lots on the shelf that have expired or will within the given days. */
+    public function expiring(int $days): Builder
+    {
+        return DB::table('stock_lots as l')->join('product_variants as v', 'v.id', '=', 'l.variant_id')->join('products as p', 'p.id', '=', 'v.product_id')
+            ->where('l.tenant_id', $this->context->tenant()->id)->where('l.branch_id', $this->context->branch()->id)
+            ->where('l.quantity', '>', 0)->where('l.expires_on', '<=', CarbonImmutable::parse($this->today())->addDays($days)->toDateString());
+    }
+
+    public function expiringCount(): int
+    {
+        return $this->expiring(self::EXPIRY_NOTICE_DAYS)->count();
     }
 
     public function lowStock()

@@ -4,7 +4,7 @@ import { applyQueue, findLocalCustomers, findLocalProducts, localSale } from "./
 import type { QueuedSale, SaleBody, Snapshot } from "./store";
 import { judge } from "./sync";
 
-const product = (id: string, more: Partial<Product> = {}): Product => ({ id, name: id, name_alt: null, unit: "kg", is_active: true, category: null, sku: null, barcode: null, sale_price: "102.00", wholesale_price: null, min_stock: "0", stock: "10.000", ...more });
+const product = (id: string, more: Partial<Product> = {}): Product => ({ id, product_id: id, base_name: id, label: null, tracks_expiry: false, tracks_serials: false, warranty_months: null, name: id, name_alt: null, unit: "kg", is_active: true, category: null, sku: null, barcode: null, sale_price: "102.00", wholesale_price: null, min_stock: "0", stock: "10.000", ...more });
 const party = (id: string, phone: string | null, balance = "0.00"): Party => ({ id, name: id, phone, address: null, note: null, balance });
 const me = { id: "u", name: "Rahim" } as Me;
 const shop = { id: "s", name: "Rahim Store" } as Shop;
@@ -38,6 +38,14 @@ test("the local receipt gives change from cash only and keeps the rest as Baki",
   expect(paid).toMatchObject({ total: "150.00", paid: "150.00", due: "0.00", change: "50.00", payments: [{ method: "bkash", amount: "100.00" }, { method: "cash", amount: "50.00" }] });
   const due = localSale(body({ payments: [{ method: "cash", amount: "53" }] }), "2026-01-01T00:00:00Z", { me, shop, customer: snapshot.customers[0], names });
   expect(due).toMatchObject({ paid: "53.00", due: "100.00", change: "0.00" });
+});
+
+test("an offline receipt carries the serial number, the warranty and the instalments", () => {
+  const phone = new Map([["phone", product("phone", { unit: "pc", warranty_months: 12 })]]);
+  const sale = localSale(body({ items: [{ variant_id: "phone", quantity: "1", unit_price: "900", serials: ["A1"] }], instalments: [{ due_on: "2026-02-01", amount: "900.00" }] }), "2026-01-01T20:00:00Z", { me, shop, customer: snapshot.customers[0], names: phone });
+  // Sold after midnight in Dhaka.
+  expect(sale.items[0]).toMatchObject({ serials: ["A1"], warranty_until: "2027-01-02" });
+  expect(sale.instalments).toEqual([{ position: 1, due_on: "2026-02-01", amount: "900.00", paid: "0.00" }]);
 });
 
 test("only a clear refusal of the sale itself takes it out of the waiting line", () => {

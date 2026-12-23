@@ -26,7 +26,7 @@ async function loadSale(id: string): Promise<Sale> {
 
 export function Receipt() {
   const id = useSearchParams().get("id") ?? "";
-  const { t, money, quantity, unit, day, time, flagText } = useI18n();
+  const { t, money, quantity, unit, day, fullDay, time, flagText } = useI18n();
   const queue = useQueue();
   const [returning, setReturning] = useState(false);
   const { can } = useSession();
@@ -85,6 +85,8 @@ export function Receipt() {
             <li key={item.id} className="py-1">
               <p className="leading-snug font-medium">{item.name}</p>
               <p className={`${row} num`}><span>{quantity(item.quantity)} {unit(item.unit)} × {money(item.unit_price)}</span><span>{money(item.line_total)}</span></p>
+              {item.serials.length > 0 && <p className="text-sm break-words">{t("serial.numbers")}: {item.serials.join(", ")}</p>}
+              {item.warranty_until && <p className="text-sm">{t("warranty.until", { date: fullDay(item.warranty_until) })}</p>}
             </li>
           ))}
         </ul>
@@ -97,6 +99,12 @@ export function Receipt() {
           {!isZero(sale.change) && <div className={row}><dt>{t("pos.change")}</dt><dd className="num">{money(sale.change)}</dd></div>}
           {sale.returns.map((back) => <div key={back.id} className={row}><dt>{t("return.on_receipt")} {back.number}, {day(back.occurred_at)}</dt><dd className="num">−{money(back.total)}</dd></div>)}
         </dl>
+        {sale.instalments.length > 0 && (
+          <section className="mt-3 border-t border-dashed border-current/40 pt-2 text-sm">
+            <h3 className="font-semibold">{t("plan.on_receipt")}</h3>
+            {sale.instalments.map((part) => <p key={part.position} className={`${row} num`}><span>{fullDay(part.due_on)}{!isZero(part.paid) && `, ${paisa(part.paid) >= paisa(part.amount) ? t("plan.paid") : t("plan.partly", { amount: money(part.paid) })}`}</span><span>{money(part.amount)}</span></p>)}
+          </section>
+        )}
         <p className="mt-4 text-center text-sm">{t("receipt.thanks")}</p>
       </article>
       {returning && <ReturnForm sale={sale} onClose={() => setReturning(false)} />}

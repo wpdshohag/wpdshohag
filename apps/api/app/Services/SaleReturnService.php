@@ -25,6 +25,8 @@ final class SaleReturnService
         private Stock $stock,
         private Ledger $ledger,
         private Audit $audit,
+        private Lots $lots,
+        private Serials $serials,
     ) {}
 
     /**
@@ -58,7 +60,7 @@ final class SaleReturnService
             }
             // Shares are taken from the running total, so several small returns add up to the line exactly.
             $share = fn (BigDecimal|string $whole, $taken) => Decimal::of($whole)->multipliedBy($after)->dividedBy($sold, 2, RoundingMode::HalfUp)->minus(Decimal::of($taken));
-            $lines[] = compact('item', 'quantity') + ['amount' => $share($net[$item->id], $past?->amount), 'cost' => $share($item->cost, $past?->cost)];
+            $lines[] = compact('item', 'quantity') + ['serials' => Serials::clean($wanted['serials'] ?? null)] + ['amount' => $share($net[$item->id], $past?->amount), 'cost' => $share($item->cost, $past?->cost)];
         }
 
         $total = Decimal::sum(array_column($lines, 'amount'));
@@ -104,9 +106,17 @@ final class SaleReturnService
 
             $goods = [];
             foreach ($plan['lines'] as $line) {
+                if ($line['item']->serials) {
+                    // An offline sale may lack some numbers. Then the pieces cannot all be told apart.
+                    if (Decimal::of($line['item']->quantity)->isEqualTo(count($line['item']->serials))) {
+                        Serials::assertCount($line['serials'], $line['quantity'], $line['item']->name);
+                    }
+                    $this->serials->takeBack($line['item'], $line['serials'], $restock ? Serials::IN_STOCK : Serials::DAMAGED);
+                }
                 SaleReturnItem::create([
                     'sale_return_id' => $return->id, 'sale_item_id' => $line['item']->id,
                     'quantity' => (string) $line['quantity'], 'amount' => (string) $line['amount'], 'cost' => (string) $line['cost'],
+                    'serials' => $line['serials'] ?: null,
                 ]);
                 if ($id = $line['item']->variant_id) {
                     $goods[$id]['quantity'] = Decimal::of($goods[$id]['quantity'] ?? 0)->plus($line['quantity']);
@@ -139,6 +149,14 @@ final class SaleReturnService
                         Ledger::credit(Account::Inventory, $left),
                     ], $now, $return);
                     $this->stock->move($row, 'cost_correction', Decimal::of(0), $left->negated(), $fix);
+                }
+            }
+            if ($restock) {
+                foreach ($plan['lines'] as $line) {
+                    $this->lots->putBack($line['item']->id, $line['quantity'], 'sale_return');
+                }
+                foreach ($rows as $row) {
+                    $this->lots->fit($row);
                 }
             }
             if ($plan['refunded']->isPositive()) {

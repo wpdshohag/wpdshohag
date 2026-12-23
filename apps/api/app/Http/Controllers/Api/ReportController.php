@@ -17,7 +17,7 @@ class ReportController extends Controller
     public function dashboard(Request $request)
     {
         $today = $this->reports->today();
-        $data = ['date' => $today, 'low_stock' => $this->reports->lowStockCount()];
+        $data = ['date' => $today, 'low_stock' => $this->reports->lowStockCount(), 'expiring' => $this->reports->expiringCount()];
 
         if ($this->context->can(Permission::CollectDue)) {
             $data['promised_today'] = $this->reports->promisedCount();

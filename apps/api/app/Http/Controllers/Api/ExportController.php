@@ -27,7 +27,7 @@ class ExportController extends Controller
             'products' => [DB::table('product_variants as t')->join('products as p', 'p.id', '=', 't.product_id')
                 ->leftJoin('product_categories as c', 'c.id', '=', 'p.category_id')->leftJoin('inventory as i', 'i.variant_id', '=', 't.id')
                 ->whereNull('t.deleted_at')->orderBy('p.name'),
-                ['name' => 'p.name', 'name_alt' => 'p.name_alt', 'category' => 'c.name', 'unit' => 'p.unit', 'barcode' => 't.barcode', 'sale_price' => 't.sale_price', 'stock' => 'coalesce(i.quantity, 0)', 'stock_value' => 'coalesce(i.value, 0)', 'min_stock' => 't.min_stock'], null],
+                ['name' => 'p.name', 'size_colour' => 't.label', 'name_alt' => 'p.name_alt', 'category' => 'c.name', 'unit' => 'p.unit', 'barcode' => 't.barcode', 'sale_price' => 't.sale_price', 'stock' => 'coalesce(i.quantity, 0)', 'stock_value' => 'coalesce(i.value, 0)', 'min_stock' => 't.min_stock'], null],
             'customers' => [DB::table('customers as t')->whereNull('t.deleted_at')->orderBy('t.name'),
                 ['name' => 't.name', 'phone' => 't.phone', 'address' => 't.address', 'due' => $balance('customer_id', 'receivable', 'debit - credit'), 'credit_limit' => 't.credit_limit', 'due_date' => 't.due_date', 'note' => 't.note'], null],
             'suppliers' => [DB::table('suppliers as t')->whereNull('t.deleted_at')->orderBy('t.name'),

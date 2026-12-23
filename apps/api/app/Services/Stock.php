@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
  */
 final class Stock
 {
-    public function __construct(private TenantContext $context) {}
+    public function __construct(private TenantContext $context, private Lots $lots) {}
 
     /**
      * Locks stock rows in a fixed order, so two sales can never deadlock or both take the last item.
@@ -78,6 +78,9 @@ final class Stock
             $row->last_unit_cost = (string) $value->dividedBy($quantity, 6, RoundingMode::HalfUp)->abs();
         }
         $row->save();
+        if ($quantity->isNegative()) {
+            $this->lots->fit($row);
+        }
 
         StockMovement::create([
             'branch_id' => $row->branch_id,

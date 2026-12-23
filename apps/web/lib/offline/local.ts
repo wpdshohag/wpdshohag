@@ -1,5 +1,7 @@
 import type { Me, Method, Party, Product, Sale, Shop } from "../api";
 import { fromPaisa, isZero, lineTotal, paisa, sumQuantity, toEnglishDigits } from "../money";
+import { dhakaDate } from "../date";
+import { addMonths } from "../instalments";
 import type { QueuedSale, SaleBody, Snapshot } from "./store";
 
 const has = (value: string | null | undefined, search: string) => !!value && value.toLowerCase().includes(search);
@@ -41,12 +43,13 @@ export function applyQueue(snapshot: Snapshot, queue: QueuedSale[]): Snapshot {
 export const draftCustomer = ({ name, phone }: { name: string; phone: string }): Party => ({ id: phone, name, phone, address: null, note: null, balance: "0.00", draft: true });
 
 /** The receipt of a sale that only this device knows. The server recalculates every amount when it arrives. */
-export function localSale(body: SaleBody, soldAt: string, context: { me: Me; shop: Shop; details?: Sale["shop"]; customer: Party | null; names: Map<string, { name: string; unit: string }> }): Sale {
+export function localSale(body: SaleBody, soldAt: string, context: { me: Me; shop: Shop; details?: Sale["shop"]; customer: Party | null; names: Map<string, { name: string; unit: string; warranty_months?: number | null }> }): Sale {
   const items = body.items.map((item, index) => {
     const known = item.variant_id ? context.names.get(item.variant_id) : undefined;
     return {
       id: String(index), name: known?.name ?? item.name ?? "", unit: known?.unit ?? "pc", quantity: item.quantity, unit_price: item.unit_price,
       discount: "0.00", line_total: fromPaisa(lineTotal(item.unit_price, item.quantity)), returned: "0.000",
+      serials: item.serials ?? [], warranty_until: known?.warranty_months ? addMonths(dhakaDate(0, soldAt), known.warranty_months) : null,
     };
   });
   const subtotal = items.reduce((sum, item) => sum + paisa(item.line_total), 0n);
@@ -67,6 +70,7 @@ export function localSale(body: SaleBody, soldAt: string, context: { me: Me; sho
       return { method: payment.method as Method, amount: fromPaisa(paisa(payment.amount) - back), reference: payment.reference ?? null };
     }).filter((payment) => !isZero(payment.amount)).reverse(),
     shop: context.details ?? { name: context.shop.name, phone: null, address: null },
+    instalments: (body.instalments ?? []).map((part, index) => ({ ...part, position: index + 1, paid: "0.00" })),
     returns: [], synced_at: null, flags: [], reviewed_at: null,
   };
 }

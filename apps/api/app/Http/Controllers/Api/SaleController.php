@@ -7,6 +7,7 @@ use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Models\Sale;
 use App\Services\Audit;
+use App\Services\InstalmentService;
 use App\Services\ReportService;
 use App\Services\SaleReturnService;
 use App\Services\SaleService;
@@ -72,6 +73,11 @@ class SaleController extends Controller
             'items.*.quantity' => ['required', ...self::QUANTITY],
             'items.*.unit_price' => ['required', ...self::MONEY],
             'items.*.discount' => ['nullable', ...self::MONEY],
+            'items.*.serials' => ['nullable', 'array', 'max:500'],
+            'items.*.serials.*' => ['required', 'string', 'max:60'],
+            'instalments' => ['nullable', 'array', 'max:60'],
+            'instalments.*.due_on' => ['required', 'date_format:Y-m-d'],
+            'instalments.*.amount' => ['required', ...self::MONEY, 'gt:0'],
             'payments' => ['nullable', 'array', 'max:6'],
             'payments.*.method' => ['required', Rule::enum(PaymentMethod::class)],
             'payments.*.amount' => ['required', ...self::MONEY],
@@ -119,6 +125,8 @@ class SaleController extends Controller
             'items' => ['required', 'array', 'min:1', 'max:200'],
             'items.*.sale_item_id' => ['required', 'uuid', 'distinct'],
             'items.*.quantity' => ['required', ...self::QUANTITY],
+            'items.*.serials' => ['nullable', 'array', 'max:500'],
+            'items.*.serials.*' => ['required', 'string', 'max:60'],
             'settle' => ['required', 'in:due_first,refund'],
         ];
     }
@@ -141,14 +149,15 @@ class SaleController extends Controller
 
     private function detail(Sale $sale): array
     {
-        $sale->load(['customer', 'user', 'items', 'payments', 'returns.user']);
+        $sale->load(['customer', 'user', 'items', 'payments', 'returns.user', 'returns.items']);
         $returned = app(SaleReturnService::class)->returned($sale->items->pluck('id')->all());
         $tenant = $this->context->tenant();
         $row = $this->summary($sale) + $sale->only('subtotal', 'item_discount', 'invoice_discount', 'change') + [
             'shop' => $tenant->only('name', 'phone', 'address'),
             'customer_phone' => $sale->customer?->phone,
-            'items' => $sale->items->map(fn ($i) => $i->only('id', 'name', 'unit', 'quantity', 'unit_price', 'discount', 'line_total') + ['returned' => $returned[$i->id]->quantity ?? '0.000'])->all(),
-            'returns' => $sale->returns->map(fn ($r) => $r->only('id', 'number', 'total', 'credited', 'refunded', 'method', 'restocked', 'reason', 'occurred_at') + ['user' => $r->user->name])->all(),
+            'items' => $sale->items->map(fn ($i) => $i->only('id', 'name', 'unit', 'quantity', 'unit_price', 'discount', 'line_total') + ['serials' => $i->serials ?? [], 'warranty_until' => $i->warranty_until?->toDateString()] + ['returned' => $returned[$i->id]->quantity ?? '0.000'])->all(),
+            'returns' => $sale->returns->map(fn ($r) => $r->only('id', 'number', 'total', 'credited', 'refunded', 'method', 'restocked', 'reason', 'occurred_at') + ['user' => $r->user->name, 'serials' => $r->items->flatMap(fn ($i) => $i->serials ?? [])->values()->all()])->all(),
+            'instalments' => $sale->instalments()->exists() ? app(InstalmentService::class)->parts($sale->id) : [],
             'synced_at' => $sale->synced_at,
             'flags' => $this->context->can(Permission::ReverseSale) ? ($sale->flags ?? []) : [],
             'reviewed_at' => $sale->reviewed_at,

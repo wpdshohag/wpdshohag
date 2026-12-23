@@ -5,16 +5,16 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useDeferredValue, useState } from "react";
-import { api, ApiError, isUnreachable, type Method, type Page, type Party } from "@/lib/api";
+import { api, ApiError, isUnreachable, type Method, type Page, type Party, type Plan } from "@/lib/api";
 import { dhakaDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
-import { isZero, paisa, parseNumber } from "@/lib/money";
+import { fromPaisa, isZero, paisa, parseNumber } from "@/lib/money";
 import { draftCustomer } from "@/lib/offline/local";
 import { normalizePhone } from "@/lib/phone";
 import { newClientId, useSave, useSession } from "@/lib/session";
 import type { StringKey } from "@/lib/strings";
 import { useToast } from "./providers";
-import { Button, buttonClass, Choice, DateField, Dialog, Empty, ErrorNote, Loading, LoadError, NumberField, PageHead, Pager, SearchBox, TextArea, TextField, useFieldError, useMethodOptions } from "./ui";
+import { Button, buttonClass, Choice, DateField, Dialog, Empty, ErrorNote, Loading, LoadError, NumberField, PageHead, Pager, SearchBox, SelectField, TextArea, TextField, useFieldError, useMethodOptions } from "./ui";
 
 export type PartyKind = "customer" | "supplier";
 const text = (kind: PartyKind, key: string) => `${kind}.${key}` as StringKey;
@@ -41,6 +41,7 @@ export function PartyList({ kind }: { kind: PartyKind }) {
   return (
     <>
       <PageHead title={t(kind === "customer" ? "nav.customers" : "nav.suppliers")}>{!blank && add}</PageHead>
+      {kind === "customer" && !blank && <p className="px-4 pb-3 lg:px-8"><Link href="/customers/instalments" className="inline-flex min-h-10 items-center text-green underline underline-offset-4">{t("plan.title")}</Link></p>}
       {list.error ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : blank ? (
         <Empty title={t(text(kind, "empty"))} hint={t(text(kind, "empty.hint"))}>{add}</Empty>
       ) : (
@@ -206,7 +207,8 @@ function Reminder({ party, onClose }: { party: Party; onClose: () => void }) {
   );
 }
 
-function PaymentForm({ kind, party, onClose }: { kind: PartyKind; party: Party; onClose: () => void }) {
+/** Baki of a customer with instalments goes to the plan first, unless the shopkeeper chooses otherwise. */
+export function PaymentForm({ kind, party, planId, onClose }: { kind: PartyKind; party: Pick<Party, "id" | "balance" | "due_date">; planId?: string; onClose: () => void }) {
   const { t, money } = useI18n();
   const toast = useToast();
   const methods = useMethodOptions();
@@ -215,21 +217,32 @@ function PaymentForm({ kind, party, onClose }: { kind: PartyKind; party: Party; 
   const [method, setMethod] = useState<Method>("cash");
   const [reference, setReference] = useState("");
   const [dueDate, setDueDate] = useState(party.due_date ?? "");
+  const [chosen, setChosen] = useState<string | null>(planId ?? null);
+  const plans = useQuery({ queryKey: ["instalments", party.id], enabled: kind === "customer", queryFn: () => api<Page<Plan>>("GET", `instalments?customer_id=${party.id}`).then((r) => r.data) });
+  const plan = plans.data?.find((p) => p.sale_id === (chosen ?? plans.data[0]?.sale_id));
+  const now = plan?.next ? fromPaisa(paisa(plan.next.amount) - paisa(plan.next.paid)) : null;
+  const whole = plan ? plan.remaining : party.balance;
   const parsed = parseNumber(amount);
-  const partial = kind === "customer" && !!parsed && !isZero(parsed) && paisa(parsed) < paisa(party.balance);
-  const save = useSave((allowAdvance: boolean) => api<{ data: { balance: string } }>("POST", `${kind}s/${party.id}/payments`, {
-    client_id: clientId, amount: parsed, method, reference: reference || null, allow_advance: allowAdvance, ...(partial && { due_date: dueDate || null }),
+  const partial = kind === "customer" && !plan && !!parsed && !isZero(parsed) && paisa(parsed) < paisa(party.balance);
+  const save = useSave((allowAdvance: boolean) => api<{ data: { balance: string } }>("POST", plan ? `instalments/${plan.sale_id}/payments` : `${kind}s/${party.id}/payments`, {
+    client_id: clientId, amount: parsed, method, reference: reference || null, ...(!plan && { allow_advance: allowAdvance }), ...(partial && { due_date: dueDate || null }),
   }), { onSuccess: ({ data }) => { toast(t(kind === "customer" ? "customer.collected" : "supplier.paid", { balance: money(data.balance) })); onClose(); } });
-  const over = save.error instanceof ApiError && save.error.code === "more_than_due";
+  const over = save.error instanceof ApiError && save.error.code === "more_than_due" && !plan;
 
   return (
     <Dialog title={t(kind === "customer" ? "customer.collect" : "supplier.pay")} onClose={onClose}>
       <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save.mutate(false); }}>
+        {!!plans.data?.length && (
+          <SelectField label={t("plan.for")} value={plan?.sale_id ?? ""} onChange={(v) => { setChosen(v); save.reset(); }}>
+            {plans.data.map((p) => <option key={p.sale_id} value={p.sale_id}>{t("plan.option", { number: p.number, amount: money(p.remaining) })}</option>)}
+            <option value="">{t("plan.general")}</option>
+          </SelectField>
+        )}
         <div className="flex items-end gap-2">
           <div className="flex-1">
             <NumberField autoFocus label={t(kind === "customer" ? "customer.collect.amount" : "supplier.pay.amount")} value={amount} onChange={(v) => { setAmount(v); save.reset(); }} className="min-h-14 text-2xl font-semibold" />
           </div>
-          {!isZero(party.balance) && !party.balance.startsWith("-") && <Button className="min-h-14" onClick={() => { setAmount(party.balance.replace(/\.00$/, "")); save.reset(); }}>{money(party.balance)}</Button>}
+          {[...new Set([now, whole])].filter((v): v is string => !!v && !isZero(v) && !v.startsWith("-")).map((v) => <Button key={v} className="num min-h-14" onClick={() => { setAmount(v.replace(/\.00$/, "")); save.reset(); }}>{money(v)}</Button>)}
         </div>
         <Choice label={t("method.label")} value={method} options={methods} onChange={setMethod} />
         {method !== "cash" && <TextField optional label={t("common.reference")} value={reference} onChange={setReference} maxLength={60} />}
@@ -237,7 +250,7 @@ function PaymentForm({ kind, party, onClose }: { kind: PartyKind; party: Party; 
         {over ? <p role="alert" className="rounded-md bg-amber-soft px-3 py-2 font-medium text-amber">{t("party.advance.confirm")}</p> : <ErrorNote error={save.error} />}
         {over
           ? <Button look="primary" className="w-full text-lg" busy={save.isPending} onClick={() => save.mutate(true)}>{t("party.advance.ok")}</Button>
-          : <Button type="submit" look="primary" className="w-full text-lg" busy={save.isPending} disabled={!parsed || isZero(parsed)}>{t("common.save")}</Button>}
+          : <Button type="submit" look="primary" className="w-full text-lg" busy={save.isPending} disabled={!parsed || isZero(parsed) || (kind === "customer" && plans.isPending)}>{t("common.save")}</Button>}
       </form>
     </Dialog>
   );

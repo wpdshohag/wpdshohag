@@ -9,7 +9,7 @@ export const toEnglishDigits = (text: string) => text.replace(/[০-৯]/g, (d) 
 /** Turns typed text such as "১,২৫০.৫" into "1250.5", or null when it is not a number. */
 export function parseNumber(input: string, decimals = 2): string | null {
   const text = toEnglishDigits(input.trim()).replace(/,/g, "");
-  if (!new RegExp(`^(\\d+(\\.\\d{0,${decimals}})?|\\.\\d{1,${decimals}})$`).test(text)) return null;
+  if (!(decimals ? new RegExp(`^(\\d+(\\.\\d{0,${decimals}})?|\\.\\d{1,${decimals}})$`) : /^\d+$/).test(text)) return null;
   const [whole, fraction = ""] = text.split(".");
   return `${whole.replace(/^0+(?=\d)/, "") || "0"}${fraction ? `.${fraction}` : ""}`;
 }
@@ -54,3 +54,10 @@ export function compareQuantity(a: string, b: string): number {
 }
 
 export const trimQuantity = (quantity: string) => (quantity.includes(".") ? quantity.replace(/\.?0+$/, "") : quantity);
+
+/** What the supplier owes for goods sent back: their share of the price paid, from the running total like the server. */
+export function landedShare(item: { quantity: string; landed_value: string; returned: string; returned_value: string }, quantity: string): bigint {
+  const bought = scaled(item.quantity, 3);
+  const after = scaled(item.returned, 3) + scaled(quantity, 3);
+  return (2n * paisa(item.landed_value) * after + bought) / (2n * bought) - paisa(item.returned_value);
+}

@@ -8,9 +8,12 @@ import { useDeferredValue, useRef, useState } from "react";
 import { PartyForm } from "@/components/party";
 import { useToast } from "@/components/providers";
 import { Scanner, useCanScan } from "@/components/scanner";
+import { cleanSerial, SerialEntry } from "@/components/serials";
 import { Button, buttonClass, Choice, DateField, Dialog, Empty, ErrorNote, Loading, LoadError, NumberField, SearchBox, TextField, useMethodOptions } from "@/components/ui";
-import { api, ApiError, getConnection, isUnreachable, type Method, type Party, type Product, type Sale } from "@/lib/api";
+import { api, ApiError, failedJustNow, isUnreachable, type Method, type Party, type Product, type Sale } from "@/lib/api";
+import { dhakaDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
+import { addMonths, monthlyParts } from "@/lib/instalments";
 import { addQuantity, compareQuantity, fromPaisa, isZero, lineTotal, paisa, parseNumber } from "@/lib/money";
 import { useQueue } from "@/lib/offline/hooks";
 import { localSale } from "@/lib/offline/local";
@@ -20,9 +23,9 @@ import { tillCategories, tillCopy, tillCustomers, tillProducts } from "@/lib/off
 import { newClientId, useSave, useSession } from "@/lib/session";
 
 /** A line typed as an amount has a product that exists only on this bill. */
-type CartLine = { product: Product; quantity: string; typed?: boolean };
+type CartLine = { product: Product; quantity: string; typed?: boolean; serials?: string[] };
 const typedProduct = (name: string, price: string): Product => ({
-  id: newClientId(), name, name_alt: null, unit: "pc", is_active: true, category: null, sku: null, barcode: null, sale_price: price, wholesale_price: null, min_stock: "0", stock: "0",
+  id: newClientId(), product_id: "", base_name: name, label: null, tracks_expiry: false, tracks_serials: false, warranty_months: null, name, name_alt: null, unit: "pc", is_active: true, category: null, sku: null, barcode: null, sale_price: price, wholesale_price: null, min_stock: "0", stock: "0",
 });
 
 export default function PosPage() {
@@ -39,13 +42,21 @@ export default function PosPage() {
   const subtotal = cart.reduce((sum, line) => sum + lineTotal(line.product.sale_price, parseNumber(line.quantity, 3) ?? "0"), 0n);
   const discountValue = discount === "" ? "0" : parseNumber(discount);
   const total = subtotal - paisa(discountValue ?? "0");
-  const ready = cart.length > 0 && total >= 0n && discountValue !== null && cart.every((line) => { const q = parseNumber(line.quantity, 3); return q !== null && !isZero(q); });
+  const ready = cart.length > 0 && total >= 0n && discountValue !== null && cart.every((line) => { const q = parseNumber(line.quantity, 3); return q !== null && !isZero(q) && serialsFit(line); });
 
-  const add = (product: Product) => {
+  /** A phone found by its IMEI brings that number along. Scanning the same one twice changes nothing. */
+  const add = (product: Product, serial?: string) => {
     navigator.vibrate?.(8);
-    setCart((lines) => lines.some((l) => l.product.id === product.id)
-      ? lines.map((l) => (l.product.id === product.id ? { product, quantity: addQuantity(parseNumber(l.quantity, 3) ?? "0", 1) } : l))
-      : [...lines, { product, quantity: "1" }]);
+    setCart((lines) => {
+      const line = lines.find((l) => l.product.id === product.id);
+      if (!line) return [...lines, { product, quantity: "1", serials: serial ? [serial] : [] }];
+      const serials = line.serials ?? [];
+      if (serial && serials.includes(serial)) return lines;
+      // The number may belong to a piece that is already counted on the bill.
+      const counted = !!serial && compareQuantity(parseNumber(line.quantity, 3) ?? "0", String(serials.length)) > 0;
+      const quantity = counted ? line.quantity : addQuantity(parseNumber(line.quantity, 3) ?? "0", 1);
+      return lines.map((l) => (l === line ? { ...l, product, quantity, serials: serial ? [...serials, serial] : serials } : l));
+    });
   };
   const reset = () => { setCart([]); setDiscount(""); setCustomer(null); setClientId(newClientId()); setStage("pick"); };
 
@@ -91,11 +102,25 @@ export default function PosPage() {
   );
 }
 
-function Picker({ onPick, cart, onMissing, onType }: { onPick: (product: Product) => void; cart: CartLine[]; onMissing: () => void; onType: () => void }) {
+/** Pieces with their own number need one number each. */
+const serialsFit = ({ product, quantity, serials = [] }: CartLine) => !product.tracks_serials || compareQuantity(parseNumber(quantity, 3) ?? "0", String(serials.length)) === 0;
+
+/** Sizes of one product share a tile. Lists copied before sizes existed have no product ID. */
+function tiles(products: Product[]): Product[][] {
+  const groups = new Map<string, Product[]>();
+  for (const product of products) {
+    const key = product.product_id || product.id;
+    groups.set(key, [...(groups.get(key) ?? []), product]);
+  }
+  return [...groups.values()];
+}
+
+function Picker({ onPick, cart, onMissing, onType }: { onPick: (product: Product, serial?: string) => void; cart: CartLine[]; onMissing: () => void; onType: () => void }) {
   const { t, money, quantity, unit } = useI18n();
   const { can, me, shop } = useSession();
   const toast = useToast();
   const [scanning, setScanning] = useState(false);
+  const [sizes, setSizes] = useState<Product | null>(null);
   const mayScan = useCanScan();
   const waiting = useQueue().filter((sale) => sale.state === "pending").length;
   const [search, setSearch] = useState("");
@@ -108,9 +133,11 @@ function Picker({ onPick, cart, onMissing, onType }: { onPick: (product: Product
   const pickCode = async (code: string) => {
     const found = await tillProducts(me.id, shop.id, code, "", 2).catch(() => null);
     const exact = found?.data.find((p) => p.barcode === code || p.sku === code) ?? (found?.data.length === 1 ? found.data[0] : null);
-    if (exact) onPick(exact); else if (found && found.data.length === 0) onMissing();
+    if (exact) onPick(exact, exact.tracks_serials && exact.barcode !== code && exact.sku !== code && isSerial(code) ? cleanSerial(code) : undefined); else if (found && found.data.length === 0) onMissing();
     return exact ?? null;
   };
+  // A name typed in full also finds one product. Only a code that is part of no name is a serial number.
+  const isSerial = (code: string) => /\d/.test(code) && !/\s/.test(code) && code.length >= 5;
   /** A USB scanner types the code and presses Enter, faster than the list can refresh. */
   const submit = async () => {
     const code = search.trim();
@@ -140,19 +167,22 @@ function Picker({ onPick, cart, onMissing, onType }: { onPick: (product: Product
           </div>
         )}
       </div>
+      {sizes && <SizePicker product={sizes} cart={cart} onClose={() => setSizes(null)} onPick={(product) => { onPick(product); setSizes(null); }} />}
       {scanning && <Scanner onClose={() => setScanning(false)} onCode={async (code) => { const product = await pickCode(code); if (product) toast(t("pos.scan.added", { name: product.name })); }} />}
       <div className="min-h-0 flex-1 overflow-y-auto pb-24 lg:pb-0">
         {products.error ? <LoadError error={products.error} retry={() => products.refetch()} /> : !products.data ? <Loading /> : blank ? (
           <Empty title={t("pos.no_products")} hint={t("pos.no_products.hint")}>{can("manage_products") && <Link href="/products?add=1" className={buttonClass("primary")}>{t("product.add")}</Link>}</Empty>
         ) : products.data.data.length === 0 ? <Empty title={t("common.nothing")} hint={t("common.nothing.hint")} /> : (
           <ul className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-            {products.data.data.map((product) => {
+            {tiles(products.data.data).map((group) => {
+              const product = group[0];
+              if (group.length > 1) return <SizeTile key={product.product_id} group={group} cart={cart} onOpen={() => setSizes(product)} />;
               const inCart = cart.find((l) => l.product.id === product.id);
               const out = compareQuantity(product.stock, "0") <= 0;
               const low = !isZero(product.min_stock) && compareQuantity(product.stock, product.min_stock) <= 0;
               return (
                 <li key={product.id} className="border-r border-b border-line bg-sheet">
-                  <button type="button" onClick={() => onPick(product)} className={clsx("flex h-full min-h-28 w-full flex-col justify-between p-3 text-left hover:bg-sunk active:bg-green-soft", inCart && "bg-green-soft")}>
+                  <button type="button" onClick={() => onPick(product)} className={tileClass(!!inCart)}>
                     <span className="flex items-start justify-between gap-2">
                       <span className="line-clamp-2 leading-snug font-medium">{product.name}</span>
                       {inCart && <span className="num rounded-sm bg-green px-1.5 font-semibold text-sheet">{quantity(parseNumber(inCart.quantity, 3) ?? "0")}</span>}
@@ -172,12 +202,65 @@ function Picker({ onPick, cart, onMissing, onType }: { onPick: (product: Product
   );
 }
 
+/** In the order the sizes were written, since IDs grow with time. */
+const bySize = (group: Product[]) => [...group].sort((a, b) => (a.id < b.id ? -1 : 1));
+const tileClass = (chosen: boolean) => clsx("flex h-full min-h-28 w-full flex-col justify-between p-3 text-left hover:bg-sunk active:bg-green-soft", chosen && "bg-green-soft");
+
+function SizeTile({ group, cart, onOpen }: { group: Product[]; cart: CartLine[]; onOpen: () => void }) {
+  const { money, count } = useI18n();
+  const prices = group.map((p) => paisa(p.sale_price)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const chosen = cart.filter((l) => l.product.product_id === group[0].product_id).length;
+  return (
+    <li className="border-r border-b border-line bg-sheet">
+      <button type="button" aria-haspopup="dialog" onClick={onOpen} className={tileClass(chosen > 0)}>
+        <span className="flex items-start justify-between gap-2">
+          <span className="line-clamp-2 leading-snug font-medium">{group[0].base_name}</span>
+          {chosen > 0 && <span className="num rounded-sm bg-green px-1.5 font-semibold text-sheet">{count(chosen)}</span>}
+        </span>
+        <span>
+          <span className="num block text-xl font-semibold">{money(fromPaisa(prices[0]))}{prices[0] !== prices.at(-1) && `–${money(fromPaisa(prices.at(-1)!))}`}</span>
+          <span className="block truncate text-sm text-ink-2">{bySize(group).map((p) => p.label).filter(Boolean).join(", ")}</span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/** Asks for the size again, because the list on screen may show only the popular ones. */
+function SizePicker({ product, cart, onPick, onClose }: { product: Product; cart: CartLine[]; onPick: (product: Product) => void; onClose: () => void }) {
+  const { t, money, quantity, unit } = useI18n();
+  const { me, shop } = useSession();
+  const sizes = useQuery({ queryKey: ["products", "sizes", product.product_id], queryFn: () => tillProducts(me.id, shop.id, product.base_name, "", 200).then((r) => r.data.filter((p) => p.product_id === product.product_id)) });
+  return (
+    <Dialog title={product.base_name} onClose={onClose}>
+      <h3 className="mb-2 text-ink-2">{t("size.pick")}</h3>
+      {sizes.error ? <ErrorNote error={sizes.error} /> : !sizes.data ? <Loading rows={3} /> : (
+        <ul className="divide-y divide-line border-y border-line">
+          {bySize(sizes.data).map((size) => {
+            const out = compareQuantity(size.stock, "0") <= 0;
+            const line = cart.find((l) => l.product.id === size.id);
+            return (
+              <li key={size.id}>
+                <button type="button" onClick={() => onPick(size)} className={clsx("flex min-h-14 w-full items-center justify-between gap-3 px-2 text-left hover:bg-sunk", line && "bg-green-soft")}>
+                  <span><span className="text-lg font-semibold">{size.label ?? size.name}</span><span className={clsx("ml-3 text-sm", out ? "font-medium text-khata" : "text-ink-2")}>{out ? t("pos.out") : t("pos.left", { stock: quantity(size.stock), unit: unit(size.unit) })}</span></span>
+                  <span className="num text-lg font-semibold">{money(size.sale_price)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Dialog>
+  );
+}
+
 function Bill({ cart, setCart, discount, setDiscount, subtotal, total, ready, onClear, onPay }: {
   cart: CartLine[]; setCart: (update: (lines: CartLine[]) => CartLine[]) => void; discount: string; setDiscount: (v: string) => void;
   subtotal: bigint; total: bigint; ready: boolean; onClear: () => void; onPay: () => void;
 }) {
   const { t, money, unit } = useI18n();
   const setQuantity = (id: string, quantity: string) => setCart((lines) => lines.map((l) => (l.product.id === id ? { ...l, quantity } : l)));
+  const setSerials = (id: string, serials: string[]) => setCart((lines) => lines.map((l) => (l.product.id !== id ? l : { ...l, serials, quantity: compareQuantity(String(serials.length), parseNumber(l.quantity, 3) ?? "0") > 0 ? String(serials.length) : l.quantity })));
   const remove = (id: string) => setCart((lines) => lines.filter((l) => l.product.id !== id));
   const step = "grid size-11 place-items-center hover:bg-sunk";
 
@@ -189,7 +272,7 @@ function Bill({ cart, setCart, discount, setDiscount, subtotal, total, ready, on
       </div>
       <ul className="min-h-24 flex-1 divide-y divide-line overflow-y-auto">
         {cart.length === 0 && <li className="px-4 py-8 text-ink-2">{t("pos.empty")}</li>}
-        {cart.map(({ product, quantity }) => (
+        {cart.map(({ product, quantity, serials }) => (
           <li key={product.id} className="px-4 py-2.5">
             <div className="flex items-start justify-between gap-2">
               <span className="min-w-0 pt-1 leading-snug font-medium">{product.name}</span>
@@ -207,6 +290,7 @@ function Bill({ cart, setCart, discount, setDiscount, subtotal, total, ready, on
                 <span className="num text-sm text-ink-2">{money(product.sale_price)} / {unit(product.unit)}</span>
               </span>
             </div>
+            {product.tracks_serials && <LineSerials product={product} quantity={quantity} value={serials ?? []} onChange={(next) => setSerials(product.id, next)} />}
           </li>
         ))}
       </ul>
@@ -226,6 +310,12 @@ function Bill({ cart, setCart, discount, setDiscount, subtotal, total, ready, on
       )}
     </>
   );
+}
+
+function LineSerials({ product, quantity, value, onChange }: { product: Product; quantity: string; value: string[]; onChange: (serials: string[]) => void }) {
+  // Offline there is no list to choose from, and typing the number still works.
+  const known = useQuery({ queryKey: ["products", product.id, "serials"], retry: false, queryFn: () => api<{ data: string[] }>("GET", `products/${product.id}/serials`, undefined, { timeout: 8_000 }).then((r) => r.data) });
+  return <SerialEntry name={product.name} value={value} onChange={onChange} needed={Number(parseNumber(quantity, 3) ?? "0")} known={known.data} />;
 }
 
 /** For small things that are not worth adding as products. */
@@ -249,7 +339,7 @@ function Payment({ total, cart, discount, customer, setCustomer, clientId, onClo
   total: bigint; cart: CartLine[]; discount: string; customer: Party | null; setCustomer: (c: Party | null) => void; clientId: string;
   onClose: () => void; onDone: (sale: Sale) => void; onPriceChange: (variantId: string, price: string) => void;
 }) {
-  const { t, money } = useI18n();
+  const { t, money, day } = useI18n();
   const methods = useMethodOptions();
   const exact = fromPaisa(total).replace(/\.00$/, "");
   const [method, setMethod] = useState<Method>("cash");
@@ -259,6 +349,8 @@ function Payment({ total, cart, discount, customer, setCustomer, clientId, onClo
   const [cashPart, setCashPart] = useState("");
   const [picking, setPicking] = useState(false);
   const [dueDate, setDueDate] = useState(customer?.due_date ?? "");
+  const [parts, setParts] = useState<string | null>(null);
+  const [firstPart, setFirstPart] = useState(() => addMonths(dhakaDate(), 1));
   const { me, shop } = useSession();
 
   const first = amount === "" ? "0" : parseNumber(amount);
@@ -269,11 +361,16 @@ function Payment({ total, cart, discount, customer, setCustomer, clientId, onClo
   const invalid = first === null || second === null;
   const tooMuchDigital = method !== "cash" && paisa(first ?? "0") > total;
 
+  const partCount = Number(parseNumber(parts ?? "", 0) ?? "0");
+  const plan = parts !== null && due > 0n && customer && partCount >= 1 && partCount <= 60 && firstPart ? monthlyParts(due, partCount, firstPart) : [];
+  const planned = parts !== null && due > 0n && !!customer;
+
   const body: SaleBody = {
     client_id: clientId, customer_id: customer?.draft ? null : customer?.id ?? null, invoice_discount: discount,
     ...(customer?.draft && { new_customer: { name: customer.name, phone: customer.phone! } }),
-    ...(due > 0n && dueDate && { due_date: dueDate }),
-    items: cart.map((l) => ({ variant_id: l.typed ? null : l.product.id, ...(l.typed && { name: l.product.name }), quantity: parseNumber(l.quantity, 3) ?? "0", unit_price: l.product.sale_price })),
+    ...(due > 0n && dueDate && !planned && { due_date: dueDate }),
+    ...(plan.length > 0 && { instalments: plan }),
+    items: cart.map((l) => ({ variant_id: l.typed ? null : l.product.id, ...(l.typed && { name: l.product.name }), quantity: parseNumber(l.quantity, 3) ?? "0", unit_price: l.product.sale_price, ...(!!l.serials?.length && { serials: l.serials }) })),
     payments: [
       ...(isZero(first ?? "0") ? [] : [{ method, amount: first!, reference: method === "cash" ? null : reference || null }]),
       ...(isZero(second ?? "0") ? [] : [{ method: "cash", amount: second! }]),
@@ -281,9 +378,8 @@ function Payment({ total, cart, discount, customer, setCustomer, clientId, onClo
   };
   const save = useSave(async (): Promise<{ data: Sale }> => {
     try {
-      const { online, since } = getConnection();
       // The connection failed moments ago. The customer should not wait for it to fail again.
-      if (!online && Date.now() - since < 15_000) throw new ApiError(0, "offline", "");
+      if (failedJustNow()) throw new ApiError(0, "offline", "");
       return await api<{ data: Sale }>("POST", "sales", body, { timeout: 12_000 });
     } catch (error) {
       if (!isUnreachable(error)) throw error;
@@ -335,9 +431,21 @@ function Payment({ total, cart, discount, customer, setCustomer, clientId, onClo
             <span>{t(due > 0n ? "pos.due" : "pos.change")}</span><span className="num text-2xl">{money(fromPaisa(due > 0n ? due : difference))}</span>
           </p>
         )}
-        {due > 0n && customer && <DateField label={t("pos.due_date")} value={dueDate} onChange={setDueDate} days={[7, 15, 30]} />}
+        {due > 0n && customer && !planned && <DateField label={t("pos.due_date")} value={dueDate} onChange={setDueDate} days={[7, 15, 30]} />}
+        {due > 0n && customer && !planned && <Button look="quiet" className="-ml-4" onClick={() => { setParts("3"); save.reset(); }}>{t("plan.start")}</Button>}
+        {planned && (
+          <section className="space-y-3 border-y border-line-strong py-4">
+            <div className="grid grid-cols-2 gap-3">
+              <NumberField decimals={0} label={t("plan.count")} value={parts!} onChange={change(setParts)} error={partCount > 0 && plan.length === 0 ? t("plan.too_many") : undefined} />
+              <TextField type="date" label={t("plan.first")} value={firstPart} min={dhakaDate()} onChange={change(setFirstPart)} />
+            </div>
+            <p className="text-sm text-ink-2">{t("plan.each")}</p>
+            <ol className="max-h-52 divide-y divide-line overflow-y-auto">{plan.map((part, i) => <li key={part.due_on} className="num flex justify-between py-1.5"><span>{t("plan.part", { number: i + 1 })}, {day(part.due_on)}</span><span className="font-semibold">{money(part.amount)}</span></li>)}</ol>
+            <Button look="quiet" className="-ml-4" onClick={() => { setParts(null); save.reset(); }}>{t("plan.stop")}</Button>
+          </section>
+        )}
         <ErrorNote error={save.error} />
-        <Button type="submit" look="primary" className="min-h-14 w-full text-xl" busy={save.isPending} disabled={invalid || tooMuchDigital}>
+        <Button type="submit" look="primary" className="min-h-14 w-full text-xl" busy={save.isPending} disabled={invalid || tooMuchDigital || (planned && plan.length === 0)}>
           {t(due === 0n ? "pos.finish" : customer ? "pos.finish.due" : "pos.customer.pick")}
         </Button>
       </form>

@@ -61,6 +61,9 @@ stock, ledger and payments, and keeps what does not fit as `flags`. It never edi
 | `product_unavailable` | the product was removed meanwhile | sold and costed as usual |
 | `discount_over_limit` | above the cashier's limit | the discount given is used |
 | `credit_limit_exceeded` | the customer is over their Baki limit | the due is recorded |
+| `only_expired_left` | the rest of the goods had passed their expiry date | sold and costed as usual, taken from the expired batch |
+| `serials_required` | not every piece had its IMEI or serial number | sold as usual; the numbers that were given are kept |
+| `serial_unavailable` | the number was already sold or sent back | the sale is recorded; the number stays with its first owner |
 | `cash_counted` | the cash box was counted after the sale, before it arrived | the count is kept; the difference needs explaining |
 | `wrong_clock` | the device time was impossible or too old | the arrival time is used, the claimed time is kept in the flag |
 

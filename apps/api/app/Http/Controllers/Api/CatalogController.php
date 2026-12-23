@@ -12,6 +12,7 @@ use App\Services\Audit;
 use App\Services\MoneyService;
 use App\Services\RecordService;
 use App\Services\ReportService;
+use App\Services\Serials;
 use App\Support\Decimal;
 use App\Support\TenantContext;
 use Brick\Math\RoundingMode;
@@ -44,37 +45,53 @@ class CatalogController extends Controller
             ->when($filters['search'] ?? null, function ($q, $search) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
                 $q->where(fn ($q) => $q->where('products.name', 'ilike', $like)->orWhere('products.name_alt', 'ilike', $like)
-                    ->orWhere('product_variants.sku', 'ilike', $like)->orWhere('product_variants.barcode', $search));
+                    ->orWhere('product_variants.sku', 'ilike', $like)->orWhere('product_variants.barcode', $search)
+                    ->orWhereRaw("products.name || ' ' || coalesce(product_variants.label, '') ilike ?", [$like])
+                    ->orWhereExists(fn ($s) => $s->from('serials')->whereColumn('serials.variant_id', 'product_variants.id')->where('serials.serial', mb_strtoupper($search))->where('serials.status', Serials::IN_STOCK)));
             })
             // The till shows what this shop sells most often first.
             ->when(($filters['sort'] ?? null) === 'popular', fn ($q) => $q
                 ->leftJoinSub($reports->saleCounts(30), 'popular', 'popular.variant_id', '=', 'product_variants.id')
                 ->orderByRaw('coalesce(popular.times, 0) DESC'))
-            ->orderBy('products.name')->orderBy('product_variants.id')->paginate($filters['per_page'] ?? 30);
+            ->orderBy('products.name')->orderBy('products.id')->orderBy('product_variants.id')->paginate($filters['per_page'] ?? 30);
         $stock = $this->stockFor($page->pluck('id')->all());
 
         return $this->page($page, fn (ProductVariant $v) => $this->present($v, $stock[$v->id] ?? null));
     }
 
+    public function show(ProductVariant $variant)
+    {
+        return $this->data($this->one($variant->id));
+    }
+
     public function store(Request $request, RecordService $records)
     {
-        $variant = $records->product($request->validate(self::createRules()));
+        $variant = $records->product($request->validate(self::createRules() + [
+            'variants' => ['nullable', 'array', 'max:60'],
+            'variants.*.label' => ['required', 'string', 'max:80'],
+            'variants.*.sale_price' => ['nullable', ...self::MONEY],
+            'variants.*.barcode' => ['nullable', 'string', 'max:60'],
+            'variants.*.opening_stock' => ['nullable', 'numeric', 'min:0', 'max:9999999', 'regex:/^\d+(\.\d{1,3})?$/'],
+        ]));
 
         return $this->data($this->one($variant->id), 201);
     }
 
     public function update(Request $request, ProductVariant $variant, Audit $audit, RecordService $records)
     {
-        $data = $request->validate(self::rules('sometimes') + ['is_active' => ['sometimes', 'boolean']]);
+        $data = $request->validate(self::rules('sometimes') + ['is_active' => ['sometimes', 'boolean'], 'label' => ['nullable', 'string', 'max:80']]);
         $records->assertCodesFree($data, $variant->id);
 
         DB::transaction(function () use ($data, $variant, $audit, $records) {
             $product = $variant->product;
-            $product->fill(array_intersect_key($data, array_flip(['name', 'name_alt', 'unit', 'is_active'])));
+            if (array_key_exists('label', $data)) {
+                $records->assertLabelFree($product, $data['label'], $variant->id);
+            }
+            $product->fill(array_intersect_key($data, array_flip(['name', 'name_alt', 'unit', 'is_active', 'tracks_expiry', 'tracks_serials', 'warranty_months'])));
             if (array_key_exists('category', $data)) {
                 $product->category_id = $records->categoryId($data['category']);
             }
-            $variant->fill(array_intersect_key($data, array_flip(['sku', 'barcode', 'sale_price', 'wholesale_price', 'min_stock'])));
+            $variant->fill(array_intersect_key($data, array_flip(['label', 'sku', 'barcode', 'sale_price', 'wholesale_price', 'min_stock'])));
             if (array_key_exists('min_stock', $data) && $data['min_stock'] === null) {
                 $variant->min_stock = 0;
             }
@@ -86,6 +103,22 @@ class CatalogController extends Controller
                 $audit->record('product.price_changed', $product, ['name' => $product->name, 'from' => $old, 'to' => $variant->sale_price]);
             }
         });
+
+        return $this->data($this->one($variant->id));
+    }
+
+    /** Another size or colour of the same product. */
+    public function addVariant(Request $request, ProductVariant $variant, RecordService $records)
+    {
+        $data = $request->validate(['label' => ['required', 'string', 'max:80']] + array_intersect_key(self::createRules(), array_flip(['sku', 'barcode', 'sale_price', 'min_stock', 'opening_stock', 'purchase_cost', 'expires_on', 'batch_no'])));
+        $new = DB::transaction(fn () => $records->variant($variant->product, $data));
+
+        return $this->data($this->one($new->id), 201);
+    }
+
+    public function barcode(ProductVariant $variant, RecordService $records)
+    {
+        $records->giveBarcode($variant);
 
         return $this->data($this->one($variant->id));
     }
@@ -114,6 +147,8 @@ class CatalogController extends Controller
         return self::rules('required') + [
             'opening_stock' => ['nullable', 'numeric', 'min:0', 'max:9999999', 'regex:/^\d+(\.\d{1,3})?$/'],
             'purchase_cost' => ['nullable', 'required_with:opening_stock', ...self::MONEY],
+            'expires_on' => ['nullable', 'date_format:Y-m-d'],
+            'batch_no' => ['nullable', 'string', 'max:60'],
         ];
     }
 
@@ -129,6 +164,9 @@ class CatalogController extends Controller
             'sale_price' => [$presence, ...self::MONEY],
             'wholesale_price' => ['nullable', ...self::MONEY],
             'min_stock' => ['nullable', 'numeric', 'min:0', 'max:9999999', 'regex:/^\d+(\.\d{1,3})?$/'],
+            'tracks_expiry' => ['sometimes', 'boolean'],
+            'tracks_serials' => ['sometimes', 'boolean'],
+            'warranty_months' => ['nullable', 'integer', 'min:1', 'max:240'],
         ];
     }
 
@@ -146,14 +184,16 @@ class CatalogController extends Controller
 
     private function present(ProductVariant $variant, ?Inventory $stock): array
     {
-        $row = $variant->only('id', 'sku', 'barcode', 'sale_price', 'wholesale_price', 'min_stock') + [
-            'name' => trim($variant->product->name.' '.$variant->label),
-            'name_alt' => $variant->product->name_alt,
-            'unit' => $variant->product->unit,
-            'is_active' => $variant->product->is_active,
-            'category' => $variant->product->category?->only('id', 'name'),
-            'stock' => $stock->quantity ?? '0.000',
-        ];
+        $row = $variant->only('id', 'product_id', 'label', 'sku', 'barcode', 'sale_price', 'wholesale_price', 'min_stock')
+            + $variant->product->only('tracks_expiry', 'tracks_serials', 'warranty_months') + [
+                'base_name' => $variant->product->name,
+                'name' => trim($variant->product->name.' '.$variant->label),
+                'name_alt' => $variant->product->name_alt,
+                'unit' => $variant->product->unit,
+                'is_active' => $variant->product->is_active,
+                'category' => $variant->product->category?->only('id', 'name'),
+                'stock' => $stock->quantity ?? '0.000',
+            ];
         if ($this->context->can(Permission::ViewCost)) {
             $quantity = Decimal::of($stock->quantity ?? 0);
             $row['stock_value'] = $stock->value ?? '0.00';

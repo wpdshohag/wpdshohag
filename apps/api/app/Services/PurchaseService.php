@@ -21,6 +21,8 @@ final class PurchaseService
         private Documents $documents,
         private Stock $stock,
         private Ledger $ledger,
+        private Lots $lots,
+        private Serials $serials,
     ) {}
 
     /** Records goods received: stock, average cost, payable and payment move together. */
@@ -34,7 +36,12 @@ final class PurchaseService
                     ?? throw new DomainRuleException('product_unavailable', 'A product was not found.', 404, ['variant_id' => $item['variant_id']]);
                 $quantity = Decimal::of($item['quantity']);
                 $unitCost = Decimal::money($item['unit_cost']);
-                $lines[] = compact('variant', 'quantity', 'unitCost') + ['total' => Decimal::money($unitCost->multipliedBy($quantity))];
+                $name = trim($variant->product->name.' '.$variant->label);
+                $serials = Serials::clean($item['serials'] ?? null);
+                if ($serials) {
+                    Serials::assertCount($serials, $quantity, $name);
+                }
+                $lines[] = compact('variant', 'name', 'quantity', 'unitCost', 'serials') + ['batchNo' => filled($item['batch_no'] ?? null) ? trim($item['batch_no']) : null, 'expiresOn' => $item['expires_on'] ?? null] + ['total' => Decimal::money($unitCost->multipliedBy($quantity))];
             }
 
             $subtotal = Decimal::sum(array_column($lines, 'total'));
@@ -87,16 +94,20 @@ final class PurchaseService
             $journal = $this->ledger->post('purchase', $journalLines, $now, $purchase);
 
             foreach ($lines as $index => $line) {
-                PurchaseItem::create([
+                $item = PurchaseItem::create([
                     'purchase_id' => $purchase->id,
                     'variant_id' => $line['variant']->id,
-                    'name' => trim($line['variant']->product->name.' '.$line['variant']->label),
+                    'name' => $line['name'],
                     'unit' => $line['variant']->product->unit,
                     'quantity' => (string) $line['quantity'],
                     'unit_cost' => (string) $line['unitCost'],
                     'line_total' => (string) $line['total'],
                     'landed_value' => (string) $landed[$index],
+                    'serials' => $line['serials'] ?: null,
+                    'batch_no' => $line['batchNo'],
+                    'expires_on' => $line['expiresOn'],
                 ]);
+                $this->serials->receive($line['variant']->id, $line['name'], $line['serials'], $item);
                 $row = $rows[$line['variant']->id];
                 $shortValue = $this->shortageCorrection($row, $line['quantity'], $landed[$index]);
                 $this->stock->move($row, 'purchase', $line['quantity'], $landed[$index], $journal);
@@ -108,6 +119,11 @@ final class PurchaseService
                     $lastCost = $row->last_unit_cost;
                     $this->stock->move($row, 'cost_correction', Decimal::of(0), $shortValue->negated(), $fix);
                     $row->update(['last_unit_cost' => $lastCost]);
+                }
+                if ($line['expiresOn']) {
+                    $this->lots->receive($row, $line['quantity'], $line['expiresOn'], $line['batchNo']);
+                    // Some of it may already be owed to sales made below zero.
+                    $this->lots->fit($row);
                 }
             }
             if ($paid->isPositive()) {

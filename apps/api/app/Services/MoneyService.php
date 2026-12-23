@@ -10,6 +10,7 @@ use App\Models\Expense;
 use App\Models\JournalEntry;
 use App\Models\Payment;
 use App\Models\ProductVariant;
+use App\Models\StockLot;
 use App\Models\Supplier;
 use App\Support\Decimal;
 use App\Support\TenantContext;
@@ -25,6 +26,7 @@ final class MoneyService
         private Stock $stock,
         private Ledger $ledger,
         private Audit $audit,
+        private Lots $lots,
     ) {}
 
     /** Money received from a customer. Anything above the due needs an explicit yes and becomes an advance. */
@@ -46,7 +48,7 @@ final class MoneyService
                 $customer->update(['due_date' => $data['due_date']]);
             }
 
-            return $this->payment($journal, 'in', $method, $amount, $data, $hash, ['customer_id' => $customer->id]);
+            return $this->payment($journal, 'in', $method, $amount, $data, $hash, ['customer_id' => $customer->id, 'plan_sale_id' => $data['plan_sale_id'] ?? null]);
         });
     }
 
@@ -132,7 +134,7 @@ final class MoneyService
         }
     }
 
-    public function openingStock(ProductVariant $variant, string $quantity, string $unitCost): void
+    public function openingStock(ProductVariant $variant, string $quantity, string $unitCost, ?string $expiresOn = null, ?string $batchNo = null): void
     {
         $quantity = Decimal::of($quantity);
         if ($quantity->isZero()) {
@@ -145,6 +147,51 @@ final class MoneyService
             Ledger::credit(Account::OpeningEquity, $value),
         ], now(), $variant);
         $this->stock->move($row, 'opening', $quantity, $value, $journal);
+        if ($expiresOn) {
+            $this->lots->receive($row, $quantity, $expiresOn, $batchNo, 'opening');
+        }
+    }
+
+    /** Writes an expiry date on goods already on the shelf. */
+    public function dateStock(ProductVariant $variant, string $quantity, string $expiresOn, ?string $batchNo): StockLot
+    {
+        return DB::transaction(function () use ($variant, $quantity, $expiresOn, $batchNo) {
+            $row = $this->stock->lock([$variant->id])[$variant->id];
+            $undated = $this->lots->undated($row);
+            if (Decimal::of($quantity)->isGreaterThan($undated)) {
+                throw new DomainRuleException('more_than_undated', 'There is less stock without a date.', 409, ['available' => (string) $undated]);
+            }
+
+            return $this->lots->receive($row, Decimal::of($quantity), $expiresOn, $batchNo, 'dated');
+        });
+    }
+
+    /** The date was wrong. The goods stay, without a date. */
+    public function undateLot(StockLot $lot): void
+    {
+        DB::transaction(function () use ($lot) {
+            $this->stock->lock([$lot->variant_id]);
+            $lot->refresh();
+            $this->lots->remove($lot, Decimal::of($lot->quantity), 'undated');
+        });
+    }
+
+    /** Expired or spoiled goods leave the shelf as a loss. */
+    public function discardLot(StockLot $lot, string $quantity, string $reason): void
+    {
+        DB::transaction(function () use ($lot, $quantity, $reason) {
+            $row = $this->stock->lock([$lot->variant_id])[$lot->variant_id];
+            $lot->refresh();
+            $amount = Decimal::of($quantity);
+            $this->lots->remove($lot, $amount, 'discard');
+            $value = $this->stock->costOf($row, $amount);
+            $journal = $this->ledger->post('stock_discard', [
+                Ledger::debit(Account::StockLoss, $value),
+                Ledger::credit(Account::Inventory, $value),
+            ], now(), $lot->variant, $reason);
+            $this->stock->move($row, 'discard', $amount->negated(), $value->negated(), $journal, $reason);
+            $this->audit->record('stock.discarded', $lot->variant, ['name' => trim($lot->variant->product->name.' '.$lot->variant->label), 'quantity' => (string) $amount->strippedOfTrailingZeros(), 'value' => (string) $value, 'reason' => $reason]);
+        });
     }
 
     /** Sets stock to a counted quantity. The difference posts as stock gain or loss, with a reason. */
