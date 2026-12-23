@@ -46,3 +46,10 @@ test("someone with a shop gets the shop at the front address, and can still open
   await page.goto("/");
   await expect(page).toHaveURL(/login/);
 });
+
+test("the page asks for its font early and never draws text in another font first", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('link[rel="preload"][as="font"]')).toHaveCount(2);
+  const shown = () => page.evaluate(() => [...document.fonts].filter((font) => font.status === "loaded").map((font) => font.display));
+  await expect.poll(shown).toEqual(["block", "block"]);
+});
