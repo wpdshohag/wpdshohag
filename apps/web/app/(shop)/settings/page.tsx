@@ -14,6 +14,7 @@ import { parseNumber, trimQuantity } from "@/lib/money";
 import { useQueue } from "@/lib/offline/hooks";
 import { forgetDevice } from "@/lib/offline/store";
 import { useSave, useSession, useShopDetails } from "@/lib/session";
+import { setTheme, useTheme } from "@/lib/theme";
 import { shopTypes } from "@/lib/shop-types";
 import type { StringKey } from "@/lib/strings";
 
@@ -22,16 +23,11 @@ export default function SettingsPage() {
   const { me, shop, can, switchShop } = useSession();
   const router = useRouter();
   const client = useQueryClient();
-  const [theme, setTheme] = useState<"light" | "dark">(() => (typeof document !== "undefined" && document.documentElement.dataset.theme === "dark" ? "dark" : "light"));
+  const theme = useTheme();
   const details = useShopDetails();
   const unsent = useQueue().filter((sale) => sale.state !== "synced" && sale.userId === me.id).length;
   const [changing, setChanging] = useState(false);
   const logout = useSave(() => api("POST", "auth/logout"), { onSuccess: async () => { await forgetDevice().catch(() => {}); rememberShop(null); client.clear(); router.replace("/login"); } });
-  const changeTheme = (next: "light" | "dark") => {
-    localStorage.setItem("dokanos.theme", next);
-    if (next === "dark") document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme;
-    setTheme(next);
-  };
 
   return (
     <>
@@ -40,7 +36,7 @@ export default function SettingsPage() {
         {can("manage_shop") && (details.error ? <LoadError error={details.error} retry={() => details.refetch()} /> : !details.data ? <Loading rows={3} /> : <ShopForm key={shop.id} details={details.data} />)}
         {can("manage_shop") && <Group title={t("branch.title")}><BranchList /></Group>}
         <Group title={t("settings.language")}><Choice<Language> hideLabel label={t("settings.language")} value={language} onChange={setLanguage} options={[{ value: "bn", label: "বাংলা" }, { value: "en", label: "English" }]} /></Group>
-        <Group title={t("settings.theme")}><Choice hideLabel label={t("settings.theme")} value={theme} onChange={changeTheme} options={[{ value: "light", label: t("settings.light") }, { value: "dark", label: t("settings.dark") }]} /></Group>
+        <Group title={t("settings.theme")}><Choice hideLabel label={t("settings.theme")} value={theme} onChange={setTheme} options={[{ value: "light", label: t("settings.light") }, { value: "dark", label: t("settings.dark") }]} /></Group>
         <Group title={t("settings.account")}>
           <p className="text-lg font-medium">{me.name}</p>
           <p className="num mb-4 text-ink-2">{me.phone}, {t(`role.${shop.role}` as StringKey)}</p>

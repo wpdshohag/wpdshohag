@@ -15,6 +15,7 @@ import { Invitations, PasswordForm } from "./account-gate";
 import { BranchSwitch } from "./branches";
 import { Logo } from "./logo";
 import { useToast } from "./providers";
+import { TopBar } from "./top-bar";
 import { Dialog, LoadError } from "./ui";
 
 type Item = { href: string; also?: string[]; label: StringKey; icon: typeof House; needs?: string };
@@ -92,7 +93,6 @@ function Frame({ children }: { children: ReactNode }) {
             <p className="truncate leading-tight font-bold">{shop.name}</p>
             <p className="truncate text-sm text-ink-2">{me.name}, {t(`role.${shop.role}` as StringKey)}</p>
           </div>
-          {bell}
         </div>
         <BranchSwitch className="mb-3" />
         {can("sell") && (
@@ -103,7 +103,11 @@ function Frame({ children }: { children: ReactNode }) {
         <nav className="space-y-0.5">{allowed.map((item) => link(item))}</nav>
       </aside>
 
-      <main className="relative min-w-0 pb-20 lg:pb-10 lg:has-[[data-offline-bar]]:[--bar:2.75rem]"><OfflineBar />{path === "/" && <div className="no-print absolute top-4 right-2 lg:hidden">{bell}</div>}<Fragment key={branch?.id}>{children}</Fragment></main>
+      <main className="relative min-w-0 pb-20 lg:pb-10 lg:[--bar:3.5rem] lg:has-[[data-offline-bar]]:[--bar:6.25rem]">
+        <OfflineBar />
+        <TopBar>{bell}</TopBar>
+        <Fragment key={branch?.id}>{children}</Fragment>
+      </main>
 
       <nav className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-sheet pb-[env(safe-area-inset-bottom)] lg:hidden">
         {tabs.filter((item) => !item.needs || can(item.needs)).map((item) => (

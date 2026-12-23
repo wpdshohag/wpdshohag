@@ -98,6 +98,11 @@ type Entry = { id: string; type: string; memo: string | null; occurred_at: strin
 
 export function PartyView({ kind }: { kind: PartyKind }) {
   const id = useSearchParams().get("id") ?? "";
+  // The search at the top goes from one customer straight to another. Nothing of the first may stay on the page.
+  return <PartyPage key={id} kind={kind} id={id} />;
+}
+
+function PartyPage({ kind, id }: { kind: PartyKind; id: string }) {
   const { t, money, day } = useI18n();
   const { can } = useSession();
   const [page, setPage] = useState(1);
