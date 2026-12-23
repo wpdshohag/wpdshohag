@@ -33,7 +33,7 @@ class ExportController extends Controller
             'suppliers' => [DB::table('suppliers as t')->whereNull('t.deleted_at')->orderBy('t.name'),
                 ['name' => 't.name', 'phone' => 't.phone', 'address' => 't.address', 'payable' => $balance('supplier_id', 'payable', 'credit - debit'), 'note' => 't.note'], null],
             'sales' => [DB::table('sales as t')->leftJoin('customers as c', 'c.id', '=', 't.customer_id')->join('users as u', 'u.id', '=', 't.user_id')->orderBy('t.occurred_at'),
-                ['number' => 't.number', 'time' => sprintf($time, 't.occurred_at'), 'status' => 't.status', 'customer' => 'c.name', 'sold_by' => 'u.name', 'subtotal' => 't.subtotal', 'discount' => 't.item_discount + t.invoice_discount', 'total' => 't.total', 'paid' => 't.paid', 'due' => 't.due', 'cost' => 't.cost'], 't.occurred_at'],
+                ['number' => 't.number', 'time' => sprintf($time, 't.occurred_at'), 'status' => 't.status', 'customer' => 'c.name', 'sold_by' => 'u.name', 'subtotal' => 't.subtotal', 'discount' => 't.item_discount + t.invoice_discount', 'total' => 't.total', 'paid' => 't.paid', 'due' => 't.due', 'cost' => 't.cost', 'vat' => 't.vat'], 't.occurred_at'],
             'sale_items' => [DB::table('sale_items as t')->join('sales as s', 's.id', '=', 't.sale_id')->orderBy('s.occurred_at')->orderBy('t.id'),
                 ['number' => 's.number', 'time' => sprintf($time, 's.occurred_at'), 'status' => 's.status', 'product' => 't.name', 'quantity' => 't.quantity', 'unit' => 't.unit', 'unit_price' => 't.unit_price', 'discount' => 't.discount', 'total' => 't.line_total', 'cost' => 't.cost'], 's.occurred_at'],
             'expenses' => [DB::table('expenses as t')->join('users as u', 'u.id', '=', 't.user_id')->orderBy('t.occurred_at'),

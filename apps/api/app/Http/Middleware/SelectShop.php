@@ -31,6 +31,15 @@ final class SelectShop
             throw new DomainRuleException('password_change_required', 'Choose your own password first.', 403);
         }
 
+        $tenant = $membership->tenant;
+        if ($tenant->blocked_at) {
+            throw new DomainRuleException('shop_blocked', 'This shop is closed by DokanOS. Contact support.', 403, array_filter(['reason' => $tenant->blocked_reason]));
+        }
+        $today = now($tenant->timezone)->toDateString();
+        if ($tenant->last_used_on?->toDateString() !== $today) {
+            $tenant->forceFill(['last_used_on' => $today])->saveQuietly();
+        }
+
         $this->context->enter($membership->tenant, $membership->role, $membership->allowed());
 
         return $next($request);

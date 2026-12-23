@@ -4,12 +4,14 @@ namespace App\Services;
 
 use App\Exceptions\DomainRuleException;
 use App\Models\OtpCode;
+use App\Services\Sms\SmsService;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
 /**
  * One-time codes. Drivers:
  *  - log:    the code goes to the server log (local development)
+ *  - sms:    the code goes out through the connected SMS provider
  *  - screen: sign-up codes are returned to the browser (test sites without SMS); refused in production
  */
 final class OtpService
@@ -17,6 +19,8 @@ final class OtpService
     private const TTL_MINUTES = 5;
 
     private const MAX_ATTEMPTS = 5;
+
+    public function __construct(private SmsService $sms) {}
 
     /** @return string|null the code, only when it may be shown on screen */
     public function send(string $phone, string $purpose): ?string
@@ -26,6 +30,7 @@ final class OtpService
             'log' => app()->environment('local', 'testing'),
             // Showing a reset code would let anyone take over any account.
             'screen' => ! app()->isProduction() && $purpose === 'register',
+            'sms' => $this->sms->isConnected(),
             default => false,
         };
         if (! $allowed) {
@@ -41,6 +46,11 @@ final class OtpService
             'expires_at' => now()->addMinutes(self::TTL_MINUTES),
         ]);
 
+        if ($driver === 'sms') {
+            $this->sms->sendCode($phone, $code, self::TTL_MINUTES);
+
+            return null;
+        }
         if ($driver === 'log') {
             Log::info('OTP code', compact('phone', 'purpose', 'code'));
 

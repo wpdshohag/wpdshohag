@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\PlatformAdmin;
 use App\Models\User;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,7 +16,7 @@ function shop(array $data = [], ?User $user = null): Shop
 {
     static $serial = 10000000;
     $user ??= User::create(['name' => 'Owner', 'phone' => '017'.$serial++, 'password' => 'secret-pass']);
-    $id = test()->actingAs($user)->postJson('/api/v1/shops', $data + ['name' => 'Rahman Store', 'business_type' => 'grocery'])
+    $id = test()->actingAs($user, 'web')->postJson('/api/v1/shops', $data + ['name' => 'Rahman Store', 'business_type' => 'grocery'])
         ->assertCreated()->json('data.id');
 
     return new Shop($id, $user);
@@ -39,7 +40,7 @@ final class Shop
 
     public function call(string $method, string $path, array $data = [])
     {
-        return test()->actingAs($this->user)->json($method, "/api/v1/{$path}", $data, ['X-Shop-Id' => $this->id]);
+        return test()->actingAs($this->user, 'web')->json($method, "/api/v1/{$path}", $data, ['X-Shop-Id' => $this->id]);
     }
 
     public function get(string $path)
@@ -115,4 +116,13 @@ final class Shop
             DB::statement('SET CONSTRAINTS ALL DEFERRED');
         });
     }
+}
+
+/** Signs in one of the platform's own staff and returns a caller for the panel's API. */
+function platformAdmin(): Closure
+{
+    static $serial = 1;
+    $admin = PlatformAdmin::forceCreate(['name' => 'Staff', 'email' => 'staff'.$serial++.'@example.test', 'password' => 'a-long-password', 'is_active' => true]);
+
+    return fn (string $method, string $path, array $data = []) => test()->actingAs($admin, 'platform')->json($method, "/api/v1/admin/{$path}", $data);
 }

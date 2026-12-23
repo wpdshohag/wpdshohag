@@ -33,7 +33,7 @@ final class SaleReturnService
      * What a return would be worth, without recording anything.
      *
      * @param  array{items: list<array{sale_item_id: string, quantity: string}>, settle: string}  $data
-     * @return array{total: BigDecimal, credited: BigDecimal, refunded: BigDecimal, cost: BigDecimal, lines: list<array>}
+     * @return array{total: BigDecimal, credited: BigDecimal, refunded: BigDecimal, cost: BigDecimal, vat: BigDecimal, lines: list<array>}
      */
     public function plan(Sale $sale, array $data): array
     {
@@ -60,7 +60,7 @@ final class SaleReturnService
             }
             // Shares are taken from the running total, so several small returns add up to the line exactly.
             $share = fn (BigDecimal|string $whole, $taken) => Decimal::of($whole)->multipliedBy($after)->dividedBy($sold, 2, RoundingMode::HalfUp)->minus(Decimal::of($taken));
-            $lines[] = compact('item', 'quantity') + ['serials' => Serials::clean($wanted['serials'] ?? null)] + ['amount' => $share($net[$item->id], $past?->amount), 'cost' => $share($item->cost, $past?->cost)];
+            $lines[] = compact('item', 'quantity') + ['serials' => Serials::clean($wanted['serials'] ?? null)] + ['amount' => $share($net[$item->id], $past?->amount), 'cost' => $share($item->cost, $past?->cost), 'vat' => $share($item->vat, $past?->vat)];
         }
 
         $total = Decimal::sum(array_column($lines, 'amount'));
@@ -70,7 +70,7 @@ final class SaleReturnService
             $credited = $balance->isNegative() ? $credited : BigDecimal::min($balance, $total);
         }
 
-        return ['total' => $total, 'credited' => $credited, 'refunded' => $total->minus($credited), 'cost' => Decimal::sum(array_column($lines, 'cost')), 'lines' => $lines];
+        return ['total' => $total, 'credited' => $credited, 'refunded' => $total->minus($credited), 'cost' => Decimal::sum(array_column($lines, 'cost')), 'vat' => Decimal::sum(array_column($lines, 'vat')), 'lines' => $lines];
     }
 
     public function create(Sale $sale, array $data): SaleReturn
@@ -98,6 +98,7 @@ final class SaleReturnService
                 'credited' => (string) $plan['credited'],
                 'refunded' => (string) $plan['refunded'],
                 'cost' => (string) $plan['cost'],
+                'vat' => (string) $plan['vat'],
                 'method' => $method,
                 'restocked' => $restock,
                 'reason' => $data['reason'],
@@ -115,7 +116,7 @@ final class SaleReturnService
                 }
                 SaleReturnItem::create([
                     'sale_return_id' => $return->id, 'sale_item_id' => $line['item']->id,
-                    'quantity' => (string) $line['quantity'], 'amount' => (string) $line['amount'], 'cost' => (string) $line['cost'],
+                    'quantity' => (string) $line['quantity'], 'amount' => (string) $line['amount'], 'cost' => (string) $line['cost'], 'vat' => (string) $line['vat'],
                     'serials' => $line['serials'] ?: null,
                 ]);
                 if ($id = $line['item']->variant_id) {
@@ -126,7 +127,8 @@ final class SaleReturnService
 
             $rows = $restock && $goods ? $this->stock->lock(array_keys($goods)) : [];
             $lines = [
-                Ledger::debit(Account::SalesReturn, $plan['total']),
+                Ledger::debit(Account::SalesReturn, $plan['total']->minus($plan['vat'])),
+                Ledger::debit(Account::Vat, $plan['vat']),
                 Ledger::credit($method->account(), $plan['refunded']),
                 // Goods that cannot be sold again are a loss, not stock.
                 Ledger::debit($restock ? Account::Inventory : Account::StockLoss, $plan['cost']),
@@ -175,7 +177,7 @@ final class SaleReturnService
     public function returned(array $saleItemIds): array
     {
         return SaleReturnItem::whereIn('sale_item_id', $saleItemIds)->groupBy('sale_item_id')
-            ->selectRaw('sale_item_id, sum(quantity)::text AS quantity, sum(amount)::text AS amount, sum(cost)::text AS cost')
+            ->selectRaw('sale_item_id, sum(quantity)::text AS quantity, sum(amount)::text AS amount, sum(cost)::text AS cost, sum(vat)::text AS vat')
             ->toBase()->get()->keyBy('sale_item_id')->all();
     }
 }

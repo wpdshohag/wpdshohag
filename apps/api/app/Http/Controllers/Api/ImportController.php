@@ -62,8 +62,8 @@ class ImportController extends Controller
             try {
                 $kind === 'products' ? $this->records->product($check->validated()) : $this->records->party($model, $check->validated());
                 $results[] = ['status' => 'added'];
-            } catch (DomainRuleException) {
-                $results[] = ['status' => 'exists'];
+            } catch (DomainRuleException $problem) {
+                $results[] = ['status' => $problem->errorCode === 'plan_limit' ? 'limit' : 'exists'];
             }
         }
 

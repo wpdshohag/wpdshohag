@@ -8,21 +8,25 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductVariant;
 use App\Models\Supplier;
+use App\Services\Billing\Entitlements;
 use Illuminate\Support\Facades\DB;
 
 /** Creates products, customers and suppliers with their opening balances, for one form or a whole imported list. */
 final class RecordService
 {
-    public function __construct(private MoneyService $money, private Audit $audit, private Documents $documents) {}
+    public function __construct(private MoneyService $money, private Audit $audit, private Documents $documents, private Entitlements $plan) {}
 
     /** One product with one price, or one with several sizes or colours that each have their own price, barcode and stock. */
     public function product(array $data): ProductVariant
     {
+        $this->plan->assertRoomForProduct();
+
         return DB::transaction(function () use ($data) {
             $product = Product::create([
                 'name' => $data['name'], 'name_alt' => $data['name_alt'] ?? null, 'unit' => $data['unit'],
                 'category_id' => $this->categoryId($data['category'] ?? null), 'is_active' => true,
                 'tracks_expiry' => $data['tracks_expiry'] ?? false, 'tracks_serials' => $data['tracks_serials'] ?? false, 'warranty_months' => $data['warranty_months'] ?? null,
+                'vat_rate' => $data['vat_rate'] ?? null,
             ]);
             $first = null;
             foreach (($data['variants'] ?? []) ?: [[]] as $own) {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\Account;
 use App\Enums\PaymentMethod;
+use App\Exceptions\DomainRuleException;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\PurchaseReturn;
@@ -12,6 +13,7 @@ use App\Models\SaleReturn;
 use App\Models\Supplier;
 use App\Models\TenantModel;
 use App\Services\Audit;
+use App\Services\DailyNews;
 use App\Services\Ledger;
 use App\Services\MoneyService;
 use App\Services\RecordService;
@@ -84,6 +86,17 @@ class PartyController extends Controller
         $customer->update(['last_reminded_at' => now()]);
 
         return $this->data($this->present($customer, $balance), 201);
+    }
+
+    /** Sends the reminder from the server. The answer says what the provider said, not whether the phone got it. */
+    public function sendReminder(Customer $customer, DailyNews $news)
+    {
+        $result = $news->remind($customer);
+        if ($result['status'] === 'failed') {
+            throw new DomainRuleException('sms_failed', 'The SMS could not be sent.', 502);
+        }
+
+        return $this->data(['sms' => $result['status']] + $this->present($customer->fresh(), $result['balance']), 201);
     }
 
     public function paySupplier(Request $request, Supplier $supplier)

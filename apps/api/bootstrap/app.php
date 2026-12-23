@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\PlatformAccess;
 use App\Http\Middleware\RequirePermission;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SelectShop;
@@ -23,7 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->statefulApi();
         $middleware->throttleApi();
         $middleware->redirectGuestsTo(fn () => null);
-        $middleware->alias(['shop' => SelectShop::class, 'can.shop' => RequirePermission::class]);
+        $middleware->alias(['shop' => SelectShop::class, 'can.shop' => RequirePermission::class, 'platform' => PlatformAccess::class]);
+        $middleware->appendToPriorityList(AuthenticatesRequests::class, PlatformAccess::class);
         // The shop must be verified before a route record is looked up.
         $middleware->appendToPriorityList(AuthenticatesRequests::class, SelectShop::class);
         $middleware->appendToPriorityList(SelectShop::class, RequirePermission::class);

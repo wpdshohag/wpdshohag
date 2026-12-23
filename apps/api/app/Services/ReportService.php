@@ -76,6 +76,7 @@ final class ReportService
             // Advances are shown apart: they must not hide what other customers owe.
             'receivable' => $this->partyTotal('customer_id', Account::Receivable, 'debit - credit'),
             'payable' => $this->partyTotal('supplier_id', Account::Payable, 'credit - debit'),
+            'vat_owed' => (string) Decimal::money($sum[Account::Vat->value] ?? 0)->negated(),
             'stock_value' => (string) Decimal::money($sum[Account::Inventory->value] ?? 0),
         ];
     }
@@ -145,6 +146,20 @@ final class ReportService
             'received' => $rows[$method]->received ?? '0.00',
             'paid' => $rows[$method]->paid ?? '0.00',
         ], self::MONEY_ACCOUNTS);
+    }
+
+    /** VAT by month: taken with sales, given back with returns, paid to the government. */
+    public function vatByMonth(string $from, string $to): array
+    {
+        [$start, $end] = $this->range($from, $to);
+
+        return $this->lines()->where('l.account', Account::Vat->value)
+            ->where('j.occurred_at', '>=', $start)->where('j.occurred_at', '<', $end)
+            ->selectRaw("to_char(j.occurred_at AT TIME ZONE ?, 'YYYY-MM') AS month", [$this->context->tenant()->timezone])
+            ->selectRaw("sum(CASE WHEN j.type = 'vat_paid' THEN 0 WHEN j.type IN ('sale_return', 'sale_reversal') THEN 0 ELSE l.credit - l.debit END)::text AS collected")
+            ->selectRaw("sum(CASE WHEN j.type IN ('sale_return', 'sale_reversal') THEN l.debit - l.credit ELSE 0 END)::text AS returned")
+            ->selectRaw("sum(CASE WHEN j.type = 'vat_paid' THEN l.debit ELSE 0 END)::text AS paid")
+            ->groupBy('month')->orderBy('month')->get()->all();
     }
 
     public function expensesByCategory(string $from, string $to): array

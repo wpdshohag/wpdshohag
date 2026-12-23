@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Plan;
+use App\Models\PlatformEvent;
+use App\Models\SubscriptionInvoice;
+use App\Models\SupportTicket;
+use App\Models\Tenant;
+use App\Services\Billing\BillingService;
+use App\Services\Billing\Entitlements;
+use App\Services\PlatformLog;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+/** Shops as customers of the platform. Their sales, stock and khata are out of reach here on purpose. */
+class ShopController extends Controller
+{
+    public function __construct(private Entitlements $plan, private PlatformLog $log) {}
+
+    public function index(Request $request)
+    {
+        $filters = $request->validate(['search' => ['nullable', 'string', 'max:100'], 'filter' => ['nullable', 'in:trial,paid,ended,blocked']]);
+        $now = now();
+        $page = Tenant::query()->with('owner:id,name,phone')->leftJoin('subscriptions as s', 's.tenant_id', '=', 'tenants.id')->select('tenants.*')
+            ->when($filters['search'] ?? null, function ($q, $search) {
+                $like = '%'.addcslashes($search, '%_\\').'%';
+                $q->where(fn ($q) => $q->where('tenants.name', 'ilike', $like)->orWhere('tenants.phone', 'like', $like)
+                    ->orWhereHas('owner', fn ($q) => $q->where('name', 'ilike', $like)->orWhere('phone', 'like', $like)));
+            })
+            ->when($filters['filter'] ?? null, fn ($q, $filter) => match ($filter) {
+                'paid' => $q->where('s.paid_until', '>', $now),
+                'trial' => $q->where('s.trial_ends_at', '>', $now)->where(fn ($q) => $q->whereNull('s.paid_until')->orWhere('s.paid_until', '<=', $now)),
+                'ended' => $q->where(fn ($q) => $q->whereNull('s.paid_until')->orWhere('s.paid_until', '<=', $now))->where(fn ($q) => $q->whereNull('s.trial_ends_at')->orWhere('s.trial_ends_at', '<=', $now)),
+                'blocked' => $q->whereNotNull('tenants.blocked_at'),
+            })
+            ->orderByDesc('tenants.created_at')->orderBy('tenants.id')->paginate(30);
+
+        return $this->page($page, $this->present(...));
+    }
+
+    public function show(string $shop)
+    {
+        $tenant = Tenant::with('owner:id,name,phone')->findOrFail($shop);
+
+        return $this->data($this->present($tenant) + [
+            'address' => $tenant->address, 'phone' => $tenant->phone, 'blocked_reason' => $tenant->blocked_reason,
+            'plans' => Plan::where('id', '<>', Plan::FREE)->orderBy('position')->get(['id', 'name_bn', 'name_en'])->map->only('id', 'name_bn', 'name_en'),
+            'invoices' => SubscriptionInvoice::where('tenant_id', $shop)->latest()->limit(24)->get()->map->only('id', 'number', 'plan_id', 'months', 'amount', 'status', 'paid_at', 'period_until', 'created_at'),
+            'tickets' => SupportTicket::where('tenant_id', $shop)->latest('last_message_at')->limit(10)->get()->map->only('id', 'subject', 'status', 'last_message_at'),
+            'events' => PlatformEvent::with('admin:id,name')->where('tenant_id', $shop)->latest('created_at')->limit(20)->get()->map(fn (PlatformEvent $e) => $e->only('id', 'action', 'data', 'created_at') + ['admin' => $e->admin?->name]),
+        ]);
+    }
+
+    public function grant(Request $request, string $shop, BillingService $billing)
+    {
+        Tenant::findOrFail($shop);
+        $data = $request->validate([
+            'plan' => ['required', 'string', Rule::exists('plans', 'id')->whereNot('id', Plan::FREE)],
+            'days' => ['required', 'integer', 'min:1', 'max:365'],
+            'reason' => ['required', 'string', 'max:255'],
+        ]);
+        $billing->grant($shop, Plan::findOrFail($data['plan']), (int) $data['days']);
+        $this->log->record('shop.days_given', $shop, $data);
+
+        return $this->show($shop);
+    }
+
+    public function block(Request $request, string $shop)
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:255']]);
+        Tenant::findOrFail($shop)->forceFill(['blocked_at' => now(), 'blocked_reason' => $data['reason']])->save();
+        $this->log->record('shop.blocked', $shop, $data);
+
+        return $this->show($shop);
+    }
+
+    public function unblock(string $shop)
+    {
+        Tenant::findOrFail($shop)->forceFill(['blocked_at' => null, 'blocked_reason' => null])->save();
+        $this->log->record('shop.unblocked', $shop);
+
+        return $this->show($shop);
+    }
+
+    private function present(Tenant $tenant): array
+    {
+        $plan = $this->plan->of($tenant->id);
+
+        return $tenant->only('id', 'name', 'business_type', 'created_at') + [
+            'last_used_on' => $tenant->last_used_on?->toDateString(), 'is_blocked' => $tenant->blocked_at !== null,
+            'owner' => $tenant->owner?->only('name', 'phone'),
+            'plan' => $plan['plan']->only('id', 'name_bn', 'name_en') + ['status' => $plan['status'], 'ends_at' => $plan['ends_at']],
+        ];
+    }
+}

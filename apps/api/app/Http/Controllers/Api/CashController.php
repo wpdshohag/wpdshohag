@@ -37,7 +37,7 @@ class CashController extends Controller
     {
         $move = $this->cash->move($request->validate([
             'client_id' => ['required', 'uuid'],
-            'kind' => ['required', 'in:owner_in,owner_out,transfer'],
+            'kind' => ['required', 'in:owner_in,owner_out,transfer,vat_paid'],
             'amount' => ['required', ...self::MONEY, 'gt:0'],
             'method' => ['required', Rule::enum(PaymentMethod::class)],
             'to_method' => ['nullable', 'required_if:kind,transfer', 'different:method', Rule::enum(PaymentMethod::class)],

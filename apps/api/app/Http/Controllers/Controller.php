@@ -14,6 +14,8 @@ abstract class Controller
 
     protected const QUANTITY = ['numeric', 'gt:0', 'max:9999999', 'regex:/^\d+(\.\d{1,3})?$/'];
 
+    protected const VAT_RATE = ['numeric', 'min:0', 'max:50', 'regex:/^\d+(\.\d{1,2})?$/'];
+
     protected function data(mixed $data, int $status = 200): JsonResponse
     {
         return response()->json(['data' => $data], $status);
