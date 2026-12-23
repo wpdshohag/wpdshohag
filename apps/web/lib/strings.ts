@@ -120,6 +120,7 @@ export const strings = {
   "common.in_days": ["{count} দিন পরে", "In {count} days"],
   "nav.cash": ["ক্যাশ বই", "Cash book"], "nav.team": ["কর্মচারী", "Staff"], "nav.data": ["ডেটা আনা-নেওয়া", "Import & export"],
 
+  "app.updated": ["অ্যাপ নতুন ভার্সনে আপডেট হয়েছে", "The app was updated to the new version"],
   "offline.banner": ["ইন্টারনেট নেই। বিক্রি চলবে, সংযোগ এলে নিজে থেকেই জমা হবে।", "No internet. Keep selling, it will be saved online later."],
   "offline.banner.plain": ["ইন্টারনেট নেই।", "No internet."],
   "offline.waiting": ["{count}টি বিক্রি এই ফোনে জমা আছে", "{count} sales are waiting on this device"], "offline.failed": ["{count}টি বিক্রি জমা হয়নি, দেখা দরকার", "{count} sales could not be saved and need you"],

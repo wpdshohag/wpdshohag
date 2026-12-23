@@ -28,6 +28,14 @@ const list = files.map((file) => {
   return /\.(svg|png)$/.test(file) ? [direct, direct] : [`/${file}`, direct];
 });
 
+// Each page carries its version, so an open page can tell whether the version that just arrived is a newer one.
+const version = hash.digest("hex").slice(0, 16);
+for (const file of readdirSync(out, { recursive: true }).filter((name) => name.endsWith(".html"))) {
+  const page = readFileSync(join(out, file), "utf8");
+  if (!page.includes("<html ")) throw new Error(`${file} has no <html> to mark with the version.`);
+  writeFileSync(join(out, file), page.replace("<html ", `<html data-version="${version}" `));
+}
+
 const template = readFileSync(join(import.meta.dirname, "sw-template.js"), "utf8");
-writeFileSync(join(out, "sw.js"), template.replace("__VERSION__", hash.digest("hex").slice(0, 16)).replace("[/*FILES*/]", JSON.stringify(list)));
+writeFileSync(join(out, "sw.js"), template.replace("__VERSION__", version).replace("[/*FILES*/]", JSON.stringify(list)));
 console.log(`Service worker lists ${list.length} files.`);
