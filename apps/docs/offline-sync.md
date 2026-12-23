@@ -71,6 +71,8 @@ stock, ledger and payments, and keeps what does not fit as `flags`. It never edi
 Flagged sales appear on the owner's home page and under Sales > Needs a look. Reviewing one records who looked; it changes no figure.
 Corrections are made with the usual returns, cancellation or stock count.
 
+A sale made before the shop was reset or restored goes into the books it was made in, although those are closed by then.
+
 Still refused, and shown as **failed** on the device: missing permission, a removed customer, or invalid data. The person sees the reason and can
 retry after it is fixed. Removing a refused sale asks for confirmation and only deletes the device's copy.
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,8 +15,27 @@ class Tenant extends Model
 
     protected $attributes = [
         'currency' => 'BDT', 'timezone' => 'Asia/Dhaka', 'allow_negative_stock' => false, 'cashier_discount_limit' => '5.00',
-        'blocked_at' => null, 'blocked_reason' => null, 'last_used_on' => null, 'auto_reminders' => false, 'vat_rate' => null, 'vat_number' => null, 'vat_signer_name' => null, 'vat_signer_title' => null, 'assistant_enabled' => false,
+        'blocked_at' => null, 'blocked_reason' => null, 'last_used_on' => null, 'auto_reminders' => false, 'vat_rate' => null, 'vat_number' => null, 'vat_signer_name' => null, 'vat_signer_title' => null, 'assistant_enabled' => false, 'first_id' => null, 'archived_at' => null,
     ];
+
+    /** The books in use. A shop that started again also has closed ones. */
+    public function scopeOpen(Builder $query): void
+    {
+        $query->whereNull($query->qualifyColumn('archived_at'));
+    }
+
+    /** All books of the same shop, open and closed. */
+    public function scopeSameShop(Builder $query, self $tenant): void
+    {
+        $first = $tenant->first_id ?? $tenant->id;
+        $query->where(fn (Builder $q) => $q->where('id', $first)->orWhere('first_id', $first));
+    }
+
+    /** @return list<string> */
+    public function allBooks(): array
+    {
+        return self::query()->sameShop($this)->orderBy('id')->pluck('id')->all();
+    }
 
     public function owner(): BelongsTo
     {
@@ -24,6 +44,6 @@ class Tenant extends Model
 
     protected function casts(): array
     {
-        return ['allow_negative_stock' => 'boolean', 'cashier_discount_limit' => 'decimal:2', 'auto_reminders' => 'boolean', 'assistant_enabled' => 'boolean', 'vat_rate' => 'decimal:2', 'blocked_at' => 'datetime', 'last_used_on' => 'date:Y-m-d'];
+        return ['allow_negative_stock' => 'boolean', 'cashier_discount_limit' => 'decimal:2', 'auto_reminders' => 'boolean', 'assistant_enabled' => 'boolean', 'vat_rate' => 'decimal:2', 'blocked_at' => 'datetime', 'archived_at' => 'datetime', 'last_used_on' => 'date:Y-m-d'];
     }
 }

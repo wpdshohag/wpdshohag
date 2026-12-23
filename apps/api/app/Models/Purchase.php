@@ -19,7 +19,7 @@ class Purchase extends TenantModel
 
     public function items(): HasMany
     {
-        return $this->hasMany(PurchaseItem::class);
+        return $this->hasMany(PurchaseItem::class)->orderBy('id');
     }
 
     public function returns(): HasMany

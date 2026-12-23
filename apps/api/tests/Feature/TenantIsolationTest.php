@@ -30,7 +30,10 @@ test('SEC-1: every endpoint with a record ID answers "not found" for another sho
     $settlement = $other->post('settlements', ['client_id' => (string) Str::uuid(), 'deliveries' => [$parcel['id']], 'charge' => '0', 'method' => 'cash'])->assertCreated()->json('data');
     $worker = $other->post('payroll/workers', ['name' => 'x', 'monthly_salary' => '1'])->assertCreated()->json('data');
     $entry = $other->post("payroll/workers/{$worker['id']}/entries", ['client_id' => (string) Str::uuid(), 'kind' => 'bonus', 'amount' => '1'])->assertCreated()->json('data');
-    $ids = ['quote' => $quote['id'], 'delivery' => $delivery['id'], 'settlement' => $settlement['id'], 'worker' => $worker['id'], 'entry' => $entry['id'], 'branch' => $branch, 'transfer' => $transfer['id'], 'ticket' => $ticket['id'], 'payment' => $payment['id'], 'lot' => $lot['id'], 'employee' => $employee['id'], 'variant' => $product['id'], 'customer' => $customer['id'], 'supplier' => $supplier['id'], 'sale' => $sale['id'], 'purchase' => $purchase['id'], 'expense' => $expense['id']];
+    $again = shop();
+    $closed = $again->id;
+    $again->post('shop/reset', ['password' => 'secret-pass'])->assertOk();
+    $ids = ['books' => $closed, 'quote' => $quote['id'], 'delivery' => $delivery['id'], 'settlement' => $settlement['id'], 'worker' => $worker['id'], 'entry' => $entry['id'], 'branch' => $branch, 'transfer' => $transfer['id'], 'ticket' => $ticket['id'], 'payment' => $payment['id'], 'lot' => $lot['id'], 'employee' => $employee['id'], 'variant' => $product['id'], 'customer' => $customer['id'], 'supplier' => $supplier['id'], 'sale' => $sale['id'], 'purchase' => $purchase['id'], 'expense' => $expense['id']];
 
     $checked = 0;
     foreach (Route::getRoutes() as $route) {

@@ -19,7 +19,7 @@ class Sale extends TenantModel
 
     public function items(): HasMany
     {
-        return $this->hasMany(SaleItem::class);
+        return $this->hasMany(SaleItem::class)->orderBy('id');
     }
 
     public function returns(): HasMany

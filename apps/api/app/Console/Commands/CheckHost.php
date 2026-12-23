@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\ShopBackup;
 use App\Support\TenantContext;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Http\Kernel;
@@ -61,6 +62,7 @@ class CheckHost extends Command
                 $rows = $get($list, $shop)['data'] ?: throw new RuntimeException("The {$list} list is empty.");
                 $get("{$list}/{$rows[0]['id']}", $shop);
             }
+            $this->bringBack($shop, $get);
         } catch (\Throwable $e) {
             $this->error('Check failed: '.$e->getMessage());
 
@@ -71,6 +73,25 @@ class CheckHost extends Command
         $this->info('Check passed on PHP '.PHP_VERSION.' and PostgreSQL '.DB::selectOne('SHOW server_version')->server_version.'. Nothing was kept.');
 
         return self::SUCCESS;
+    }
+
+    /** A backup of all this has to come back with the same figures. */
+    private function bringBack(string $shop, callable $get): void
+    {
+        $context = app(TenantContext::class);
+        $path = tempnam(sys_get_temp_dir(), 'dokanos-check-');
+        try {
+            $before = $get('dashboard', $shop)['data']['position'];
+            $context->enter(Tenant::findOrFail($shop), Role::Owner);
+            app(ShopBackup::class)->write($path);
+            $back = app(ShopBackup::class)->restore($path)->id;
+            $context->leave();
+            if ($get('dashboard', $back)['data']['position'] !== $before) {
+                throw new RuntimeException('The restored backup shows other figures.');
+            }
+        } finally {
+            unlink($path);
+        }
     }
 
     /** What the example shop leaves out: a second branch, goods sent by courier and VAT. */

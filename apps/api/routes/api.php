@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\QuoteController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SaleController;
 use App\Http\Controllers\Api\SerialController;
+use App\Http\Controllers\Api\ShopBooksController;
 use App\Http\Controllers\Api\ShopController;
 use App\Http\Controllers\Api\StockLotController;
 use App\Http\Controllers\Api\StockTransferController;
@@ -51,6 +52,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('shop')->group(function () {
         Route::get('shop', [ShopController::class, 'show']);
         Route::patch('shop', [ShopController::class, 'update'])->middleware('can.shop:manage_shop');
+
+        Route::middleware('can.shop:manage_shop')->prefix('shop')->group(function () {
+            Route::get('backup', [ShopBooksController::class, 'backup'])->middleware('throttle:10,10');
+            Route::get('books', [ShopBooksController::class, 'index']);
+            // Each of these asks for the password, so guessing is slowed down.
+            Route::middleware('throttle:10,10')->group(function () {
+                Route::post('reset', [ShopBooksController::class, 'reset']);
+                Route::post('restore', [ShopBooksController::class, 'restore']);
+                Route::post('books/{books}/open', [ShopBooksController::class, 'open'])->whereUuid('books');
+            });
+        });
 
         Route::middleware('can.shop:manage_shop')->prefix('billing')->group(function () {
             Route::get('/', [BillingController::class, 'show']);
@@ -136,7 +148,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::middleware('can.shop:sell')->group(function () {
             Route::get('sales', [SaleController::class, 'index']);
             Route::get('sales/{sale}', [SaleController::class, 'show']);
-            Route::post('sales', [SaleController::class, 'store']);
+            Route::post('sales', [SaleController::class, 'store'])->name('sales.store');
             Route::get('sales/{sale}/vat', [VatController::class, 'papers']);
             Route::put('sales/{sale}/vat', [VatController::class, 'buyer']);
             Route::get('sellers', [SaleController::class, 'sellers']);

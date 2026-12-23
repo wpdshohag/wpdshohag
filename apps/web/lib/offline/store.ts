@@ -46,6 +46,9 @@ export async function rememberMe(me: Me) {
   const store = await db();
   const before = await store.get("me", "me");
   if (before && before.id !== me.id) await store.clear("snapshots");
+  // So are the lists of a shop this person left, or of books that were closed.
+  const shops = new Set(me.shops.map((shop) => shop.id));
+  for (const key of await store.getAllKeys("snapshots")) if (!shops.has(key.split(":")[1])) await store.delete("snapshots", key);
   await store.put("me", me, "me");
 }
 export const recallMe = async () => (await db()).get("me", "me");

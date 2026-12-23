@@ -17,7 +17,7 @@ class SaleReturn extends TenantModel
 
     public function items(): HasMany
     {
-        return $this->hasMany(SaleReturnItem::class);
+        return $this->hasMany(SaleReturnItem::class)->orderBy('id');
     }
 
     public function user(): BelongsTo

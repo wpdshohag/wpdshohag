@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Invitations, PasswordForm } from "@/components/account-gate";
 import { BranchList } from "@/components/branches";
+import { ShopBooks } from "@/components/shop-books";
 import { useToast } from "@/components/providers";
 import { Button, Choice, Dialog, ErrorNote, Loading, LoadError, NumberField, PageHead, SelectField, TextField, useFieldError } from "@/components/ui";
 import { api, rememberShop, type ShopDetails } from "@/lib/api";
@@ -35,6 +36,7 @@ export default function SettingsPage() {
       <div className="divide-y divide-line border-y border-line bg-sheet">
         {can("manage_shop") && (details.error ? <LoadError error={details.error} retry={() => details.refetch()} /> : !details.data ? <Loading rows={3} /> : <ShopForm key={shop.id} details={details.data} />)}
         {can("manage_shop") && <Group title={t("branch.title")}><BranchList /></Group>}
+        {can("manage_shop") && <Group id="backup" title={t("books.title")}><ShopBooks /></Group>}
         <Group title={t("settings.language")}><Choice<Language> hideLabel label={t("settings.language")} value={language} onChange={setLanguage} options={[{ value: "bn", label: "বাংলা" }, { value: "en", label: "English" }]} /></Group>
         <Group title={t("settings.theme")}><Choice hideLabel label={t("settings.theme")} value={theme} onChange={setTheme} options={[{ value: "light", label: t("settings.light") }, { value: "dark", label: t("settings.dark") }]} /></Group>
         <Group title={t("settings.account")}>
@@ -56,8 +58,8 @@ export default function SettingsPage() {
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="gap-8 px-4 py-6 md:grid md:grid-cols-[13rem_minmax(0,30rem)] lg:px-8"><h2 className="mb-3 text-lg font-semibold">{title}</h2><div>{children}</div></section>;
+function Group({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
+  return <section id={id} className="scroll-mt-14 gap-8 px-4 py-6 md:grid md:grid-cols-[13rem_minmax(0,30rem)] lg:px-8"><h2 className="mb-3 text-lg font-semibold">{title}</h2><div>{children}</div></section>;
 }
 
 function ShopForm({ details }: { details: ShopDetails }) {
