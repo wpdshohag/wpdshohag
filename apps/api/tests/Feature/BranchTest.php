@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Str;
 
-function transfer(Shop $shop, string $to, array $items, array $more = [])
+function sendGoods(Shop $shop, string $to, array $items, array $more = [])
 {
     return $shop->post('transfers', $more + ['client_id' => (string) Str::uuid(), 'to_branch_id' => $to, 'items' => $items]);
 }
@@ -15,7 +15,7 @@ test('BRANCH-1 each branch has its own stock, and sending goods moves them at th
     expect($there->get("products/{$rice['id']}")->json('data.stock'))->toBe('0.000');
     $there->sell($rice, '1', ['payments' => [['method' => 'cash', 'amount' => '102']]])->assertConflict()->assertJsonPath('code', 'insufficient_stock');
 
-    transfer($shop, $there->branch, [['variant_id' => $rice['id'], 'quantity' => '4']], ['note' => 'Weekly'])
+    sendGoods($shop, $there->branch, [['variant_id' => $rice['id'], 'quantity' => '4']], ['note' => 'Weekly'])
         ->assertCreated()->assertJsonPath('data.direction', 'out')->assertJsonPath('data.value', '200.00');
     expect($shop->get("products/{$rice['id']}")->json('data'))->stock->toBe('6.000')->stock_value->toBe('300.00')
         ->elsewhere->toHaveCount(1)->elsewhere->{0}->quantity->toBe('4.000');
@@ -23,8 +23,8 @@ test('BRANCH-1 each branch has its own stock, and sending goods moves them at th
     $there->get('transfers')->assertJsonPath('data.0.direction', 'in');
 
     $there->sell($rice, '1', ['payments' => [['method' => 'cash', 'amount' => '102']]])->assertCreated();
-    transfer($shop, $there->branch, [['variant_id' => $rice['id'], 'quantity' => '7']])->assertConflict()->assertJsonPath('code', 'insufficient_stock');
-    transfer($shop, $shop->get('branches')->json('data.0.id'), [['variant_id' => $rice['id'], 'quantity' => '1']])->assertStatus(422);
+    sendGoods($shop, $there->branch, [['variant_id' => $rice['id'], 'quantity' => '7']])->assertConflict()->assertJsonPath('code', 'insufficient_stock');
+    sendGoods($shop, $shop->get('branches')->json('data.0.id'), [['variant_id' => $rice['id'], 'quantity' => '1']])->assertStatus(422);
 
     // A transfer is never profit or loss.
     expect($shop->profit()['net_profit'])->toBe('0.00')->and($there->profit())->net_profit->toBe('52.00')->cost_of_goods->toBe('50.00');
@@ -35,7 +35,7 @@ test('BRANCH-2 the cash box belongs to its branch, and the reports show one bran
     $shop = shop(['opening_cash' => '1000']);
     $rice = $shop->product();
     $there = $shop->at($shop->branch());
-    transfer($shop, $there->branch, [['variant_id' => $rice['id'], 'quantity' => '4']])->assertCreated();
+    sendGoods($shop, $there->branch, [['variant_id' => $rice['id'], 'quantity' => '4']])->assertCreated();
     $there->sell($rice, '2', ['payments' => [['method' => 'cash', 'amount' => '104'], ['method' => 'bkash', 'amount' => '100']]])->assertCreated();
     $shop->sell($rice, '1', ['payments' => [['method' => 'cash', 'amount' => '102']]])->assertCreated();
 
@@ -104,10 +104,10 @@ test('BRANCH-5 the plan decides how many branches fit, and a branch closes only 
     $shop->branch('Uttara');
     $shop->post('branches', ['name' => 'Fourth'])->assertStatus(402)->assertJsonPath('details.what', 'branches');
 
-    transfer($shop, $second, [['variant_id' => $rice['id'], 'quantity' => '4']])->assertCreated();
+    sendGoods($shop, $second, [['variant_id' => $rice['id'], 'quantity' => '4']])->assertCreated();
     $shop->call('PATCH', "branches/{$second}", ['is_active' => false])->assertConflict()->assertJsonPath('code', 'branch_not_empty');
     $main = $shop->get('branches')->json('data.0.id');
-    transfer($shop->at($second), $main, [['variant_id' => $rice['id'], 'quantity' => '4']])->assertCreated();
+    sendGoods($shop->at($second), $main, [['variant_id' => $rice['id'], 'quantity' => '4']])->assertCreated();
     $shop->call('PATCH', "branches/{$second}", ['is_active' => false])->assertOk();
     $shop->call('PATCH', "branches/{$main}", ['is_active' => false])->assertConflict()->assertJsonPath('code', 'main_branch');
 
@@ -123,8 +123,8 @@ test('BRANCH-6 dates and serial numbers travel with the goods', function () {
     $phone = $shop->product(['name' => 'Phone', 'opening_stock' => '2', 'tracks_serials' => true, 'unit' => 'pc']);
     $there = $shop->at($shop->branch());
 
-    transfer($shop, $there->branch, [['variant_id' => $phone['id'], 'quantity' => '1']])->assertConflict()->assertJsonPath('code', 'serials_required');
-    transfer($shop, $there->branch, [['variant_id' => $phone['id'], 'quantity' => '1', 'serials' => ['im1']], ['variant_id' => $milk['id'], 'quantity' => '3']])->assertCreated();
+    sendGoods($shop, $there->branch, [['variant_id' => $phone['id'], 'quantity' => '1']])->assertConflict()->assertJsonPath('code', 'serials_required');
+    sendGoods($shop, $there->branch, [['variant_id' => $phone['id'], 'quantity' => '1', 'serials' => ['im1']], ['variant_id' => $milk['id'], 'quantity' => '3']])->assertCreated();
     expect($shop->get("products/{$milk['id']}/lots")->json('data'))->toHaveCount(1)->{0}->quantity->toBe('7.000');
     expect($there->get("products/{$milk['id']}/lots")->json('data'))->toHaveCount(1)->{0}->toMatchArray(['quantity' => '3.000', 'batch_no' => 'B1', 'expires_on' => '2099-05-01']);
     expect($there->get("products/{$phone['id']}/serials")->json('data'))->toBe(['IM1'])->and($shop->get("products/{$phone['id']}/serials")->json('data'))->toBe([]);
@@ -142,7 +142,7 @@ test('BRANCH-7 goods that arrive after they were sold bring their real cost', fu
     $there = $shop->at($shop->branch());
     $there->sell($rice, '2', ['payments' => [['method' => 'cash', 'amount' => '204']]])->assertCreated();
     expect($there->profit()['cost_of_goods'])->toBe('0.00');
-    transfer($shop, $there->branch, [['variant_id' => $rice['id'], 'quantity' => '5']])->assertCreated();
+    sendGoods($shop, $there->branch, [['variant_id' => $rice['id'], 'quantity' => '5']])->assertCreated();
     expect($there->profit()['cost_of_goods'])->toBe('100.00')->and($there->get("products/{$rice['id']}")->json('data'))->stock->toBe('3.000')->stock_value->toBe('150.00');
     $shop->assertBooksAgree();
 });
