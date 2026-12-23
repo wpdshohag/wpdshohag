@@ -31,19 +31,27 @@ if [ -z "$composer" ]; then
 fi
 
 cd "$api"
-php "$composer" install --no-dev --optimize-autoloader --no-interaction --no-progress
+php "$composer" install --no-dev --optimize-autoloader --no-interaction --no-progress --no-ansi --quiet
 
 if [ ! -f .env ]; then
     # The password is made here and is never printed.
+    # The panel does not allow a user named like a database.
     name="$(whoami)_dokanos"
+    user="$(whoami)_dokanosapp"
     password="$(openssl rand -hex 24)"
     call() { # uapi exits 0 on failure, so its answer has to be read.
-        local answer; answer="$(uapi --output=json "$@")"
+        local answer; answer="$(uapi --output=json "$@" 2> /dev/null)"
         php -r '$r = json_decode(stream_get_contents(STDIN), true)["result"] ?? []; if (($r["status"] ?? 0) != 1) { fwrite(STDERR, implode("\n", $r["errors"] ?? ["uapi gave no answer"])."\n"); exit(1); }' <<< "$answer"
     }
-    call Postgresql create_database name="$name"
-    call Postgresql create_user name="$name" password="$password"
-    call Postgresql grant_all_privileges user="$name" database="$name"
+    # A run that stopped halfway leaves the database or the user behind, so reuse them.
+    has() { uapi --output=json Postgresql "$1" 2> /dev/null | grep -qF "\"$2\""; }
+    has list_databases "$name" || call Postgresql create_database name="$name"
+    if has list_users "$user"; then
+        call Postgresql set_password user="$user" password="$password"
+    else
+        call Postgresql create_user name="$user" password="$password"
+    fi
+    call Postgresql grant_all_privileges user="$user" database="$name"
     umask 077
     cat > .env.new <<ENV
 APP_NAME=DokanOS
@@ -57,7 +65,7 @@ DB_CONNECTION=pgsql
 DB_HOST=127.0.0.1
 DB_PORT=5432
 DB_DATABASE=$name
-DB_USERNAME=$name
+DB_USERNAME=$user
 DB_PASSWORD=$password
 OTP_DRIVER=screen
 SANCTUM_STATEFUL_DOMAINS=$host
