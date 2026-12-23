@@ -9,6 +9,7 @@ use App\Models\ProductCategory;
 use App\Models\ProductVariant;
 use App\Models\StockMovement;
 use App\Services\Audit;
+use App\Services\Billing\Entitlements;
 use App\Services\MoneyService;
 use App\Services\RecordService;
 use App\Services\ReportService;
@@ -77,17 +78,20 @@ class CatalogController extends Controller
         return $this->data($this->one($variant->id), 201);
     }
 
-    public function update(Request $request, ProductVariant $variant, Audit $audit, RecordService $records)
+    public function update(Request $request, ProductVariant $variant, Audit $audit, RecordService $records, Entitlements $plan)
     {
         $data = $request->validate(self::rules('sometimes') + ['is_active' => ['sometimes', 'boolean'], 'label' => ['nullable', 'string', 'max:80']]);
         $records->assertCodesFree($data, $variant->id);
+        if (($data['is_active'] ?? false) && ! $variant->product->is_active) {
+            $plan->assertRoomForProduct();
+        }
 
         DB::transaction(function () use ($data, $variant, $audit, $records) {
             $product = $variant->product;
             if (array_key_exists('label', $data)) {
                 $records->assertLabelFree($product, $data['label'], $variant->id);
             }
-            $product->fill(array_intersect_key($data, array_flip(['name', 'name_alt', 'unit', 'is_active', 'tracks_expiry', 'tracks_serials', 'warranty_months'])));
+            $product->fill(array_intersect_key($data, array_flip(['name', 'name_alt', 'unit', 'is_active', 'tracks_expiry', 'tracks_serials', 'warranty_months', 'vat_rate'])));
             if (array_key_exists('category', $data)) {
                 $product->category_id = $records->categoryId($data['category']);
             }
@@ -167,6 +171,7 @@ class CatalogController extends Controller
             'tracks_expiry' => ['sometimes', 'boolean'],
             'tracks_serials' => ['sometimes', 'boolean'],
             'warranty_months' => ['nullable', 'integer', 'min:1', 'max:240'],
+            'vat_rate' => ['nullable', ...self::VAT_RATE],
         ];
     }
 
@@ -191,6 +196,7 @@ class CatalogController extends Controller
                 'name_alt' => $variant->product->name_alt,
                 'unit' => $variant->product->unit,
                 'is_active' => $variant->product->is_active,
+                'vat_rate' => $variant->product->vat_rate,
                 'category' => $variant->product->category?->only('id', 'name'),
                 'stock' => $stock->quantity ?? '0.000',
             ];

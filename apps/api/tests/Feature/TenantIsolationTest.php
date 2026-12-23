@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\PlatformSetting;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -16,16 +17,21 @@ test('SEC-1: every endpoint with a record ID answers "not found" for another sho
     $expense = $other->post('expenses', ['client_id' => (string) Str::uuid(), 'category' => 'rent', 'amount' => '5', 'method' => 'cash'])->json('data');
     $employee = $other->post('employees', ['name' => 'Ali', 'phone' => '01911111111', 'role' => 'cashier', 'password' => 'first-pass'])->assertCreated()->json('data');
     $lot = $other->post("products/{$product['id']}/lots", ['quantity' => '1', 'expires_on' => '2030-01-01'])->assertCreated()->json('data');
-    $ids = ['lot' => $lot['id'], 'employee' => $employee['id'], 'variant' => $product['id'], 'customer' => $customer['id'], 'supplier' => $supplier['id'], 'sale' => $sale['id'], 'purchase' => $purchase['id'], 'expense' => $expense['id']];
+    $ticket = $other->post('support', ['subject' => 'Help', 'body' => 'x'])->assertCreated()->json('data');
+    PlatformSetting::write('transfer_numbers', ['bkash' => '01700000000']);
+    $payment = $other->post('billing/pay', ['plan' => 'starter', 'months' => 1, 'gateway' => 'transfer', 'channel' => 'bkash', 'sender' => '01711111111', 'transaction_id' => 'ABC1234567'])->assertCreated()->json('data.payment');
+    $ids = ['ticket' => $ticket['id'], 'payment' => $payment['id'], 'lot' => $lot['id'], 'employee' => $employee['id'], 'variant' => $product['id'], 'customer' => $customer['id'], 'supplier' => $supplier['id'], 'sale' => $sale['id'], 'purchase' => $purchase['id'], 'expense' => $expense['id']];
 
     $checked = 0;
     foreach (Route::getRoutes() as $route) {
-        if (! str_starts_with($route->uri(), 'api/v1/') || ! preg_match('/\{(\w+)\}/', $route->uri(), $match)) {
+        if (! str_starts_with($route->uri(), 'api/v1/') || ! preg_match('/\{(\w+)\}/', $route->uri(), $match)
+            // The payment company's callback and the platform panel are covered in BillingTest and PlatformTest.
+            || str_starts_with($route->uri(), 'api/v1/admin/') || $match[1] === 'result') {
             continue;
         }
         $path = Str::after(str_replace($match[0], $ids[$match[1]], $route->uri()), 'api/v1/');
         $method = $route->methods()[0];
-        expect($mine->call($method, $path, ['reason' => 'x', 'quantity' => '1', 'name' => 'x', 'client_id' => (string) Str::uuid(), 'amount' => '1', 'method' => 'cash', 'label' => 'x', 'sale_price' => '1', 'expires_on' => '2030-01-01'])->status())
+        expect($mine->call($method, $path, ['reason' => 'x', 'quantity' => '1', 'name' => 'x', 'client_id' => (string) Str::uuid(), 'amount' => '1', 'method' => 'cash', 'label' => 'x', 'sale_price' => '1', 'expires_on' => '2030-01-01', 'body' => 'x'])->status())
             ->toBe(404, "{$method} {$path}");
         $checked++;
     }

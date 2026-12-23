@@ -8,7 +8,7 @@ import { useDeferredValue, useState } from "react";
 import { api, type Page, type Product } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { compareQuantity, isZero, parseNumber, trimQuantity } from "@/lib/money";
-import { useSave, useSession } from "@/lib/session";
+import { useSave, useSession, useShopDetails } from "@/lib/session";
 import type { StringKey } from "@/lib/strings";
 import { useToast } from "./providers";
 import { ProductLots } from "./lots";
@@ -180,19 +180,20 @@ function CountForm({ product, onClose }: { product: Product; onClose: () => void
 const splitLabels = (text: string) => [...new Set(text.split(/[,،\n]+/).map((label) => label.trim()).filter(Boolean))];
 
 function ProductForm({ product, onClose }: { product?: Product; onClose: () => void }) {
-  const { t, unit } = useI18n();
+  const { t, unit, quantity } = useI18n();
   const { shop } = useSession();
   const toast = useToast();
   const [form, setForm] = useState({
     name: product?.base_name ?? "", name_alt: product?.name_alt ?? "", unit: product?.unit ?? "pc", sale_price: plain(product?.sale_price), label: product?.label ?? "",
     category: product?.category?.name ?? "", barcode: product?.barcode ?? "", min_stock: product && !isZero(product.min_stock) ? trimQuantity(product.min_stock) : "",
-    opening_stock: "", purchase_cost: "", sizes: "", expires_on: "", warranty_months: product?.warranty_months ? String(product.warranty_months) : "",
+    vat_rate: product?.vat_rate ? trimQuantity(product.vat_rate) : "", opening_stock: "", purchase_cost: "", sizes: "", expires_on: "", warranty_months: product?.warranty_months ? String(product.warranty_months) : "",
   });
   const [expiry, setExpiry] = useState(product?.tracks_expiry ?? false);
   const [numbered, setNumbered] = useState(product?.tracks_serials ?? false);
   const [own, setOwn] = useState<Record<string, { stock: string; price: string }>>({});
   const set = (field: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [field]: value }));
   const categories = useQuery({ queryKey: ["categories"], queryFn: () => api<{ data: { id: string; name: string }[] }>("GET", "categories").then((r) => r.data) });
+  const vat = useShopDetails().data?.vat_rate;
   const optional = (value: string, decimals = 2) => (value === "" ? null : parseNumber(value, decimals));
   const bad = (value: string, decimals = 2) => value !== "" && parseNumber(value, decimals) === null;
   const labels = product ? [] : splitLabels(form.sizes);
@@ -201,12 +202,13 @@ function ProductForm({ product, onClose }: { product?: Product; onClose: () => v
   const opening = labels.length ? labels.map((label) => size(label).stock) : [form.opening_stock];
   const hasOpening = opening.some((stock) => { const parsed = optional(stock, 3); return !!parsed && !isZero(parsed); });
   const needsCost = hasOpening && !optional(form.purchase_cost);
-  const invalid = !form.name.trim() || !parseNumber(form.sale_price) || bad(form.min_stock, 3) || opening.some((stock) => bad(stock, 3)) || needsCost || bad(form.warranty_months, 0)
+  const invalid = !form.name.trim() || !parseNumber(form.sale_price) || bad(form.min_stock, 3) || opening.some((stock) => bad(stock, 3)) || needsCost || bad(form.warranty_months, 0) || bad(form.vat_rate)
     || labels.some((label) => bad(size(label).price));
 
   const save = useSave(() => api(product ? "PATCH" : "POST", product ? `products/${product.id}` : "products", {
     name: form.name.trim(), name_alt: form.name_alt.trim() || null, unit: form.unit, sale_price: parseNumber(form.sale_price),
     category: form.category.trim() || null, min_stock: optional(form.min_stock, 3), tracks_expiry: expiry, tracks_serials: numbered, warranty_months: Number(optional(form.warranty_months, 0) ?? 0) || null,
+    ...(vat && { vat_rate: optional(form.vat_rate) }),
     ...(labels.length === 0 && { barcode: form.barcode.trim() || null }),
     ...(product && { label: form.label.trim() || null }),
     ...(!product && { purchase_cost: optional(form.purchase_cost), ...(expiry && hasOpening && form.expires_on && { expires_on: form.expires_on }) }),
@@ -259,6 +261,7 @@ function ProductForm({ product, onClose }: { product?: Product; onClose: () => v
             <datalist id="categories">{categories.data?.map((c) => <option key={c.id} value={c.name} />)}</datalist>
             {labels.length === 0 && <TextField optional label={t("product.barcode")} value={form.barcode} onChange={set("barcode")} maxLength={60} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />}
             <NumberField optional decimals={3} label={t("product.min_stock")} value={form.min_stock} onChange={set("min_stock")} />
+            {vat && <NumberField optional label={t("vat.product")} hint={t("vat.product.hint", { rate: quantity(vat) })} value={form.vat_rate} onChange={set("vat_rate")} error={fieldError("vat_rate")} />}
             <label className="flex min-h-10 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 shrink-0 accent-green" checked={expiry} onChange={(e) => setExpiry(e.target.checked)} />{t("expiry.track")}</label>
             {!product && expiry && hasOpening && <TextField optional type="date" label={t("expiry.date")} value={form.expires_on} onChange={set("expires_on")} />}
             <label className="flex min-h-10 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 shrink-0 accent-green" checked={numbered} onChange={(e) => setNumbered(e.target.checked)} />{t("serial.track")}</label>

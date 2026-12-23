@@ -27,7 +27,7 @@ function rangeFor(period: Exclude<Period, "custom">) {
 type Staff = { user_id: string; name: string; sales: number; total: string; due: string; discount: string; returned: string };
 
 export default function ReportsPage() {
-  const { t, money, quantity, unit, count } = useI18n();
+  const { t, money, quantity, unit, count, month } = useI18n();
   const [period, setPeriod] = useState<Period>("month");
   const [custom, setCustom] = useState(() => rangeFor("month"));
   const range = period === "custom" ? custom : rangeFor(period);
@@ -39,6 +39,10 @@ export default function ReportsPage() {
   const staff = useQuery({
     queryKey: ["report", "staff", range.from, range.to], enabled: valid, placeholderData: (previous) => previous,
     queryFn: () => api<{ data: Staff[] }>("GET", `reports/employees?from=${range.from}&to=${range.to}`).then((r) => r.data),
+  });
+  const vat = useQuery({
+    queryKey: ["report", "vat", range.from, range.to], enabled: valid, placeholderData: (previous) => previous,
+    queryFn: () => api<{ data: { owed: string; months: { month: string; collected: string; returned: string; paid: string }[] } }>("GET", `reports/vat?from=${range.from}&to=${range.to}`).then((r) => r.data),
   });
   const s = report.data?.summary;
   const line = (label: StringKey, value: string, kind: "plain" | "minus" | "sum" = "plain") => (
@@ -90,6 +94,12 @@ export default function ReportsPage() {
             )}
             {report.data.expenses.length > 0 && <Table title={t("report.by_expense")} head={["", t("common.amount")]} rows={report.data.expenses.map((e) => [t(`expense.${e.category}` as StringKey), money(e.amount)])} />}
             {report.data.top_products.length > 0 && <Table title={t("report.top")} head={["", t("purchase.quantity"), t("common.amount")]} rows={report.data.top_products.map((p) => [p.name, `${quantity(p.quantity)} ${unit(p.unit)}`, money(p.amount)])} />}
+            {!!vat.data?.months.length && (
+              <div>
+                <Table title={t("vat.title")} head={[t("vat.month"), t("vat.collected"), t("vat.returned"), t("vat.paid")]} rows={vat.data.months.map((m) => [month(m.month), money(m.collected), money(m.returned), money(m.paid)])} />
+                <p className="flex justify-between border-t border-line-strong py-2 font-semibold"><span>{t("vat.owed")}</span><span className="num">{money(vat.data.owed)}</span></p>
+              </div>
+            )}
             {!!staff.data?.length && <Table title={t("report.staff")} head={["", t("report.staff.count"), t("receipt.due"), t("common.amount")]} rows={staff.data.map((p) => [p.name, count(p.sales), money(p.due), money(p.total)])} />}
           </div>
         </div>

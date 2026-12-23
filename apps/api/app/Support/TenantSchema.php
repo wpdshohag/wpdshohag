@@ -21,6 +21,15 @@ final class TenantSchema
         }
     }
 
+    /** For records that the platform's own staff must also see: billing, support and SMS. A shop's trade is never among them. */
+    public static function isolateWithPlatform(string ...$tables): void
+    {
+        self::isolate(...$tables);
+        foreach ($tables as $table) {
+            DB::unprepared("CREATE POLICY platform_access ON {$table} USING (current_setting('app.platform', true) = 'on') WITH CHECK (current_setting('app.platform', true) = 'on');");
+        }
+    }
+
     public static function appendOnly(string ...$tables): void
     {
         foreach ($tables as $table) {

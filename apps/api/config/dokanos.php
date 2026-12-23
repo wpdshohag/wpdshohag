@@ -1,6 +1,27 @@
 <?php
 
 return [
-    // log (local only), screen (test sites only) or none. See OtpService.
+    // log (local only), screen (test sites only), sms or none. See OtpService.
     'otp_driver' => env('OTP_DRIVER', 'none'),
+
+    'billing' => [
+        'trial_plan' => 'business',
+        'trial_days' => 14,
+        // After the paid time ends, the plan keeps working this long.
+        'grace_days' => 7,
+        'months' => [1, 3, 6, 12],
+        'sslcommerz' => [
+            'store_id' => env('SSLCOMMERZ_STORE_ID'),
+            'store_password' => env('SSLCOMMERZ_STORE_PASSWORD'),
+            'sandbox' => (bool) env('SSLCOMMERZ_SANDBOX', true),
+            // The gateway requires an email address. Shops do not give one, so the platform's own is used.
+            'email' => env('BILLING_EMAIL'),
+        ],
+    ],
+
+    'sms' => [
+        // none, log (local only) or smsnetbd
+        'driver' => env('SMS_DRIVER', 'none'),
+        'smsnetbd' => ['key' => env('SMSNETBD_API_KEY'), 'sender' => env('SMSNETBD_SENDER_ID')],
+    ],
 ];

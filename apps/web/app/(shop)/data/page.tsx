@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Button, Choice, ErrorNote, PageHead, Tag, TextArea } from "@/components/ui";
 import { api, download } from "@/lib/api";
@@ -42,7 +43,7 @@ const LABELS: Record<string, StringKey> = {
   name: "common.name", sale_price: "product.sale_price", unit: "product.unit", opening_stock: "product.opening", purchase_cost: "product.cost", category: "product.category", barcode: "product.barcode",
   min_stock: "product.min_stock", name_alt: "product.name_alt", phone: "common.phone", address: "common.address", credit_limit: "customer.limit", note: "common.note",
 };
-type Result = { status: "ready" | "exists" | "error" | "added"; fields?: string[] };
+type Result = { status: "ready" | "exists" | "error" | "added" | "limit"; fields?: string[] };
 const BATCH = 100;
 
 function Import() {
@@ -122,6 +123,7 @@ function Import() {
               <p className="flex flex-wrap gap-2">
                 {count("added") > 0 && <Tag tone="green">{t("data.done", { count: count("added") })}</Tag>}
                 {count("ready") > 0 && <Tag tone="green">{t("data.ready")}: {number(count("ready"))}</Tag>}
+                {count("limit") > 0 && <><Tag tone="khata">{t("data.limit")}: {number(count("limit"))}</Tag> <Link href="/plan" className="text-green underline underline-offset-4">{t("sub.see")}</Link></>}
                 {count("exists") > 0 && <Tag>{t("data.exists")}: {number(count("exists"))}</Tag>}
                 {count("error") > 0 && <Tag tone="khata">{t("data.error")}: {number(count("error"))}</Tag>}
               </p>

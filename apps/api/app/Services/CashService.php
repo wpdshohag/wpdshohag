@@ -33,13 +33,14 @@ final class CashService
             [$debit, $credit] = match ($data['kind']) {
                 'owner_in' => [$method->account(), Account::OwnerEquity],
                 'owner_out' => [Account::OwnerEquity, $method->account()],
+                'vat_paid' => [Account::Vat, $method->account()],
                 'transfer' => [$to->account(), $method->account()],
             };
             $journal = $this->ledger->post($data['kind'], [Ledger::debit($debit, $amount), Ledger::credit($credit, $amount)], $move->occurred_at, $move, $data['note'] ?? null);
             if ($data['kind'] !== 'owner_in') {
                 $this->payment($journal, 'out', $method, $amount);
             }
-            if ($data['kind'] !== 'owner_out') {
+            if (in_array($data['kind'], ['owner_in', 'transfer'], true)) {
                 $this->payment($journal, 'in', $to ?? $method, $amount);
             }
 

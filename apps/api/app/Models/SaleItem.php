@@ -8,6 +8,6 @@ class SaleItem extends TenantModel
 
     protected function casts(): array
     {
-        return ['quantity' => 'decimal:3', 'unit_price' => 'decimal:2', 'discount' => 'decimal:2', 'line_total' => 'decimal:2', 'cost' => 'decimal:2', 'serials' => 'array', 'warranty_until' => 'date:Y-m-d'];
+        return ['quantity' => 'decimal:3', 'unit_price' => 'decimal:2', 'discount' => 'decimal:2', 'line_total' => 'decimal:2', 'cost' => 'decimal:2', 'vat' => 'decimal:2', 'serials' => 'array', 'warranty_until' => 'date:Y-m-d'];
     }
 }

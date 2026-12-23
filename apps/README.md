@@ -38,9 +38,9 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 
 | Command | Covers | Needs |
 |---|---|---|
-| `apps/api: vendor/bin/pest` | Accounting, tenant isolation, permissions, idempotency, parallel sales, returns, cash book, staff, offline sales, import and export, sizes, expiry, serial numbers, instalments, purchase returns | database `dokanos_test` |
+| `apps/api: vendor/bin/pest` | Accounting, tenant isolation, permissions, idempotency, parallel sales, returns, cash book, staff, offline sales, import and export, sizes, expiry, serial numbers, instalments, purchase returns, plans and payments, platform panel, SMS, notices, VAT | database `dokanos_test` |
 | `apps/web: npm test` | Exact money arithmetic, pasted tables, offline stock and sync rules | |
-| `apps/web: npm run e2e` | A shopkeeper's first day, staff, returns, cash count, sizes, expiry, IMEI, instalments and selling without internet, in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
+| `apps/web: npm run e2e` | A shopkeeper's first day, staff, returns, cash count, sizes, expiry, IMEI, instalments, buying a plan, support, VAT and selling without internet, in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
 
 ## How the money stays right
 
@@ -52,6 +52,7 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 - **Expiry** is tracked per batch. A sale takes the batch that expires first; goods with no date written count as undated until someone writes it.
 - **Instalments** split the credit part of one sale into dated parts. They change when money is due, never how much.
 - **Goods sent back to a supplier** leave at the landed cost of that purchase and reduce what is owed first.
+- **VAT** is inside the selling price. It is posted to its own account as money owed, so it never counts as sales or profit. Each sale line keeps the rate it was sold at.
 - **No duplicates.** Each sale, purchase, payment and expense carries a client ID. Sending it again returns the first record, and the same ID with other content is refused.
 
 ## How shops are kept apart
@@ -61,11 +62,25 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 3. PostgreSQL row-level security (`FORCE`) blocks other shops' rows even if a query forgets its scope.
 4. Foreign keys include the shop, so a record cannot point into another shop.
 
+The platform panel at `/admin` has its own accounts, sign-in and guard. A shop account cannot open it. Its requests can read bills,
+support questions, SMS counts and notices of every shop, and row-level security still hides all sales, stock and Baki from them.
+What staff do there is written to an append-only log. There is no two-factor sign-in yet, so also limit `/admin` by IP address or a VPN on a real server.
+
+## Plans, payments and SMS
+
+- **A plan that ends never locks a shop.** Selling, Baki and old records keep working. Only adding products or staff beyond the free limits is refused, with `402 plan_limit`.
+- A person's first shop gets a 14-day trial, and an ended plan keeps working for 7 more days. Changing plan turns the unused value into days.
+- **A payment counts only after this server has checked it.** With SSLCommerz that is its validation API; the browser's return is only a hint. A wrong amount or a risky card waits for a person.
+  Without a gateway, the shop sends money to the bKash or Nagad number from the panel's settings and types the transaction ID, and staff confirm it. One ID pays once.
+- Prices, limits, numbers and the support phone are changed in the panel, not in code.
+- **SMS** are counted against the plan. When a provider gives no clear answer, the message is shown as "not sure" and is not sent again by itself.
+- Automatic reminders go out once on the promised day, when the owner has switched them on and the plan includes them.
+
 ## Decisions that differ from the first plan
 
 - **Static export served by Laravel, on one hostname.** One server process and first-party session cookies. No token is stored in the browser.
 - **Own small interface kit on native elements** instead of shadcn/ui, React Hook Form, Zod, Zustand and Recharts. This keeps the download small for low-end phones. The server validates every field.
-- **Staff get an account from the owner** with a first password they must replace, because no SMS provider is connected. A person who already has an account gets an invitation to accept instead.
+- **Staff get an account from the owner** with a first password they must replace, so it also works without an SMS provider. A person who already has an account gets an invitation to accept instead.
 - **A return is its own document.** It puts goods back at the cost they were sold at and shares the discount, so profit stays right.
 - **An offline sale is never refused for a broken rule.** It is recorded and flagged for the owner.
 - **Database queue, cache and sessions** instead of Redis, because the test host has none. Change `QUEUE_CONNECTION` and `CACHE_STORE` to move.
@@ -80,7 +95,17 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 5. `php artisan key:generate`, once only. Changing the key later signs everyone out.
 6. **Back up the database**, then `php artisan migrate --force`.
 7. `php artisan config:cache && php artisan route:cache`
-8. Check `/up`, sign in, and make and cancel one small sale.
+8. Add one cron line for the morning round at 9:00 (reminders, plan notices, daily summary): `* * * * * cd /path/to/apps/api && php artisan schedule:run >/dev/null 2>&1`
+9. `php artisan dokanos:admin you@example.com` makes an account for the panel at `/admin`. It asks for the password. `--off` switches an account off.
+10. Check `/up`, sign in, and make and cancel one small sale. The panel's first page shows what is not connected.
+
+| `.env` | For |
+|---|---|
+| `SMS_DRIVER=smsnetbd`, `SMSNETBD_API_KEY`, `SMSNETBD_SENDER_ID` | SMS through sms.net.bd. `SMS_DRIVER=log` only writes to the log, for local work |
+| `OTP_DRIVER=sms` | Sign-up codes by that provider |
+| `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `SSLCOMMERZ_SANDBOX`, `BILLING_EMAIL` | Online payment. Sandbox is on until set to `false`. Give SSLCommerz the address `/api/v1/billing/sslcommerz/ipn` |
+
+Neither provider has been tried with a real account yet; the tests use recorded forms of their documented answers.
 
 On a cPanel test host, `deploy/cpanel.sh hostname` does steps 2 to 7. cPanel's Git Version Control runs it through `.cpanel.yml`.
 It creates the database and `.env` once, on the server. Shared hosts have too little memory for the Next.js build,
@@ -89,7 +114,7 @@ It ends with `php artisan dokanos:check`, which trades for a month in a temporar
 The first account of the site then gets the example shop, once.
 
 `OTP_DRIVER=screen` shows sign-up codes on the page. It is for test sites and is refused when `APP_ENV=production`.
-A real launch needs an SMS provider. None is connected yet, so production sign-up answers `sms_not_connected`.
+A real launch needs `OTP_DRIVER=sms` and a provider account. Until then production sign-up answers `sms_not_connected`.
 
 **Back up** daily: `pg_dump --format=custom --file=dokanos-$(date +%F).dump dokanos`, kept on another machine.
 The app role is subject to row-level security, so dump with a role that can bypass it, and test a restore.
@@ -100,5 +125,6 @@ The app role is subject to row-level security, so dump with a role that can bypa
 
 Cancelling a purchase (goods can be returned to the supplier), a register of warranty claims, quotations and
 delivery notes, several branches in the interface, product images, PDF files (receipts print from the browser),
-native `.xlsx` files (CSV and pasting from Excel work), automatic SMS and WhatsApp (reminders open the phone's own app with the text ready),
-VAT forms, subscriptions and billing, notifications, platform administration, and the AI assistant.
+native `.xlsx` files (CSV and pasting from Excel work), automatic WhatsApp (reminders open the phone's own app with the text ready),
+Mushak VAT forms and VAT paid on purchases, a direct bKash gateway, automatic renewal, notices pushed to a closed phone,
+two-factor sign-in for the panel, and the AI assistant.

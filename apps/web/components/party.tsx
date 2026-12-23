@@ -11,7 +11,7 @@ import { useI18n } from "@/lib/i18n";
 import { fromPaisa, isZero, paisa, parseNumber } from "@/lib/money";
 import { draftCustomer } from "@/lib/offline/local";
 import { normalizePhone } from "@/lib/phone";
-import { newClientId, useSave, useSession } from "@/lib/session";
+import { newClientId, useSave, useSession, useShopDetails } from "@/lib/session";
 import type { StringKey } from "@/lib/strings";
 import { useToast } from "./providers";
 import { Button, buttonClass, Choice, DateField, Dialog, Empty, ErrorNote, Loading, LoadError, NumberField, PageHead, Pager, SearchBox, SelectField, TextArea, TextField, useFieldError, useMethodOptions } from "./ui";
@@ -189,12 +189,25 @@ function Reminder({ party, onClose }: { party: Party; onClose: () => void }) {
     name: party.name, shop: shop.name, balance: money(party.balance), promise: party.due_date && isPast(party.due_date) ? t("customer.remind.promise", { date: day(party.due_date) }) : "",
   }));
   const log = useSave((channel: "whatsapp" | "sms") => api("POST", `customers/${party.id}/reminders`, { channel }));
+  const toast = useToast();
+  const details = useShopDetails();
+  const send = useSave(() => api<{ data: { sms: "sent" | "unknown" } }>("POST", `customers/${party.id}/sms`), {
+    onSuccess: ({ data }) => { toast(t(data.sms === "sent" ? "customer.remind.sent" : "customer.remind.unknown")); onClose(); },
+  });
   const number = `88${party.phone}`;
   const link = (channel: "whatsapp" | "sms") => ({ onClick: () => { log.mutate(channel); onClose(); } });
   return (
     <Dialog title={t("customer.remind")} onClose={onClose}>
       {!party.phone ? <p>{t("customer.remind.no_phone")}</p> : (
         <div className="space-y-4">
+          {details.data?.sms && (
+            <div className="space-y-2 border-b border-line pb-5">
+              <Button look="primary" className="w-full text-lg" busy={send.isPending} onClick={() => send.mutate()}>{t("customer.remind.now")}</Button>
+              <p className="text-ink-2">{t("customer.remind.now.hint")}</p>
+              <ErrorNote error={send.error} />
+              <p className="pt-3 font-semibold">{t("customer.remind.or")}</p>
+            </div>
+          )}
           <p className="text-ink-2">{t("customer.remind.lead")}</p>
           <TextArea label={t("customer.remind.message")} value={message} onChange={setMessage} rows={5} />
           <div className="flex gap-2">

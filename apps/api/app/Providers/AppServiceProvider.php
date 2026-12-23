@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Services\Sms\LogSms;
+use App\Services\Sms\SmsGateway;
+use App\Services\Sms\SmsNetBd;
+use App\Services\Sms\SmsService;
 use App\Support\Phone;
 use App\Support\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -15,6 +19,11 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(TenantContext::class);
+        $this->app->when(SmsService::class)->needs(SmsGateway::class)->give(fn () => match (config('dokanos.sms.driver')) {
+            'log' => $this->app->isProduction() ? null : new LogSms,
+            'smsnetbd' => filled($key = config('dokanos.sms.smsnetbd.key')) ? new SmsNetBd($key, config('dokanos.sms.smsnetbd.sender')) : null,
+            default => null,
+        });
     }
 
     public function boot(): void
@@ -26,6 +35,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('login', fn (Request $request) => [
             Limit::perMinute(5)->by('login|'.$phone($request).'|'.$request->ip()),
             Limit::perHour(30)->by('login|'.$phone($request)),
+        ]);
+        RateLimiter::for('admin-login', fn (Request $request) => [
+            Limit::perMinute(5)->by('admin|'.$request->ip()),
+            Limit::perHour(20)->by('admin|'.mb_strtolower((string) $request->input('email'))),
         ]);
         RateLimiter::for('otp', fn (Request $request) => [
             Limit::perMinute(1)->by('otp|'.$phone($request)),

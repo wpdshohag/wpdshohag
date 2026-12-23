@@ -38,6 +38,29 @@ final class TenantContext
         $this->permissions = [];
         self::setting('app.tenant_id', '');
         self::setting('app.user_id', '');
+        self::setting('app.platform', '');
+    }
+
+    /**
+     * Opens the billing, support and SMS records of every shop for the length of the callback.
+     * A shop's sales, stock and khata stay closed, because their row security has no such exception.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $work
+     * @return T
+     */
+    public static function asPlatform(callable $work): mixed
+    {
+        $before = DB::selectOne("SELECT current_setting('app.platform', true) AS value")->value ?? '';
+        self::setting('app.platform', 'on');
+        try {
+            return $work();
+        } finally {
+            // After a failed statement the transaction accepts no more commands. Its rollback restores nothing here,
+            // so the setting is cleared again when the request ends.
+            rescue(fn () => self::setting('app.platform', $before), report: false);
+        }
     }
 
     public static function identify(string $userId): void

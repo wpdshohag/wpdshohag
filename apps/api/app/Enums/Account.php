@@ -21,4 +21,6 @@ enum Account: string
     case StockLoss = 'stock_loss';
     case CashDifference = 'cash_difference';
     case OwnerEquity = 'owner_equity';
+    /** VAT taken from customers and not yet paid to the government. */
+    case Vat = 'vat';
 }

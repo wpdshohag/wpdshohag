@@ -15,11 +15,11 @@ export default defineConfig({
     { name: "computer", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 768 } } },
   ],
   webServer: {
-    command: "php artisan migrate:fresh --force && cd public && exec php -S 127.0.0.1:8100 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php",
+    command: "php artisan migrate:fresh --force && printf 'Admin\\nadmin-e2e-2026\\nadmin-e2e-2026\\n' | php artisan dokanos:admin admin@example.test && cd public && exec php -S 127.0.0.1:8100 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php",
     cwd: "../api",
     url: `${url}/up`,
     timeout: 25_000,
     gracefulShutdown: { signal: "SIGTERM", timeout: 2000 },
-    env: { PHP_CLI_SERVER_WORKERS: "4", DB_DATABASE: database, OTP_DRIVER: "screen", APP_URL: url, SANCTUM_STATEFUL_DOMAINS: "127.0.0.1:8100" },
+    env: { PHP_CLI_SERVER_WORKERS: "4", DB_DATABASE: database, OTP_DRIVER: "screen", SMS_DRIVER: "log", APP_URL: url, SANCTUM_STATEFUL_DOMAINS: "127.0.0.1:8100" },
   },
 });

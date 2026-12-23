@@ -10,6 +10,7 @@ use App\Models\AuditLog;
 use App\Models\Membership;
 use App\Models\User;
 use App\Services\Audit;
+use App\Services\Billing\Entitlements;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ use Illuminate\Validation\Rules\Password;
 /** People who work in the shop, what each may do, and what they did. Only the owner reaches this. */
 class EmployeeController extends Controller
 {
-    public function __construct(private TenantContext $context, private Audit $audit) {}
+    public function __construct(private TenantContext $context, private Audit $audit, private Entitlements $plan) {}
 
     public function index()
     {
@@ -55,6 +56,7 @@ class EmployeeController extends Controller
             if ($member->exists && $member->is_active) {
                 throw new DomainRuleException('employee_exists', 'This number is already in the shop.', 409);
             }
+            $this->plan->assertRoomForStaff();
             $member->fill(['role' => $data['role'], 'permissions' => $data['permissions'] ?? null, 'is_active' => true, 'is_invited' => ! $isNew && $user->managed_by !== $tenant])->save();
             $this->audit->record('employee.added', $member, ['name' => $data['name'], 'role' => $data['role']]);
 
@@ -68,6 +70,9 @@ class EmployeeController extends Controller
     {
         $member = $this->find($employee);
         $data = $request->validate($this->rules('sometimes') + ['is_active' => ['sometimes', 'boolean']]);
+        if (($data['is_active'] ?? false) && ! $member->is_active) {
+            $this->plan->assertRoomForStaff();
+        }
         $member->fill($data);
         $changes = array_keys($member->getDirty());
         $member->save();

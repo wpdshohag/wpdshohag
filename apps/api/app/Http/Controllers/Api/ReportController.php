@@ -53,6 +53,13 @@ class ReportController extends Controller
         return $this->data($this->reports->byEmployee($data['from'], $data['to']));
     }
 
+    public function vat(Request $request)
+    {
+        $data = $this->period($request);
+
+        return $this->data(['months' => $this->reports->vatByMonth($data['from'], $data['to']), 'owed' => $this->reports->position()['vat_owed']]);
+    }
+
     public function profitLoss(Request $request)
     {
         $data = $this->period($request);

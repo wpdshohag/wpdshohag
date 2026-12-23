@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\CashController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\EmployeeController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\Api\ExpenseController;
 use App\Http\Controllers\Api\ExportController;
 use App\Http\Controllers\Api\ImportController;
 use App\Http\Controllers\Api\InstalmentController;
+use App\Http\Controllers\Api\NoticeController;
 use App\Http\Controllers\Api\PartyController;
 use App\Http\Controllers\Api\PurchaseController;
 use App\Http\Controllers\Api\ReportController;
@@ -15,6 +17,7 @@ use App\Http\Controllers\Api\SaleController;
 use App\Http\Controllers\Api\SerialController;
 use App\Http\Controllers\Api\ShopController;
 use App\Http\Controllers\Api\StockLotController;
+use App\Http\Controllers\Api\SupportController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
@@ -23,6 +26,11 @@ Route::prefix('auth')->group(function () {
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
     Route::post('password', [AuthController::class, 'resetPassword'])->middleware('throttle:login');
 });
+
+// Called by the payment company, so no one is signed in. See BillingController::callback.
+Route::post('billing/sslcommerz/{result}', [BillingController::class, 'callback'])->whereIn('result', ['success', 'fail', 'cancel', 'ipn'])->middleware('throttle:120,1');
+
+Route::prefix('admin')->group(base_path('routes/admin.php'));
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('auth/me', [AuthController::class, 'me']);
@@ -36,9 +44,25 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('shop', [ShopController::class, 'show']);
         Route::patch('shop', [ShopController::class, 'update'])->middleware('can.shop:manage_shop');
 
+        Route::middleware('can.shop:manage_shop')->prefix('billing')->group(function () {
+            Route::get('/', [BillingController::class, 'show']);
+            Route::post('quote', [BillingController::class, 'quote']);
+            Route::post('pay', [BillingController::class, 'pay'])->middleware('throttle:10,60');
+            Route::post('payments/{payment}/check', [BillingController::class, 'check'])->whereUuid('payment')->middleware('throttle:30,1');
+        });
+
+        Route::get('notices', [NoticeController::class, 'index']);
+        Route::post('notices/seen', [NoticeController::class, 'seen']);
+
+        Route::get('support', [SupportController::class, 'index']);
+        Route::post('support', [SupportController::class, 'store'])->middleware('throttle:10,60');
+        Route::get('support/{ticket}', [SupportController::class, 'show'])->whereUuid('ticket');
+        Route::post('support/{ticket}/messages', [SupportController::class, 'reply'])->whereUuid('ticket')->middleware('throttle:30,60');
+
         Route::get('dashboard', [ReportController::class, 'dashboard']);
         Route::get('reports/profit-loss', [ReportController::class, 'profitLoss'])->middleware('can.shop:view_reports');
 
+        Route::get('reports/vat', [ReportController::class, 'vat'])->middleware('can.shop:view_reports');
         Route::get('reports/employees', [ReportController::class, 'employees'])->middleware('can.shop:view_reports');
         Route::get('export', ExportController::class)->middleware(['can.shop:view_reports', 'throttle:30,1']);
 
@@ -101,6 +125,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('instalments', [InstalmentController::class, 'index'])->middleware('can.shop:collect_due');
         Route::post('instalments/{sale}/payments', [InstalmentController::class, 'collect'])->middleware('can.shop:collect_due');
 
+        Route::post('customers/{customer}/sms', [PartyController::class, 'sendReminder'])->middleware(['can.shop:collect_due', 'throttle:60,60']);
         Route::post('customers/{customer}/reminders', [PartyController::class, 'remind'])->middleware('can.shop:collect_due');
 
         Route::middleware('can.shop:manage_purchases')->group(function () {

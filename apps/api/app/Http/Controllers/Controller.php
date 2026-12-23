@@ -14,6 +14,8 @@ abstract class Controller
 
     protected const QUANTITY = ['numeric', 'gt:0', 'max:9999999', 'regex:/^\d+(\.\d{1,3})?$/'];
 
+    protected const VAT_RATE = ['numeric', 'min:0', 'max:50', 'regex:/^\d+(\.\d{1,2})?$/'];
+
     protected function data(mixed $data, int $status = 200): JsonResponse
     {
         return response()->json(['data' => $data], $status);
@@ -27,11 +29,13 @@ abstract class Controller
         ]);
     }
 
-    /** Replaces the phone in the request with its standard form before validation. */
-    protected function normalizePhone(Request $request): void
+    /** Replaces the phone numbers in the request with their standard form before validation. */
+    protected function normalizePhone(Request $request, string ...$fields): void
     {
-        if (filled($request->input('phone'))) {
-            $request->merge(['phone' => Phone::normalize((string) $request->input('phone')) ?? $request->input('phone')]);
+        foreach ($fields ?: ['phone'] as $field) {
+            if (filled($request->input($field))) {
+                $request->merge([$field => Phone::normalize((string) $request->input($field)) ?? $request->input($field)]);
+            }
         }
     }
 

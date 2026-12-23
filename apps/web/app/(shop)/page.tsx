@@ -10,7 +10,7 @@ import { Loading, LoadError, Tag } from "@/components/ui";
 import { api, type Daily, type Flow, type Method, type ProfitLoss, type TopProduct } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { fromPaisa, isZero, paisa } from "@/lib/money";
-import { useSession } from "@/lib/session";
+import { useSession, useShopDetails } from "@/lib/session";
 import type { StringKey } from "@/lib/strings";
 
 type Dashboard = {
@@ -81,6 +81,7 @@ export default function TodayPage() {
 /** The day written out as a sum, so sales are never mistaken for profit. */
 function TodaySum({ today, salesCount }: { today: ProfitLoss; salesCount: number }) {
   const { t, money } = useI18n();
+  const vat = useShopDetails().data?.vat_rate;
   const costs = fromPaisa(paisa(today.expenses) + paisa(today.stock_loss) + paisa(today.cash_difference));
   const loss = today.net_profit.startsWith("-");
   const term = "px-4 py-3 lg:px-6 lg:py-5";
@@ -94,7 +95,7 @@ function TodaySum({ today, salesCount }: { today: ProfitLoss; salesCount: number
   );
   return (
     <dl className="divide-y divide-line border-y border-line bg-sheet lg:grid lg:grid-cols-[1fr_1fr_1fr_1.35fr] lg:divide-y-0 lg:pl-2">
-      {row(t("home.sales"), today.net_sales, undefined, t("home.sales_count", { count: salesCount }))}
+      {row(t("home.sales"), today.net_sales, undefined, t(vat ? "home.sales_count.vat" : "home.sales_count", { count: salesCount }))}
       {row(t("home.cost"), today.cost_of_goods, "−")}
       {row(t("home.expenses"), costs, "−")}
       <div className={clsx(term, "relative flex items-baseline gap-2 lg:block", loss ? "bg-khata-soft" : "bg-green-soft")}>

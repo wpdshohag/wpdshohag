@@ -16,6 +16,7 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Support\Decimal;
 use App\Support\TenantContext;
+use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -119,6 +120,9 @@ final class SaleService
         }
         $this->checkDiscountLimit($itemDiscount->plus($invoiceDiscount), $subtotal, $refuse);
 
+        $vats = $this->vatOf($lines, $total);
+        $vat = Decimal::sum($vats);
+
         [$payments, $paid, $change] = $this->settle($data['payments'] ?? [], $total);
         $due = $total->minus($paid);
         $customer = $this->customerFor($data, $due, $refuse);
@@ -191,6 +195,7 @@ final class SaleService
             'due' => (string) $due,
             'change' => (string) $change,
             'cost' => (string) $cost,
+            'vat' => (string) $vat,
             'status' => 'posted',
             'occurred_at' => $soldAt,
             'synced_at' => $offline ? $now : null,
@@ -210,6 +215,7 @@ final class SaleService
                 'discount' => (string) $line['discount'],
                 'line_total' => (string) $line['gross']->minus($line['discount']),
                 'cost' => (string) ($lineCosts[$index] ?? Decimal::money(0)),
+                'vat' => (string) $vats[$index],
                 'serials' => $line['serials'] ?: null,
                 'warranty_until' => $months ? CarbonImmutable::parse($day)->addMonthsNoOverflow($months)->toDateString() : null,
             ]);
@@ -220,7 +226,9 @@ final class SaleService
         }
 
         $journalLines = [
-            Ledger::credit(Account::Sales, $subtotal),
+            // Prices include VAT. That part belongs to the government and is never the shop's income.
+            Ledger::credit(Account::Sales, $subtotal->minus($vat)),
+            Ledger::credit(Account::Vat, $vat),
             Ledger::debit(Account::SalesDiscount, $itemDiscount->plus($invoiceDiscount)),
             Ledger::debit(Account::CostOfGoods, $cost),
             Ledger::credit(Account::Inventory, $cost),
@@ -312,6 +320,26 @@ final class SaleService
 
             return $sale;
         });
+    }
+
+    /**
+     * The VAT inside each line, after its share of the invoice discount.
+     *
+     * @return list<BigDecimal>
+     */
+    private function vatOf(array $lines, BigDecimal $total): array
+    {
+        $shopRate = $this->context->tenant()->vat_rate;
+        if ($shopRate === null) {
+            return array_map(fn () => Decimal::money(0), $lines);
+        }
+        $net = Decimal::allocate($total, array_map(fn ($line) => $line['gross']->minus($line['discount']), $lines));
+
+        return array_map(function ($line, $amount) use ($shopRate) {
+            $rate = Decimal::of($line['variant']?->product->vat_rate ?? $shopRate);
+
+            return $amount->multipliedBy($rate)->dividedBy($rate->plus(100), 2, RoundingMode::HalfUp);
+        }, $lines, $net);
     }
 
     /** The parts must add up to what is owed, in the order they fall due. */

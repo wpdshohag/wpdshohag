@@ -12,7 +12,7 @@ class Product extends TenantModel
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'tracks_expiry' => 'boolean', 'tracks_serials' => 'boolean', 'warranty_months' => 'integer'];
+        return ['is_active' => 'boolean', 'tracks_expiry' => 'boolean', 'tracks_serials' => 'boolean', 'warranty_months' => 'integer', 'vat_rate' => 'decimal:2'];
     }
 
     public function category(): BelongsTo

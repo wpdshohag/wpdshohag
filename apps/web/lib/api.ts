@@ -97,6 +97,7 @@ export type Page<T, M = object> = { data: T[]; meta: { page: number; pages: numb
 export type Product = {
   id: string; product_id: string; base_name: string; label: string | null; tracks_expiry: boolean; tracks_serials: boolean; warranty_months: number | null;
   name: string; name_alt: string | null; unit: string; is_active: boolean; category: { id: string; name: string } | null;
+  vat_rate?: string | null;
   sku: string | null; barcode: string | null; sale_price: string; wholesale_price: string | null; min_stock: string; stock: string;
   stock_value?: string; average_cost?: string;
 };
@@ -106,8 +107,8 @@ export type SaleRow = {
   customer: { id: string; name: string } | null; cashier: string; products: string[];
 };
 export type Sale = SaleRow & {
-  subtotal: string; item_discount: string; invoice_discount: string; change: string; cost?: string; customer_phone: string | null;
-  shop: { name: string; phone: string | null; address: string | null };
+  subtotal: string; item_discount: string; invoice_discount: string; change: string; vat?: string; cost?: string; customer_phone: string | null;
+  shop: { name: string; phone: string | null; address: string | null; vat_number?: string | null };
   items: { id: string; name: string; unit: string; quantity: string; unit_price: string; discount: string; line_total: string; returned: string; serials: string[]; warranty_until: string | null }[];
   payments: { method: Method; amount: string; reference: string | null }[];
   returns: { id: string; number: string; total: string; credited: string; refunded: string; method: Method; restocked: boolean; reason: string; occurred_at: string; user: string; serials: string[] }[];
@@ -119,6 +120,12 @@ export type Plan = {
   sale_id: string; number: string; occurred_at: string; customer_id: string; customer: string; phone: string | null; parts: number;
   total: string; remaining: string; overdue: string; due_now: string; next: Instalment | null; schedule: Instalment[];
 };
+export type ShopDetails = {
+  name: string; business_type: string; phone: string | null; address: string | null; allow_negative_stock: boolean; cashier_discount_limit: string;
+  auto_reminders: boolean; vat_rate: string | null; vat_number: string | null; sms: boolean;
+  plan: { id: string; name_bn: string; name_en: string; features: string[]; status: PlanStatus; ends_at: string | null };
+};
+export type PlanStatus = "trial" | "active" | "grace" | "ended" | "free";
 export type Flag = { code: string } & Record<string, string>;
 export type Method = "cash" | "bkash" | "nagad" | "bank";
 export type ProfitLoss = Record<"sales" | "discounts" | "returns" | "net_sales" | "cost_of_goods" | "gross_profit" | "expenses" | "stock_loss" | "cash_difference" | "net_profit" | "uncosted_sales", string>;

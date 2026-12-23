@@ -1,22 +1,20 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Invitations, PasswordForm } from "@/components/account-gate";
 import { useToast } from "@/components/providers";
 import { Button, Choice, Dialog, ErrorNote, Loading, LoadError, NumberField, PageHead, SelectField, TextField, useFieldError } from "@/components/ui";
-import { api, rememberShop } from "@/lib/api";
+import { api, rememberShop, type ShopDetails } from "@/lib/api";
 import { useI18n, type Language } from "@/lib/i18n";
 import { parseNumber, trimQuantity } from "@/lib/money";
 import { useQueue } from "@/lib/offline/hooks";
 import { forgetDevice } from "@/lib/offline/store";
-import { useSave, useSession } from "@/lib/session";
+import { useSave, useSession, useShopDetails } from "@/lib/session";
 import { shopTypes } from "@/lib/shop-types";
 import type { StringKey } from "@/lib/strings";
-
-type ShopDetails = { name: string; business_type: string; phone: string | null; address: string | null; allow_negative_stock: boolean; cashier_discount_limit: string };
 
 export default function SettingsPage() {
   const { t, language, setLanguage } = useI18n();
@@ -24,7 +22,7 @@ export default function SettingsPage() {
   const router = useRouter();
   const client = useQueryClient();
   const [theme, setTheme] = useState<"light" | "dark">(() => (typeof document !== "undefined" && document.documentElement.dataset.theme === "dark" ? "dark" : "light"));
-  const details = useQuery({ queryKey: ["shop"], queryFn: () => api<{ data: ShopDetails }>("GET", "shop").then((r) => r.data) });
+  const details = useShopDetails();
   const unsent = useQueue().filter((sale) => sale.state !== "synced" && sale.userId === me.id).length;
   const [changing, setChanging] = useState(false);
   const logout = useSave(() => api("POST", "auth/logout"), { onSuccess: async () => { await forgetDevice().catch(() => {}); rememberShop(null); client.clear(); router.replace("/login"); } });
@@ -67,12 +65,17 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 function ShopForm({ details }: { details: ShopDetails }) {
   const { t } = useI18n();
   const toast = useToast();
-  const [form, setForm] = useState({ name: details.name, business_type: details.business_type, phone: details.phone ?? "", address: details.address ?? "", limit: trimQuantity(details.cashier_discount_limit) });
+  const [form, setForm] = useState({ name: details.name, business_type: details.business_type, phone: details.phone ?? "", address: details.address ?? "", limit: trimQuantity(details.cashier_discount_limit), vat_rate: details.vat_rate ? trimQuantity(details.vat_rate) : "", vat_number: details.vat_number ?? "" });
+  const [charges, setCharges] = useState(details.vat_rate !== null);
+  const [auto, setAuto] = useState(details.auto_reminders);
   const [negative, setNegative] = useState(details.allow_negative_stock);
   const set = (field: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [field]: value }));
   const limit = parseNumber(form.limit);
+  const rate = parseNumber(form.vat_rate);
+  const check = "mt-1 size-5 accent-green";
   const save = useSave(() => api("PATCH", "shop", {
     name: form.name.trim(), business_type: form.business_type, phone: form.phone.trim() || null, address: form.address.trim() || null, allow_negative_stock: negative, cashier_discount_limit: limit,
+    auto_reminders: auto, vat_rate: charges ? rate : null, vat_number: form.vat_number.trim() || null,
   }), { onSuccess: () => toast(t("common.saved")) });
   const fieldError = useFieldError(save.error);
   return (
@@ -89,8 +92,16 @@ function ShopForm({ details }: { details: ShopDetails }) {
         <div className="space-y-4">
           <NumberField label={t("settings.discount")} value={form.limit} onChange={set("limit")} error={fieldError("cashier_discount_limit")} className="max-w-28" />
           <label className="flex cursor-pointer gap-3"><input type="checkbox" className="mt-1 size-5 accent-green" checked={negative} onChange={(e) => setNegative(e.target.checked)} /><span><span className="font-medium">{t("settings.negative")}</span><span className="block text-ink-2">{t("settings.negative.hint")}</span></span></label>
+          <label className="flex cursor-pointer gap-3"><input type="checkbox" className={check} checked={auto} onChange={(e) => setAuto(e.target.checked)} /><span><span className="font-medium">{t("settings.auto_reminders")}</span><span className="block text-ink-2">{t(!details.sms ? "settings.auto_reminders.off" : details.plan.features.includes("auto_reminders") ? "settings.auto_reminders.hint" : "settings.auto_reminders.plan")}</span></span></label>
+        </div>
+      </Group>
+      <Group title={t("vat.title")}>
+        <div className="space-y-4">
+          <label className="flex cursor-pointer gap-3"><input type="checkbox" className={check} checked={charges} onChange={(e) => setCharges(e.target.checked)} /><span className="font-medium">{t("vat.charge")}</span></label>
+          {charges && <NumberField required label={t("vat.rate")} hint={t("vat.rate.hint")} value={form.vat_rate} onChange={set("vat_rate")} error={fieldError("vat_rate")} className="max-w-28" />}
+          {charges && <TextField optional label={t("vat.number")} value={form.vat_number} onChange={set("vat_number")} maxLength={20} />}
           <ErrorNote error={save.error} />
-          <Button type="submit" look="primary" busy={save.isPending} disabled={!form.name.trim() || !limit}>{t("common.save")}</Button>
+          <Button type="submit" look="primary" busy={save.isPending} disabled={!form.name.trim() || !limit || (charges && !rate)}>{t("common.save")}</Button>
         </div>
       </Group>
     </form>
