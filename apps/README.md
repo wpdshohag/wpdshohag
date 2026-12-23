@@ -41,7 +41,7 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 |---|---|---|
 | `apps/api: vendor/bin/pest` | Accounting, tenant isolation, permissions, idempotency, parallel sales, returns, cash book, staff, offline sales, import and export, sizes, expiry, serial numbers, instalments, purchase returns, plans and payments, platform panel, SMS, notices, VAT and its forms, branches and transfers, quotations, deliveries, wages, attendance, commission, the assistant | database `dokanos_test` |
 | `apps/web: npm test` | Exact money arithmetic, pasted tables, offline stock and sync rules | |
-| `apps/web: npm run e2e` | A shopkeeper's first day, staff, returns, cash count, sizes, expiry, IMEI, instalments, buying a plan, support, VAT, VAT forms, a second branch, quotation to courier settlement, wages, attendance, commission, ready-made questions and selling without internet, in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
+| `apps/web: npm run e2e` | A shopkeeper's first day, staff, returns, cash count, sizes, expiry, IMEI, instalments, buying a plan, support, VAT, VAT forms, a second branch, quotation to courier settlement, wages, attendance, commission, ready-made questions and selling without internet and the front page, in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
 
 ## How the money stays right
 
@@ -95,6 +95,14 @@ What staff do there is written to an append-only log. There is no two-factor sig
 - Every free question counts against the plan and costs the platform money. Check the limits in the panel against real use before launch.
 - The default model, Claude Opus 5.6, needs 30-day data retention at Anthropic. Say so in the privacy terms. A question the model declines is retried on Anthropic's fallback model.
 - It has not been tried with a real key yet; the tests use recorded forms of the documented answers.
+
+## The front page
+
+- `/` shows the front page to a visitor and the shop to its people (`web/components/home-gate.tsx`). The installed app and a browser that had a shop open skip it. `/welcome` always shows it.
+- Its words, in Bangla and English, are in `web/components/landing/copy.ts`. Prices, limits, trial days and the support phone come from `GET /api/v1/plans`, so a change in the panel shows there at once.
+- The figures of "one day in the shop" add up. `day.tsx` says how; change one and check the others.
+- Search engines may list it only when `APP_ENV=production`. Set `NEXT_PUBLIC_SITE_URL` when building for the final domain.
+- The two pictures in `web/public/landing` are real screens of the example shop.
 
 ## Decisions that differ from the first plan
 

@@ -12,6 +12,7 @@ test("a new shopkeeper sells on credit, collects, cancels and reads the profit",
   page.on("console", (message) => { if (message.type() === "error" && !/401|422/.test(message.text())) problems.push(message.text()); });
 
   await page.goto("/");
+  await page.getByRole("banner").getByRole("link", { name: "লগইন" }).click();
   await expect(page).toHaveURL(/login/);
   await page.getByRole("link", { name: "নতুন অ্যাকাউন্ট" }).click();
   await expect(page).toHaveURL(/signup/); // The login page has a field with the same label.

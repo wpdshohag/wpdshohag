@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Plan;
 use App\Models\PlatformSetting;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
@@ -169,4 +170,12 @@ test('BILL-6: when the payment page does not open, no bill stays behind and no s
     $answer = $shop->post('billing/pay', ['plan' => 'starter', 'months' => 1, 'gateway' => 'sslcommerz'])->assertStatus(422)->assertJsonPath('code', 'gateway_unreachable');
     expect($answer->getContent())->not->toContain('hidden-word');
     $shop->get('billing')->assertJsonPath('data.invoices.0.status', 'void');
+});
+
+test('the front page reads the current prices without an account, and nothing about any shop', function () {
+    shop();
+    Plan::whereKey('starter')->update(['monthly_price' => '179']);
+    PlatformSetting::write('support_phone', '01711000000');
+    $answer = $this->getJson('/api/v1/plans')->assertOk()->assertJsonPath('data.plans.1.monthly_price', '179.00')->assertJsonPath('data.support_phone', '01711000000');
+    expect(array_keys($answer->json('data')))->toBe(['plans', 'trial_days', 'support_phone', 'assistant']);
 });

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
+use App\Models\PlatformSetting;
 use App\Models\SubscriptionInvoice;
 use App\Models\SubscriptionPayment;
 use App\Services\Audit;
@@ -11,12 +12,24 @@ use App\Services\Billing\BillingService;
 use App\Services\Billing\Entitlements;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
 class BillingController extends Controller
 {
     public function __construct(private BillingService $billing, private Entitlements $plan, private TenantContext $context) {}
+
+    /** What the public front page shows. No one is signed in here, so it holds nothing about any shop. */
+    public function offers()
+    {
+        return $this->data([
+            'plans' => $this->plans(),
+            'trial_days' => config('dokanos.billing.trial_days'),
+            'support_phone' => PlatformSetting::read('support_phone'),
+            'assistant' => (bool) config('dokanos.assistant.key'),
+        ]);
+    }
 
     public function show()
     {
@@ -25,7 +38,7 @@ class BillingController extends Controller
         return $this->data([
             'current' => ['plan' => $current['plan']->id, 'status' => $current['status'], 'ends_at' => $current['ends_at']],
             'usage' => $this->plan->usage(),
-            'plans' => Plan::orderBy('position')->get()->map(fn (Plan $p) => $p->only('id', 'name_bn', 'name_en', 'monthly_price', 'max_products', 'max_staff', 'monthly_sms', 'max_branches', 'monthly_questions', 'features')),
+            'plans' => $this->plans(),
             'months' => config('dokanos.billing.months'),
             // Questions are part of a plan only where the assistant can answer them.
             'assistant' => (bool) config('dokanos.assistant.key'),
@@ -115,5 +128,10 @@ class BillingController extends Controller
     private function payment(SubscriptionPayment $payment): array
     {
         return $payment->only('id', 'gateway', 'status', 'amount', 'channel', 'transaction_id', 'note', 'created_at');
+    }
+
+    private function plans(): Collection
+    {
+        return Plan::orderBy('position')->get()->map(fn (Plan $plan) => $plan->only('id', 'name_bn', 'name_en', 'monthly_price', 'max_products', 'max_staff', 'monthly_sms', 'max_branches', 'monthly_questions', 'features'));
     }
 }

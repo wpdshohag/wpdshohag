@@ -33,7 +33,7 @@
   --radius-lg: 8px;
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"], .landing .night {
   --color-page: #101613;
   --color-sheet: #171f1b;
   --color-sunk: #202a25;
@@ -76,6 +76,9 @@
   background-repeat: no-repeat;
   background-position: var(--rule-x, 6.5rem) 0;
 }
+
+/* The front page at "/" is not for someone whose shop is about to open. See HomeGate. */
+html[data-member] .visitor-only { visibility: hidden; }
 
 @media (prefers-reduced-motion: no-preference) {
   dialog[open] { animation: rise 140ms ease-out; }

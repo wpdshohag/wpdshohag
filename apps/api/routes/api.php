@@ -35,6 +35,9 @@ Route::prefix('auth')->group(function () {
     Route::post('password', [AuthController::class, 'resetPassword'])->middleware('throttle:login');
 });
 
+// Prices for the public front page.
+Route::get('plans', [BillingController::class, 'offers'])->middleware('throttle:60,1');
+
 // Called by the payment company, so no one is signed in. See BillingController::callback.
 Route::post('billing/sslcommerz/{result}', [BillingController::class, 'callback'])->whereIn('result', ['success', 'fail', 'cancel', 'ipn'])->middleware('throttle:120,1');
 
