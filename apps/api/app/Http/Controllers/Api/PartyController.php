@@ -19,6 +19,7 @@ use App\Services\MoneyService;
 use App\Services\RecordService;
 use App\Services\ReportService;
 use App\Support\Decimal;
+use App\Support\Phone;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -130,7 +131,8 @@ class PartyController extends Controller
                 ->where('b.balance', '>', 0)->where('customers.due_date', '<=', $this->reports->today()))
             ->when($filters['search'] ?? null, function ($q, $search) use ($table) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
-                $q->where(fn ($q) => $q->where("{$table}.name", 'ilike', $like)->orWhere("{$table}.phone", 'like', $like));
+                $digits = Phone::latinDigits($like);
+                $q->where(fn ($q) => $q->where("{$table}.name", 'ilike', $like)->orWhere("{$table}.phone", 'like', $digits));
             })
             ->orderByRaw('coalesce(b.balance, 0) DESC')->orderBy("{$table}.name")->paginate($filters['per_page'] ?? 30);
 

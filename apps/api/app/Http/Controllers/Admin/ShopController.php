@@ -11,6 +11,7 @@ use App\Models\Tenant;
 use App\Services\Billing\BillingService;
 use App\Services\Billing\Entitlements;
 use App\Services\PlatformLog;
+use App\Support\Phone;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -26,8 +27,9 @@ class ShopController extends Controller
         $page = Tenant::query()->with('owner:id,name,phone')->leftJoin('subscriptions as s', 's.tenant_id', '=', 'tenants.id')->select('tenants.*')
             ->when($filters['search'] ?? null, function ($q, $search) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
-                $q->where(fn ($q) => $q->where('tenants.name', 'ilike', $like)->orWhere('tenants.phone', 'like', $like)
-                    ->orWhereHas('owner', fn ($q) => $q->where('name', 'ilike', $like)->orWhere('phone', 'like', $like)));
+                $digits = Phone::latinDigits($like);
+                $q->where(fn ($q) => $q->where('tenants.name', 'ilike', $like)->orWhere('tenants.phone', 'like', $digits)
+                    ->orWhereHas('owner', fn ($q) => $q->where('name', 'ilike', $like)->orWhere('phone', 'like', $digits)));
             })
             ->when($filters['filter'] ?? null, fn ($q, $filter) => match ($filter) {
                 'paid' => $q->where('s.paid_until', '>', $now),

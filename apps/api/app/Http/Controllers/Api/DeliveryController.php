@@ -8,6 +8,7 @@ use App\Models\CourierSettlement;
 use App\Models\Delivery;
 use App\Models\Sale;
 use App\Services\DeliveryService;
+use App\Support\Phone;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -30,8 +31,9 @@ class DeliveryController extends Controller
             ->when($filters['courier'] ?? null, fn ($q, $courier) => $q->where('courier', $courier))
             ->when($filters['search'] ?? null, function ($q, $search) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
-                $q->where(fn ($q) => $q->where('recipient', 'ilike', $like)->orWhere('phone', 'like', $like)->orWhere('tracking', 'ilike', $like)
-                    ->orWhereHas('sale', fn ($s) => $s->where('number', 'ilike', $like)));
+                $digits = Phone::latinDigits($like);
+                $q->where(fn ($q) => $q->where('recipient', 'ilike', $like)->orWhere('phone', 'like', $digits)->orWhere('tracking', 'ilike', $digits)
+                    ->orWhereHas('sale', fn ($s) => $s->where('number', 'ilike', $digits)));
             })
             ->latest('created_at')->orderByDesc('id')->paginate(30);
 

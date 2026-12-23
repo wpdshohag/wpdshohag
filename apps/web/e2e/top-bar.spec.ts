@@ -18,6 +18,7 @@ test("a customer is found from any page, and dark mode is one tap away", async (
 
   // A number in Bangla digits, tapped this time, straight from one customer to another.
   await search.fill("০১৭১১");
+  await expect(page.getByRole("option")).toHaveCount(1);
   await page.getByRole("option", { name: "রিনা আক্তার" }).click();
   await expect(page.getByRole("heading", { name: "রিনা আক্তার" })).toBeVisible();
   await expect(page.getByRole("option")).toHaveCount(0);
