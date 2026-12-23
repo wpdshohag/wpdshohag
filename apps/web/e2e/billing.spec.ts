@@ -37,11 +37,26 @@ test("a shop pays for a plan, asks for help and charges VAT", async ({ page, bro
   await expect(dialog).toBeHidden();
   await expect(page.getByText("ফ্রি ট্রায়াল চলছে")).toBeVisible();
 
-  await admin.goto("/admin/payments");
+  // The overview says what waits, and leads there.
+  await admin.goto("/admin");
+  const work = admin.getByRole("link", { name: /পেমেন্ট মিলিয়ে দেখা/ });
+  await expect(work).toContainText("৳৫৯৭");
+  await work.click();
+  await expect(admin).toHaveURL(/\/admin\/payments$/);
   const row = admin.getByRole("listitem").filter({ hasText: `TRX88${mark}ABC` });
   await row.getByRole("button", { name: "টাকা পেয়েছি" }).click();
   await click(admin, "হ্যাঁ, পেয়েছি");
   await expect(row).toBeHidden();
+  await admin.goto("/admin");
+  await expect(admin.locator("figure").first().getByRole("button").last()).toHaveAccessibleName(isMobile ? /৳৫৯৭$/ : /৳১,১৯৪$/);
+  await expect(admin.getByRole("listitem").filter({ hasText: "টাকা মেনে নিয়েছেন" }).first()).toContainText(`দোকান ${mark}`);
+  await admin.getByRole("link", { name: `দোকান ${mark}`, exact: true }).first().click();
+  await expect(admin.getByText("১ দিনের ১ দিন ব্যবহার করেছে")).toBeVisible();
+  for (const path of ["/admin", "/admin/shops", "/admin/shops?filter=care", "/admin/activity", "/admin/payments", "/admin/settings"]) {
+    await admin.goto(path);
+    await admin.waitForLoadState("networkidle");
+    expect(await admin.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
+  }
   await page.reload();
   await expect(page.getByText("চালু আছে")).toBeVisible();
   await expect(page.getByRole("heading", { name: "স্টার্টার" })).toBeVisible();

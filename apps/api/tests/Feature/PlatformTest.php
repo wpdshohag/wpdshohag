@@ -4,6 +4,7 @@ use App\Models\PlatformAdmin;
 use App\Support\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 test('ADM-1: a shop account can never open the platform panel, and staff can never open a shop', function () {
     $shop = shop();
@@ -69,7 +70,7 @@ test('ADM-2: the panel shows shops as customers, never what they sell', function
     $admin('GET', 'shops?search=karim')->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.plan.status', 'trial')->assertJsonPath('data.0.owner.phone', $shop->user->phone);
     $detail = $admin('GET', "shops/{$shop->id}")->assertOk()->getContent();
     expect($detail)->not->toContain('Secret')->not->toContain('98765.43');
-    $admin('GET', 'overview')->assertOk()->assertJsonPath('data.shops', 1)->assertJsonPath('data.on_trial', 1)->assertJsonPath('data.monthly_value', '0.00');
+    $admin('GET', 'overview')->assertOk()->assertJsonPath('data.shops', 1)->assertJsonPath('data.standing.trial', 1)->assertJsonPath('data.income.monthly_value', '0.00');
     $admin('GET', 'health')->assertOk()->assertJsonPath('data.sms.connected', false)->assertJsonPath('data.daily_run_ok', false)->assertJsonPath('data.gateways', []);
 
     // Not even the database would show it.
@@ -82,7 +83,7 @@ test('ADM-3: free days, blocking and settings work and are written down', functi
     $admin = platformAdmin();
     $admin('POST', "shops/{$shop->id}/days", ['plan' => 'premium', 'days' => 30, 'reason' => 'Sorry for the trouble'])->assertOk()->assertJsonPath('data.plan.id', 'premium');
     $shop->get('shop')->assertJsonPath('data.plan.status', 'active');
-    $admin('GET', 'overview')->assertJsonPath('data.paying', 0);
+    $admin('GET', 'overview')->assertJsonPath('data.standing.paying', 0)->assertJsonPath('data.standing.gifted', 1)->assertJsonPath('data.income.monthly_value', '0.00');
 
     $admin('POST', "shops/{$shop->id}/block", ['reason' => 'Fraud'])->assertOk();
     $shop->get('products')->assertForbidden()->assertJsonPath('code', 'shop_blocked');
@@ -121,4 +122,88 @@ test('ADM-5: phone numbers in the settings can be left empty and cleared again',
     $admin('PATCH', 'settings', ['bkash' => null, 'nagad' => null, 'support_phone' => '01712345678'])->assertOk()->assertJsonPath('data.support_phone', '01712345678');
     shop()->get('billing')->assertJsonMissingPath('data.gateways.transfer');
     $admin('PATCH', 'settings', ['bkash' => null, 'nagad' => null, 'support_phone' => null])->assertOk()->assertJsonPath('data.support_phone', null);
+});
+
+/** A paid bill as BillingService leaves it. */
+function paidBill(Shop $shop, string $plan, string $price, string $paidAt, ?string $until = null): void
+{
+    TenantContext::asPlatform(function () use ($shop, $plan, $price, $paidAt, $until) {
+        DB::table('subscription_invoices')->insert([
+            'id' => (string) Str::uuid7(), 'tenant_id' => $shop->id, 'number' => 'T-'.Str::random(8), 'plan_id' => $plan, 'months' => 1, 'monthly_price' => $price, 'amount' => $price,
+            'status' => 'paid', 'paid_at' => $paidAt, 'created_at' => $paidAt, 'updated_at' => $paidAt,
+        ]);
+        if ($until) {
+            DB::table('subscriptions')->where('tenant_id', $shop->id)->update(['plan_id' => $plan, 'monthly_price' => $price, 'paid_until' => $until]);
+        }
+    });
+}
+
+test('ADM-7: income is compared with the same days of last month, in Bangladesh time', function () {
+    $this->travelTo('2027-02-10 06:00:00');
+    [$a, $b] = [shop(), shop()];
+    paidBill($a, 'starter', '199.00', '2027-01-31 18:30:00+00', '2027-03-01 00:00:00+00'); // Already 1 February in Dhaka.
+    paidBill($b, 'premium', '699.00', '2027-02-05 06:00:00+00', '2027-03-05 00:00:00+00');
+    paidBill($a, 'starter', '199.00', '2027-01-09 06:00:00+00');
+    paidBill($a, 'starter', '199.00', '2027-01-20 06:00:00+00'); // Later in the month than today, so not compared.
+
+    $income = platformAdmin()('GET', 'overview')->assertOk()->json('data.income');
+    expect($income)->toMatchArray(['this_month' => '898.00', 'last_month_so_far' => '199.00', 'monthly_value' => '898.00'])
+        ->and($income['months'])->toHaveCount(12)
+        ->and($income['months'][11])->toBe(['month' => '2027-02', 'amount' => '898.00', 'bills' => 2])
+        ->and($income['months'][10]['amount'])->toBe('398.00')->and($income['months'][0])->toBe(['month' => '2026-03', 'amount' => '0.00', 'bills' => 0])
+        ->and(array_column($income['plans'], 'shops', 'id'))->toBe(['starter' => 1, 'business' => 0, 'premium' => 1]);
+});
+
+test('ADM-8: shops that need a talk are listed once, the most urgent first', function () {
+    $this->travelTo('2027-02-10 06:00:00');
+    $names = ['fine', 'quiet', 'left', 'trial', 'ending', 'grace', 'blocked'];
+    $shops = array_combine($names, array_map(fn ($name) => shop(['name' => $name]), $names));
+    $set = function (string $name, array $plan, string $used = '2027-02-10') use ($shops) {
+        TenantContext::asPlatform(fn () => DB::table('subscriptions')->where('tenant_id', $shops[$name]->id)->update($plan));
+        DB::table('tenants')->where('id', $shops[$name]->id)->update(['last_used_on' => $used]);
+    };
+    $over = ['trial_ends_at' => '2027-01-20 00:00:00+00'];
+    $set('fine', $over);
+    $set('quiet', $over, '2027-02-03');
+    $set('left', $over, '2027-01-01');
+    $set('trial', ['trial_ends_at' => '2027-02-12 00:00:00+00'], '2027-02-02');
+    $set('ending', $over + ['paid_until' => '2027-02-15 00:00:00+00', 'plan_id' => 'starter', 'monthly_price' => 199]);
+    $set('grace', $over + ['paid_until' => '2027-02-08 20:00:00+00', 'plan_id' => 'starter', 'monthly_price' => 199]);
+    $set('blocked', $over, '2027-02-03');
+    DB::table('tenants')->where('id', $shops['blocked']->id)->update(['blocked_at' => now()]);
+
+    $admin = platformAdmin();
+    $list = collect($admin('GET', 'shops?filter=care')->assertOk()->assertJsonPath('meta.total', 4)->json('data'));
+    expect($list->map(fn ($shop) => [$shop['name'], $shop['care']['reason'], $shop['care']['date']])->all())->toBe([
+        ['grace', 'grace', '2027-02-09'], ['ending', 'plan_ending', '2027-02-15'], ['trial', 'trial_ending', '2027-02-12'], ['quiet', 'quiet', '2027-02-03'],
+    ]);
+    $admin('GET', 'shops?filter=care&search=quiet')->assertJsonPath('meta.total', 1);
+    $admin('GET', 'shops')->assertJsonPath('data.0.care', null);
+
+    // Everyone stands in one place, and a blocked shop is also counted apart.
+    $view = $admin('GET', 'overview')->json('data');
+    expect($view['standing'])->toBe(['paying' => 1, 'gifted' => 0, 'trial' => 1, 'grace' => 1, 'free' => 4, 'blocked' => 1])->and($view['shops'])->toBe(7)
+        ->and($view['trials'])->toBe(['days' => 90, 'ended' => 6, 'bought' => 0]);
+});
+
+test('ADM-9: a shop counts once on each day it is used, also after it opened new books', function () {
+    $this->travelTo('2027-02-09 06:00:00');
+    $shop = shop();
+    $shop->get('products')->assertOk();
+    $shop->get('products')->assertOk();
+    $this->travelTo('2027-02-09 19:00:00'); // 1 at night on the 10th in Dhaka.
+    $shop->get('products')->assertOk();
+    $books = $shop->post('shop/reset', ['password' => 'secret-pass'])->json('data.id');
+    (new Shop($books, $shop->user))->get('products')->assertOk();
+    $idle = shop();
+
+    $admin = platformAdmin();
+    $growth = $admin('GET', 'overview?days=30')->assertOk()->json('data.growth');
+    expect(array_slice($growth['daily'], -3))->toBe([
+        ['date' => '2027-02-08', 'new' => 0, 'used' => null], ['date' => '2027-02-09', 'new' => 1, 'used' => 1], ['date' => '2027-02-10', 'new' => 1, 'used' => 1],
+    ])->and($growth['daily'])->toHaveCount(30)->and($growth['new'])->toBe(2)->and($growth['counted_since'])->toBe('2027-02-09');
+    $admin('GET', 'overview?days=7')->assertStatus(422);
+    $admin('GET', "shops/{$books}")->assertJsonPath('data.days_used', ['2027-02-09', '2027-02-10']);
+    $admin('GET', "shops/{$idle->id}")->assertJsonPath('data.days_used', []);
+    $admin('GET', 'waiting')->assertExactJson(['data' => ['payments' => 0, 'tickets' => 0]]);
 });

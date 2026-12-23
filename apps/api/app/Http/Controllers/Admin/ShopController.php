@@ -10,6 +10,7 @@ use App\Models\SupportTicket;
 use App\Models\Tenant;
 use App\Services\Billing\BillingService;
 use App\Services\Billing\Entitlements;
+use App\Services\PlatformFigures;
 use App\Services\PlatformLog;
 use App\Support\Phone;
 use Illuminate\Http\Request;
@@ -18,20 +19,23 @@ use Illuminate\Validation\Rule;
 /** Shops as customers of the platform. Their sales, stock and khata are out of reach here on purpose. */
 class ShopController extends Controller
 {
-    public function __construct(private Entitlements $plan, private PlatformLog $log) {}
+    public function __construct(private Entitlements $plan, private PlatformLog $log, private PlatformFigures $figures) {}
 
     public function index(Request $request)
     {
-        $filters = $request->validate(['search' => ['nullable', 'string', 'max:100'], 'filter' => ['nullable', 'in:trial,paid,ended,blocked']]);
+        $filters = $request->validate(['search' => ['nullable', 'string', 'max:100'], 'filter' => ['nullable', 'in:care,trial,paid,ended,blocked']]);
         $now = now();
-        $page = Tenant::query()->open()->with('owner:id,name,phone')->leftJoin('subscriptions as s', 's.tenant_id', '=', 'tenants.id')->select('tenants.*')
+        $filter = $filters['filter'] ?? null;
+        $shops = $filter === 'care' ? $this->figures->needCare() : Tenant::query()->open()->select('tenants.*');
+        $page = $shops->with('owner:id,name,phone')->leftJoin('subscriptions as s', 's.tenant_id', '=', 'tenants.id')
             ->when($filters['search'] ?? null, function ($q, $search) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
                 $digits = Phone::latinDigits($like);
                 $q->where(fn ($q) => $q->where('tenants.name', 'ilike', $like)->orWhere('tenants.phone', 'like', $digits)
                     ->orWhereHas('owner', fn ($q) => $q->where('name', 'ilike', $like)->orWhere('phone', 'like', $digits)));
             })
-            ->when($filters['filter'] ?? null, fn ($q, $filter) => match ($filter) {
+            ->when($filter, fn ($q, $filter) => match ($filter) {
+                'care' => $q,
                 'paid' => $q->where('s.paid_until', '>', $now),
                 'trial' => $q->where('s.trial_ends_at', '>', $now)->where(fn ($q) => $q->whereNull('s.paid_until')->orWhere('s.paid_until', '<=', $now)),
                 'ended' => $q->where(fn ($q) => $q->whereNull('s.paid_until')->orWhere('s.paid_until', '<=', $now))->where(fn ($q) => $q->whereNull('s.trial_ends_at')->orWhere('s.trial_ends_at', '<=', $now)),
@@ -48,6 +52,7 @@ class ShopController extends Controller
 
         return $this->data($this->present($tenant) + [
             'address' => $tenant->address, 'phone' => $tenant->phone, 'blocked_reason' => $tenant->blocked_reason,
+            'days_used' => $this->figures->daysUsed($tenant), 'counted_since' => $this->figures->countedSince(),
             'plans' => Plan::where('id', '<>', Plan::FREE)->orderBy('position')->get(['id', 'name_bn', 'name_en'])->map->only('id', 'name_bn', 'name_en'),
             'invoices' => SubscriptionInvoice::where('tenant_id', $shop)->latest()->limit(24)->get()->map->only('id', 'number', 'plan_id', 'months', 'amount', 'status', 'paid_at', 'period_until', 'created_at'),
             'tickets' => SupportTicket::where('tenant_id', $shop)->latest('last_message_at')->limit(10)->get()->map->only('id', 'subject', 'status', 'last_message_at'),
@@ -94,6 +99,8 @@ class ShopController extends Controller
             'last_used_on' => $tenant->last_used_on?->toDateString(), 'is_blocked' => $tenant->blocked_at !== null,
             'owner' => $tenant->owner?->only('name', 'phone'),
             'plan' => $plan['plan']->only('id', 'name_bn', 'name_en') + ['status' => $plan['status'], 'ends_at' => $plan['ends_at']],
+            // Only in the list of shops that need a talk.
+            'care' => $tenant->hasAttribute('care') ? ['reason' => $tenant->care, 'date' => $tenant->care_date] : null,
         ];
     }
 }

@@ -84,6 +84,7 @@ What staff do there is written to an append-only log. There is no two-factor sig
 - A person's first shop gets a 14-day trial, and an ended plan keeps working for 7 more days. Changing plan turns the unused value into days.
 - **A payment counts only after this server has checked it.** With SSLCommerz that is its validation API; the browser's return is only a hint. A wrong amount or a risky card waits for a person.
   Without a gateway, the shop sends money to the bKash or Nagad number from the panel's settings and types the transaction ID, and staff confirm it. One ID pays once.
+- **The panel's first page** shows income against the same days of last month, what waits for staff, and which shops to call: a plan or trial about to end, or a shop not opened for a week. `PlatformFigures` holds the rules. `shop_days` keeps one row for each day a shop was opened, and nothing of what it did.
 - Prices, limits, numbers and the support phone are changed in the panel, not in code.
 - **SMS** are counted against the plan. When a provider gives no clear answer, the message is shown as "not sure" and is not sent again by itself.
 - **The SMS account** (BulkSMSBD or sms.net.bd) is typed in the panel under settings. The key is stored encrypted, is never shown again and is not logged. From then on sign-up and

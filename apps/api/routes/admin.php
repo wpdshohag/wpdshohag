@@ -17,6 +17,7 @@ Route::middleware(['auth:platform', 'platform'])->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
 
     Route::get('overview', [OverviewController::class, 'show']);
+    Route::get('waiting', [OverviewController::class, 'waiting']);
     Route::get('health', [OverviewController::class, 'health']);
     Route::get('events', [OverviewController::class, 'events']);
 
