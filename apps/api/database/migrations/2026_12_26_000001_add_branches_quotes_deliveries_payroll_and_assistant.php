@@ -123,9 +123,13 @@ return new class extends Migration
             $table->decimal('received', 14, 2);
             $table->string('method', 20);
             $table->string('reference', 60)->nullable();
+            // What the courier kept, as an expense of the shop.
+            $table->uuid('expense_id')->nullable();
+            $table->string('status', 20)->default('posted');
+            $table->timestampTz('updated_at')->nullable();
+            $this->belongsTo($table, 'expense_id', 'expenses');
         });
         DB::statement('ALTER TABLE courier_settlements ADD CONSTRAINT settlement_totals CHECK (gross = charge + received AND charge >= 0 AND received >= 0)');
-        TenantSchema::appendOnly('courier_settlements');
 
         $this->tenantTable('deliveries', function (Blueprint $table) {
             $table->uuid('branch_id');
@@ -163,7 +167,6 @@ return new class extends Migration
     {
         $this->tenantTable('workers', function (Blueprint $table) {
             $table->uuid('branch_id')->nullable();
-            $table->uuid('membership_id')->nullable();
             $table->string('name', 120);
             $table->string('phone', 14)->nullable();
             $table->string('job', 80)->nullable();
@@ -171,7 +174,6 @@ return new class extends Migration
             $table->date('joined_on')->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestampsTz();
-            $table->foreign('membership_id')->references('id')->on('tenant_user_memberships');
             $this->belongsTo($table, 'branch_id', 'branches');
         });
         $this->tenantTable('pay_entries', function (Blueprint $table) {

@@ -37,6 +37,11 @@ class Sale extends TenantModel
         return $this->hasMany(Payment::class);
     }
 
+    public function deliveries(): HasMany
+    {
+        return $this->hasMany(Delivery::class);
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class)->withTrashed();

@@ -75,7 +75,7 @@ final class Ledger
             'supplier_id' => $line->supplier_id,
         ])->all();
 
-        return $this->post($type, $lines, now(), memo: $memo, reverses: $original->id);
+        return $this->post($type, $lines, now(), memo: $memo, reverses: $original->id, branchId: $original->branch_id);
     }
 
     public function customerBalance(string $customerId): BigDecimal

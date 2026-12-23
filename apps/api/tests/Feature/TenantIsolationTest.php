@@ -22,7 +22,15 @@ test('SEC-1: every endpoint with a record ID answers "not found" for another sho
     $ticket = $other->post('support', ['subject' => 'Help', 'body' => 'x'])->assertCreated()->json('data');
     PlatformSetting::write('transfer_numbers', ['bkash' => '01700000000']);
     $payment = $other->post('billing/pay', ['plan' => 'starter', 'months' => 1, 'gateway' => 'transfer', 'channel' => 'bkash', 'sender' => '01711111111', 'transaction_id' => 'ABC1234567'])->assertCreated()->json('data.payment');
-    $ids = ['branch' => $branch, 'transfer' => $transfer['id'], 'ticket' => $ticket['id'], 'payment' => $payment['id'], 'lot' => $lot['id'], 'employee' => $employee['id'], 'variant' => $product['id'], 'customer' => $customer['id'], 'supplier' => $supplier['id'], 'sale' => $sale['id'], 'purchase' => $purchase['id'], 'expense' => $expense['id']];
+    $quote = $other->post('quotes', ['client_id' => (string) Str::uuid(), 'valid_until' => '2099-01-01', 'items' => [['name' => 'x', 'quantity' => '1', 'unit_price' => '1']]])->assertCreated()->json('data');
+    $delivery = $other->post("sales/{$sale['id']}/delivery", ['courier' => 'x', 'recipient' => 'x', 'phone' => '01711111111', 'address' => 'x', 'cod_amount' => '0'])->assertCreated()->json('data');
+    $debt = $other->sell($product, '1', ['customer_id' => $customer['id']])->assertCreated()->json('data');
+    $parcel = $other->post("sales/{$debt['id']}/delivery", ['courier' => 'x', 'recipient' => 'x', 'phone' => '01711111111', 'address' => 'x', 'cod_amount' => '102'])->json('data');
+    $other->post("deliveries/{$parcel['id']}/move", ['to' => 'delivered'])->assertOk();
+    $settlement = $other->post('settlements', ['client_id' => (string) Str::uuid(), 'deliveries' => [$parcel['id']], 'charge' => '0', 'method' => 'cash'])->assertCreated()->json('data');
+    $worker = $other->post('payroll/workers', ['name' => 'x', 'monthly_salary' => '1'])->assertCreated()->json('data');
+    $entry = $other->post("payroll/workers/{$worker['id']}/entries", ['client_id' => (string) Str::uuid(), 'kind' => 'bonus', 'amount' => '1'])->assertCreated()->json('data');
+    $ids = ['quote' => $quote['id'], 'delivery' => $delivery['id'], 'settlement' => $settlement['id'], 'worker' => $worker['id'], 'entry' => $entry['id'], 'branch' => $branch, 'transfer' => $transfer['id'], 'ticket' => $ticket['id'], 'payment' => $payment['id'], 'lot' => $lot['id'], 'employee' => $employee['id'], 'variant' => $product['id'], 'customer' => $customer['id'], 'supplier' => $supplier['id'], 'sale' => $sale['id'], 'purchase' => $purchase['id'], 'expense' => $expense['id']];
 
     $checked = 0;
     foreach (Route::getRoutes() as $route) {
@@ -33,7 +41,7 @@ test('SEC-1: every endpoint with a record ID answers "not found" for another sho
         }
         $path = Str::after(str_replace($match[0], $ids[$match[1]], $route->uri()), 'api/v1/');
         $method = $route->methods()[0];
-        expect($mine->call($method, $path, ['reason' => 'x', 'quantity' => '1', 'name' => 'x', 'client_id' => (string) Str::uuid(), 'amount' => '1', 'method' => 'cash', 'label' => 'x', 'sale_price' => '1', 'expires_on' => '2030-01-01', 'body' => 'x'])->status())
+        expect($mine->call($method, $path, ['reason' => 'x', 'quantity' => '1', 'name' => 'x', 'client_id' => (string) Str::uuid(), 'amount' => '1', 'method' => 'cash', 'label' => 'x', 'sale_price' => '1', 'expires_on' => '2030-01-01', 'body' => 'x', 'to' => 'sent', 'courier' => 'x', 'recipient' => 'x', 'phone' => '01711111111', 'address' => 'x', 'cod_amount' => '0'])->status())
             ->toBe(404, "{$method} {$path}");
         $checked++;
     }

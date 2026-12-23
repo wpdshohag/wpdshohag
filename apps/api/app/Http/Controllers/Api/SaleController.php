@@ -61,6 +61,7 @@ class SaleController extends Controller
         $data = $request->validate([
             'client_id' => ['required', 'uuid'],
             'customer_id' => ['nullable', 'uuid', 'prohibits:new_customer'],
+            'quote_id' => ['nullable', 'uuid'],
             'new_customer' => ['nullable', 'array:name,phone'],
             'new_customer.name' => ['required_with:new_customer', 'string', 'max:120'],
             'new_customer.phone' => ['required_with:new_customer', self::phoneRule()],
@@ -160,6 +161,7 @@ class SaleController extends Controller
             'items' => $sale->items->map(fn ($i) => $i->only('id', 'name', 'unit', 'quantity', 'unit_price', 'discount', 'line_total') + ['serials' => $i->serials ?? [], 'warranty_until' => $i->warranty_until?->toDateString()] + ['returned' => $returned[$i->id]->quantity ?? '0.000'])->all(),
             'returns' => $sale->returns->map(fn ($r) => $r->only('id', 'number', 'total', 'credited', 'refunded', 'method', 'restocked', 'reason', 'occurred_at') + ['user' => $r->user->name, 'serials' => $r->items->flatMap(fn ($i) => $i->serials ?? [])->values()->all()])->all(),
             'instalments' => $sale->instalments()->exists() ? app(InstalmentService::class)->parts($sale->id) : [],
+            'delivery' => $sale->deliveries()->whereNotIn('status', ['returned', 'cancelled'])->first()?->present(),
             'synced_at' => $sale->synced_at,
             'flags' => $this->context->can(Permission::ReverseSale) ? ($sale->flags ?? []) : [],
             'reviewed_at' => $sale->reviewed_at,
