@@ -13,6 +13,7 @@ use App\Models\SubscriptionPayment;
 use App\Models\SupportTicket;
 use App\Models\Tenant;
 use App\Services\Billing\BillingService;
+use App\Services\OtpService;
 use App\Services\Sms\SmsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -46,7 +47,7 @@ class OverviewController extends Controller
     }
 
     /** Each line is measured now. Nothing here is assumed to be fine. */
-    public function health(BillingService $billing, SmsService $sms)
+    public function health(BillingService $billing, SmsService $sms, OtpService $codes)
     {
         $daily = PlatformSetting::read('daily_run_at');
         $free = @disk_free_space(storage_path());
@@ -59,9 +60,9 @@ class OverviewController extends Controller
             'disk_free' => $free === false ? null : (int) $free,
             'daily_run_at' => $daily,
             'daily_run_ok' => $daily !== null && CarbonImmutable::parse($daily)->isAfter(now()->subHours(26)),
-            'sms' => ['connected' => $sms->isConnected(), 'driver' => config('dokanos.sms.driver'), 'last_day' => (int) $lastSms->total, 'failed' => (int) $lastSms->failed],
+            'sms' => ['connected' => $sms->isConnected(), 'last_day' => (int) $lastSms->total, 'failed' => (int) $lastSms->failed],
             'gateways' => array_keys($billing->openGateways()),
-            'codes' => config('dokanos.otp_driver'),
+            'codes' => $codes->driver(),
         ]);
     }
 

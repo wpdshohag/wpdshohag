@@ -75,8 +75,10 @@ function Sales() {
                           <span className="block truncate text-lg leading-snug font-medium">{sale.customer?.name ?? products(sale.products)}</span>
                           <span className="num block truncate text-sm text-ink-2">{sale.number}, {time(sale.occurred_at)}{sale.branch && `, ${sale.branch.name}`}{sale.customer && `, ${products(sale.products)}`}</span>
                         </span>
+                        <span className="flex shrink-0 flex-col-reverse items-end gap-1 sm:flex-row sm:items-center sm:gap-4">
                         {sale.status === "reversed" ? <Tag>{t("receipt.cancelled")}</Tag> : !isZero(sale.due) && <Tag tone="khata">{t("receipt.due")} {money(sale.due)}</Tag>}
-                        <span className={clsx("num w-20 text-right text-lg font-semibold sm:w-24", sale.status === "reversed" && "text-ink-3 line-through")}>{money(sale.total)}</span>
+                        <span className={clsx("num text-right text-lg font-semibold sm:w-24", sale.status === "reversed" && "text-ink-3 line-through")}>{money(sale.total)}</span>
+                        </span>
                       </Link>
                     </li>
                   ))}

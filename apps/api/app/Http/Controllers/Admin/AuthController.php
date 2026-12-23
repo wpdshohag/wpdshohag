@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Exceptions\DomainRuleException;
 use App\Http\Controllers\Controller;
 use App\Models\PlatformAdmin;
+use App\Services\AdminSetup;
 use App\Services\PlatformLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -32,6 +33,18 @@ class AuthController extends Controller
         $this->log->record('admin.signed_in');
 
         return $this->data($admin->only('id', 'name', 'email'));
+    }
+
+    /** The first account, made with the one-time link from the server. */
+    public function setup(Request $request, AdminSetup $setup)
+    {
+        $data = $request->validate([
+            'code' => ['required', 'string', 'max:100'], 'email' => ['required', 'email', 'max:190'],
+            'name' => ['required', 'string', 'max:120'], 'password' => ['required', 'string', 'max:200', Password::min(12)],
+        ]);
+        $setup->redeem($data['code'], ['email' => mb_strtolower(trim($data['email'])), 'name' => $data['name'], 'password' => $data['password']]);
+
+        return $this->login($request);
     }
 
     public function me(Request $request)

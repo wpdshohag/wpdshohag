@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, type Me } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useSave } from "@/lib/session";
@@ -12,17 +12,24 @@ import { Button, ErrorNote, TextField, useFieldError } from "./ui";
 
 /** Sign-up and password reset: prove the phone number, then set a password. */
 export function VerifyForm({ purpose }: { purpose: "register" | "reset" }) {
-  const { t } = useI18n();
+  const { t, count } = useI18n();
   const router = useRouter();
   const client = useQueryClient();
   const register = purpose === "register";
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [form, setForm] = useState({ phone: "", name: "", code: "", password: "" });
   const [testCode, setTestCode] = useState<string | null>(null);
+  // The server sends one code a minute to a number.
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (wait === 0) return;
+    const timer = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
   const set = (field: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [field]: value }));
 
   const send = useSave(() => api<{ data: { test_code: string | null } }>("POST", "auth/otp", { phone: form.phone, purpose }), {
-    onSuccess: ({ data }) => { setTestCode(data.test_code); setStep("code"); },
+    onSuccess: ({ data }) => { setTestCode(data.test_code); setStep("code"); setWait(60); },
   });
   const finish = useSave(() => api<{ data: Me }>("POST", register ? "auth/register" : "auth/password", {
     phone: form.phone, code: digits(form.code), password: form.password, ...(register && { name: form.name }),
@@ -51,7 +58,9 @@ export function VerifyForm({ purpose }: { purpose: "register" | "reset" }) {
           <PasswordField autoComplete="new-password" hint={t("auth.password.hint")} value={form.password} onChange={set("password")} error={finishError("password") && t("auth.password.hint")} />
           <ErrorNote error={finish.error} />
           <Button type="submit" look="primary" className="w-full text-lg" busy={finish.isPending}>{t(register ? "auth.finish" : "common.save")}</Button>
-          <Button look="quiet" onClick={() => { setStep("phone"); setTestCode(null); finish.reset(); }}>{t("auth.change_phone")}</Button>
+          <ErrorNote error={send.error} />
+          <Button className="w-full" busy={send.isPending} disabled={wait > 0} onClick={() => send.mutate()}>{wait > 0 ? t("auth.resend_in", { seconds: count(wait) }) : t("auth.resend")}</Button>
+          <Button look="quiet" onClick={() => { setStep("phone"); setTestCode(null); finish.reset(); send.reset(); }}>{t("auth.change_phone")}</Button>
         </form>
       )}
       <p className="pt-6 text-ink-2">{t("auth.have")} <Link href="/login" className="font-medium text-green underline underline-offset-4">{t("auth.login")}</Link></p>
