@@ -65,7 +65,7 @@ test('AUTH-3: a reset needs a fresh code and never reveals whether a number exis
 test('a test site shows sign-up codes only, and production never does', function () {
     config(['dokanos.otp_driver' => 'screen']);
     expect($this->postJson('/api/v1/auth/otp', ['phone' => '01712345678', 'purpose' => 'register'])->json('data.test_code'))->toMatch('/^\d{6}$/');
-    $this->postJson('/api/v1/auth/otp', ['phone' => '01812345678', 'purpose' => 'reset'])->assertStatus(503)->assertJsonPath('code', 'sms_not_connected');
+    $this->postJson('/api/v1/auth/otp', ['phone' => '01812345678', 'purpose' => 'reset'])->assertStatus(409)->assertJsonPath('code', 'sms_not_connected');
 
     app()->detectEnvironment(fn () => 'production');
     expect(fn () => app(OtpService::class)->send('01912345678', 'register'))->toThrow(DomainRuleException::class, 'No SMS provider');
@@ -78,5 +78,6 @@ test('AUTH-6: the person who holds the number takes over an account that a shop 
     otpFor('01712345678');
     $this->postJson('/api/v1/auth/register', ['phone' => '01712345678', 'code' => '123456', 'name' => 'Ali Hasan', 'password' => 'ali-chose-1'])
         ->assertCreated()->assertJsonPath('data.shops.0.id', $shop->id)->assertJsonPath('data.must_change_password', false);
+    $this->flushSession();
     $shop->post("employees/{$member['id']}/password", ['password' => 'shop-again'])->assertForbidden();
 });

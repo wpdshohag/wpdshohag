@@ -46,7 +46,7 @@ final class SmsService
             'phone' => $phone, 'purpose' => 'code', 'parts' => self::parts($text), 'status' => 'sending', 'provider' => config('dokanos.sms.driver'),
         ]), $text));
         if ($message->status === 'failed') {
-            throw new DomainRuleException('sms_failed', 'The SMS could not be sent.', 502);
+            throw new DomainRuleException('sms_failed', 'The SMS could not be sent.', 422);
         }
     }
 
@@ -78,7 +78,7 @@ final class SmsService
     private function assertConnected(): void
     {
         if (! $this->isConnected()) {
-            throw new DomainRuleException('sms_not_connected', 'No SMS provider is connected.', 503);
+            throw new DomainRuleException('sms_not_connected', 'No SMS provider is connected.', 409);
         }
     }
 }

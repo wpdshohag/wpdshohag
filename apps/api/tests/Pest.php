@@ -16,6 +16,7 @@ function shop(array $data = [], ?User $user = null): Shop
 {
     static $serial = 10000000;
     $user ??= User::create(['name' => 'Owner', 'phone' => '017'.$serial++, 'password' => 'secret-pass']);
+    app('auth')->forgetGuards();
     $id = test()->actingAs($user, 'web')->postJson('/api/v1/shops', $data + ['name' => 'Rahman Store', 'business_type' => 'grocery'])
         ->assertCreated()->json('data.id');
 
@@ -40,6 +41,9 @@ final class Shop
 
     public function call(string $method, string $path, array $data = [])
     {
+        // Guards keep the last person between requests of one test. A real request starts clean.
+        app('auth')->forgetGuards();
+
         return test()->actingAs($this->user, 'web')->json($method, "/api/v1/{$path}", $data, ['X-Shop-Id' => $this->id]);
     }
 

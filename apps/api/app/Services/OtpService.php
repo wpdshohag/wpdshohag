@@ -34,7 +34,7 @@ final class OtpService
             default => false,
         };
         if (! $allowed) {
-            throw new DomainRuleException('sms_not_connected', 'No SMS provider is connected, so a code cannot be sent.', 503);
+            throw new DomainRuleException('sms_not_connected', 'No SMS provider is connected, so a code cannot be sent.', 409);
         }
 
         $code = (string) random_int(100000, 999999);

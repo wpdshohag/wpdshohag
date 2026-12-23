@@ -14,6 +14,7 @@ use App\Models\Tenant;
 use App\Services\Audit;
 use App\Services\Billing\Entitlements;
 use App\Services\MoneyService;
+use App\Services\Sms\SmsService;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,7 @@ class ShopController extends Controller
 {
     private const TYPES = ['grocery', 'clothing', 'cosmetics', 'electronics', 'wholesale', 'other'];
 
-    public function __construct(private TenantContext $context, private Entitlements $plan) {}
+    public function __construct(private TenantContext $context, private Entitlements $plan, private SmsService $sms) {}
 
     public function store(Request $request, MoneyService $money, Audit $audit)
     {
@@ -57,6 +58,7 @@ class ShopController extends Controller
 
         return $this->data($tenant->only('id', 'name', 'business_type', 'phone', 'address', 'currency', 'timezone', 'allow_negative_stock', 'cashier_discount_limit', 'auto_reminders', 'vat_rate', 'vat_number') + [
             'plan' => $plan['plan']->only('id', 'name_bn', 'name_en', 'features') + ['status' => $plan['status'], 'ends_at' => $plan['ends_at']],
+            'sms' => $this->sms->isConnected(),
             // Each step is done only when the real record exists.
             'setup' => [
                 'product' => ProductVariant::query()->exists(),

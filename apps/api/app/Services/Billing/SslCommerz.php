@@ -52,7 +52,7 @@ final class SslCommerz implements PaymentGateway
         $page = $answer['GatewayPageURL'] ?? '';
         if (($answer['status'] ?? '') !== 'SUCCESS' || ! str_starts_with($page, 'https://')) {
             Log::warning('SSLCOMMERZ refused a session', ['payment' => $payment->id, 'reason' => $answer['failedreason'] ?? null]);
-            throw new DomainRuleException('gateway_unreachable', 'The payment page did not open.', 502);
+            throw new DomainRuleException('gateway_unreachable', 'The payment page did not open.', 422);
         }
 
         return $page;
@@ -104,7 +104,7 @@ final class SslCommerz implements PaymentGateway
     {
         Log::warning('SSLCOMMERZ did not answer', ['kind' => $problem instanceof ConnectionException ? 'connection' : class_basename($problem)]);
 
-        return new DomainRuleException('gateway_unreachable', 'The payment service did not answer.', 502);
+        return new DomainRuleException('gateway_unreachable', 'The payment service did not answer.', 422);
     }
 
     private function credentials(): array

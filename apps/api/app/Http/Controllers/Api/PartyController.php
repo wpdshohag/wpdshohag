@@ -93,7 +93,7 @@ class PartyController extends Controller
     {
         $result = $news->remind($customer);
         if ($result['status'] === 'failed') {
-            throw new DomainRuleException('sms_failed', 'The SMS could not be sent.', 502);
+            throw new DomainRuleException('sms_failed', 'The SMS could not be sent.', 422);
         }
 
         return $this->data(['sms' => $result['status']] + $this->present($customer->fresh(), $result['balance']), 201);

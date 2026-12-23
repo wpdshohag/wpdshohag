@@ -29,7 +29,7 @@ test('SMS-1: message parts are counted as the network charges them', function (s
 test('SMS-2: a reminder is called sent only when the provider took it', function () {
     $shop = shop(['name' => 'রহমান স্টোর']);
     $customer = $shop->customer(['phone' => '01711111111', 'opening_balance' => '1250']);
-    $shop->post("customers/{$customer['id']}/sms")->assertStatus(503)->assertJsonPath('code', 'sms_not_connected');
+    $shop->post("customers/{$customer['id']}/sms")->assertStatus(409)->assertJsonPath('code', 'sms_not_connected');
 
     useSms();
     $shop->post("customers/{$customer['id']}/sms")->assertCreated()->assertJsonPath('data.sms', 'sent');
@@ -44,7 +44,7 @@ test('SMS-2: a refused message is a failure and costs nothing', function () {
     $shop = shop();
     $customer = $shop->customer(['phone' => '01711111111', 'opening_balance' => '10']);
     useSms(['error' => 417, 'msg' => 'Insufficient balance']);
-    $shop->post("customers/{$customer['id']}/sms")->assertStatus(502)->assertJsonPath('code', 'sms_failed');
+    $shop->post("customers/{$customer['id']}/sms")->assertStatus(422)->assertJsonPath('code', 'sms_failed');
     expect(smsLog()->last()->only('status', 'error'))->toBe(['status' => 'failed', 'error' => 'provider_417']);
     $shop->get('billing')->assertJsonPath('data.usage.sms', 0);
     expect($shop->get("customers/{$customer['id']}")->json('meta.party.last_reminded_at'))->toBeNull();
@@ -71,7 +71,7 @@ test('SMS-3: the plan decides how many messages go out', function () {
 test('SMS-4: sign-in codes go out by SMS and are not kept in the log', function () {
     config(['dokanos.otp_driver' => 'sms']);
     $ask = fn () => $this->postJson('/api/v1/auth/otp', ['phone' => '01712345678', 'purpose' => 'register']);
-    $ask()->assertStatus(503)->assertJsonPath('code', 'sms_not_connected');
+    $ask()->assertStatus(409)->assertJsonPath('code', 'sms_not_connected');
 
     useSms();
     $this->travel(2)->minutes();

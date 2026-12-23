@@ -166,7 +166,7 @@ test('BILL-6: when the payment page does not open, no bill stays behind and no s
     useSslCommerz();
     Http::fake(['*' => Http::response(['status' => 'FAILED', 'failedreason' => 'Store Credential Error'])]);
     $shop = shop();
-    $answer = $shop->post('billing/pay', ['plan' => 'starter', 'months' => 1, 'gateway' => 'sslcommerz'])->assertStatus(502)->assertJsonPath('code', 'gateway_unreachable');
+    $answer = $shop->post('billing/pay', ['plan' => 'starter', 'months' => 1, 'gateway' => 'sslcommerz'])->assertStatus(422)->assertJsonPath('code', 'gateway_unreachable');
     expect($answer->getContent())->not->toContain('hidden-word');
     $shop->get('billing')->assertJsonPath('data.invoices.0.status', 'void');
 });
