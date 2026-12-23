@@ -19,6 +19,12 @@ return [
         ],
     ],
 
+    'assistant' => [
+        // Without a key the ready-made questions still work and free questions say that they are not connected.
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('ASSISTANT_MODEL', 'claude-opus-5-6'),
+    ],
+
     'sms' => [
         // none, log (local only) or smsnetbd
         'driver' => env('SMS_DRIVER', 'none'),

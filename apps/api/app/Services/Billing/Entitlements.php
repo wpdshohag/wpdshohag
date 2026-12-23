@@ -107,7 +107,7 @@ final class Entitlements
     /** Questions that got an answer, or may still get one. */
     private function questionsThisMonth(): int
     {
-        return AssistantQuestion::where('status', '<>', 'failed')
+        return AssistantQuestion::where(fn ($q) => $q->where('status', 'answered')->orWhere(fn ($q) => $q->where('status', 'asking')->where('created_at', '>', now()->subMinutes(10))))
             ->where('created_at', '>=', CarbonImmutable::now($this->context->tenant()->timezone)->startOfMonth()->utc())->count();
     }
 

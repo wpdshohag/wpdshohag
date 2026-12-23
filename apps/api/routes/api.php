@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AssistantController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\BranchController;
@@ -55,6 +56,10 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('pay', [BillingController::class, 'pay'])->middleware('throttle:10,60');
             Route::post('payments/{payment}/check', [BillingController::class, 'check'])->whereUuid('payment')->middleware('throttle:30,1');
         });
+
+        Route::get('assistant', [AssistantController::class, 'index']);
+        Route::get('assistant/facts/{fact}', [AssistantController::class, 'fact'])->where('fact', '[a-z_]+');
+        Route::post('assistant', [AssistantController::class, 'ask'])->middleware('throttle:10,1');
 
         Route::get('notices', [NoticeController::class, 'index']);
         Route::post('notices/seen', [NoticeController::class, 'seen']);

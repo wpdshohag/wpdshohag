@@ -34,7 +34,7 @@ return new class extends Migration
             $table->unsignedInteger('max_branches')->nullable();
             $table->unsignedInteger('monthly_questions')->default(0);
         });
-        foreach (['free' => [1, 0], 'starter' => [1, 20], 'business' => [3, 100], 'premium' => [null, 400]] as $id => [$branches, $questions]) {
+        foreach (['free' => [1, 0], 'starter' => [1, 10], 'business' => [3, 30], 'premium' => [null, 80]] as $id => [$branches, $questions]) {
             DB::table('plans')->where('id', $id)->update(['max_branches' => $branches, 'monthly_questions' => $questions]);
         }
 
@@ -206,7 +206,7 @@ return new class extends Migration
             $table->text('answer')->nullable();
             // asking, answered or failed
             $table->string('status', 20);
-            // The names of the reports the answer was read from.
+            // The reports the answer was read from, with their days.
             $table->jsonb('sources')->nullable();
             $table->unsignedInteger('input_tokens')->default(0);
             $table->unsignedInteger('output_tokens')->default(0);

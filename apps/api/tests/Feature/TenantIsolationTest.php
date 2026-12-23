@@ -36,7 +36,9 @@ test('SEC-1: every endpoint with a record ID answers "not found" for another sho
     foreach (Route::getRoutes() as $route) {
         if (! str_starts_with($route->uri(), 'api/v1/') || ! preg_match('/\{(\w+)\}/', $route->uri(), $match)
             // The payment company's callback and the platform panel are covered in BillingTest and PlatformTest.
-            || str_starts_with($route->uri(), 'api/v1/admin/') || $match[1] === 'result') {
+            || str_starts_with($route->uri(), 'api/v1/admin/') || $match[1] === 'result'
+            // The name of a report, not a record.
+            || $match[1] === 'fact') {
             continue;
         }
         $path = Str::after(str_replace($match[0], $ids[$match[1]], $route->uri()), 'api/v1/');
