@@ -31,8 +31,10 @@ export default function PurchasesPage() {
                 <li key={row.id}>
                   <Link href={`/purchases/view?id=${row.id}`} className="flex min-h-16 items-center gap-4 px-4 py-2 hover:bg-sunk lg:px-8">
                     <span className="min-w-0 flex-1"><span className="block truncate text-lg leading-snug font-medium">{row.supplier?.name ?? t("purchase.supplier.none")}</span><span className="num text-sm text-ink-2">{row.number}, {day(row.occurred_at)}</span></span>
-                    {!isZero(row.due) && <Tag tone="khata">{t("receipt.due")} {money(row.due)}</Tag>}
-                    <span className="num w-24 text-right text-lg font-semibold">{money(row.total)}</span>
+                    <span className="flex shrink-0 flex-col-reverse items-end gap-1 sm:flex-row sm:items-center sm:gap-4">
+                      {!isZero(row.due) && <Tag tone="khata">{t("receipt.due")} {money(row.due)}</Tag>}
+                      <span className="num text-right text-lg font-semibold sm:w-24">{money(row.total)}</span>
+                    </span>
                   </Link>
                 </li>
               ))}

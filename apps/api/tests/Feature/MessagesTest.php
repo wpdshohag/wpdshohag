@@ -77,10 +77,61 @@ test('SMS-4: sign-in codes go out by SMS and are not kept in the log', function 
     $this->travel(2)->minutes();
     $ask()->assertOk()->assertJsonPath('data.test_code', null);
     Http::assertSent(function ($request) use (&$code) {
-        return preg_match('/code: (\d{6})/', $request['msg'], $match) && $code = $match[1];
+        return preg_match('/^Your DokanOS OTP is (\d{6})$/', $request['msg'], $match) && $code = $match[1];
     });
     expect(json_encode(smsLog()))->not->toContain($code);
     $this->postJson('/api/v1/auth/register', ['phone' => '01712345678', 'code' => $code, 'name' => 'A', 'password' => 'secret-pass'], ['Origin' => config('app.url')])->assertCreated();
+});
+
+test('SMS-5: an account typed in the panel sends sign-up and reset codes, and its key is never shown', function () {
+    config(['dokanos.otp_driver' => 'screen']);
+    $admin = platformAdmin();
+    $admin('GET', 'settings')->assertJsonPath('data.sms.connected', false);
+    $admin('PUT', 'settings/sms', ['provider' => 'smsnetbd', 'sender' => null])->assertStatus(422);
+    $admin('POST', 'settings/sms/test', ['phone' => '01712345678'])->assertStatus(409);
+
+    useSms(fn ($request) => Http::response(str_contains($request->url(), 'balance') ? ['error' => 0, 'data' => ['balance' => '1480.40']] : ['error' => 0, 'data' => ['request_id' => 5]]));
+    config(['dokanos.sms.driver' => 'none']);
+    $saved = $admin('PUT', 'settings/sms', ['provider' => 'smsnetbd', 'key' => 'secret-key-1234', 'sender' => null])->assertOk()->assertJsonPath('data.sms.key_end', '1234');
+    expect($saved->getContent())->not->toContain('secret-key');
+    expect(DB::table('platform_settings')->where('key', 'sms_account')->value('value'))->not->toContain('secret-key');
+    expect(TenantContext::asPlatform(fn () => DB::table('platform_events')->get()->toJson()))->toContain('sms.connected')->not->toContain('1234');
+    $admin('GET', 'settings/sms/balance')->assertJsonPath('data.balance', '1480.40');
+    $admin('POST', 'settings/sms/test', ['phone' => '01712345678'])->assertOk()->assertJsonPath('data.status', 'sent');
+    $admin('GET', 'health')->assertJsonPath('data.codes', 'sms');
+
+    $shop = shop();
+    foreach (['01712345678' => 'register', $shop->user->phone => 'reset'] as $phone => $purpose) {
+        $this->postJson('/api/v1/auth/otp', compact('phone', 'purpose'))->assertOk()->assertJsonPath('data.test_code', null);
+        Http::assertSent(fn ($request) => $request['api_key'] === 'secret-key-1234' && ($request['to'] ?? null) === (string) $phone && str_contains($request['msg'], 'OTP is'));
+    }
+
+    // A new sender name keeps the key. Taking the account away brings the test site's own way back.
+    $admin('PUT', 'settings/sms', ['provider' => 'smsnetbd', 'sender' => 'DokanOS'])->assertOk()->assertJsonPath('data.sms.key_end', '1234')->assertJsonPath('data.sms.sender', 'DokanOS');
+    $admin('DELETE', 'settings/sms')->assertOk()->assertJsonPath('data.sms.connected', false);
+    $admin('GET', 'health')->assertJsonPath('data.codes', 'screen');
+});
+
+test('SMS-6: BulkSMSBD is asked in its own way and its answers are read right', function (int $answer, string $status, ?string $error) {
+    Http::preventStrayRequests();
+    Http::fake(['bulksmsbd.net/api/smsapi' => Http::response(['response_code' => $answer, 'message_id' => 9]), 'bulksmsbd.net/api/getBalanceApi' => Http::response(['balance' => '42.65'])]);
+    $admin = platformAdmin();
+    $admin('PUT', 'settings/sms', ['provider' => 'bulksmsbd', 'key' => 'secret-key-1234', 'sender' => null])->assertStatus(422);
+    $admin('PUT', 'settings/sms', ['provider' => 'bulksmsbd', 'key' => 'secret-key-1234', 'sender' => '8809617000000'])->assertOk()->assertJsonPath('data.sms.provider', 'bulksmsbd');
+    $admin('GET', 'settings/sms/balance')->assertJsonPath('data.balance', '42.65');
+    $admin('POST', 'settings/sms/test', ['phone' => '01712345678'])->assertOk()->assertExactJson(['data' => compact('status', 'error')]);
+    Http::assertSent(fn ($request) => ($request['number'] ?? null) === '8801712345678' && $request['senderid'] === '8809617000000' && $request['api_key'] === 'secret-key-1234');
+
+    // Another provider needs its own key.
+    $admin('PUT', 'settings/sms', ['provider' => 'smsnetbd', 'sender' => null])->assertStatus(422);
+})->with([[202, 'sent', null], [1007, 'failed', 'provider_1007'], [1032, 'failed', 'provider_1032'], [1005, 'unknown', 'provider_1005']]);
+
+test('SMS-5: all codes of a day together have a limit', function () {
+    config(['dokanos.otp_driver' => 'screen', 'dokanos.otp_daily_total' => 2]);
+    $ask = fn (string $phone) => $this->postJson('/api/v1/auth/otp', ['phone' => $phone, 'purpose' => 'register']);
+    $ask('01712345671')->assertOk();
+    $ask('01712345672')->assertOk();
+    $ask('01712345673')->assertStatus(429);
 });
 
 test('NEWS-1: the morning round tells each person what concerns them, once', function () {

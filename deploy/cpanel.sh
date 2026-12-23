@@ -88,13 +88,19 @@ php artisan migrate --force --no-interaction
 rm -rf "$api/public/app.new"
 mkdir "$api/public/app.new"
 tar -xzf "$root/deploy/web.tar.gz" -C "$api/public/app.new"
+cp "$root/deploy/dokanos.apk" "$api/public/app.new/dokanos.apk"
 rm -rf "$api/public/app"
 mv "$api/public/app.new" "$api/public/app"
 rm -rf "$web/node_modules" "$web/.next" "$web/out"
 
 cd "$api"
+# The app opens without an address bar only when the site names the key that signed it. This one signs the test APK.
+fingerprint="$(cat "$root/apps/android/test-key.sha256")"
+grep -q '^ANDROID_FINGERPRINTS=' .env || printf '\nANDROID_FINGERPRINTS=%s\n' "$fingerprint" >> .env
+
 php artisan config:cache
 php artisan route:cache
 php artisan dokanos:check --no-interaction
 php artisan dokanos:demo --oldest --no-interaction
+php artisan dokanos:admin-link "$HOME/dokanos-admin-link.txt" --no-interaction
 echo "== finished"

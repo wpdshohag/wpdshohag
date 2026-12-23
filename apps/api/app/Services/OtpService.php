@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\DomainRuleException;
 use App\Models\OtpCode;
+use App\Services\Sms\SmsAccount;
 use App\Services\Sms\SmsService;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -22,10 +23,18 @@ final class OtpService
 
     public function __construct(private SmsService $sms) {}
 
+    /** Once a real SMS account is connected, codes go to the phone, also on a test site that showed them on screen. */
+    public function driver(): string
+    {
+        $set = config('dokanos.otp_driver');
+
+        return $set !== 'log' && SmsAccount::isReal() ? 'sms' : $set;
+    }
+
     /** @return string|null the code, only when it may be shown on screen */
     public function send(string $phone, string $purpose): ?string
     {
-        $driver = config('dokanos.otp_driver');
+        $driver = $this->driver();
         $allowed = match ($driver) {
             'log' => app()->environment('local', 'testing'),
             // Showing a reset code would let anyone take over any account.
@@ -47,7 +56,7 @@ final class OtpService
         ]);
 
         if ($driver === 'sms') {
-            $this->sms->sendCode($phone, $code, self::TTL_MINUTES);
+            $this->sms->sendCode($phone, $code);
 
             return null;
         }

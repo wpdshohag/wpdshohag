@@ -7,7 +7,10 @@ use App\Models\Plan;
 use App\Models\PlatformSetting;
 use App\Services\Billing\ManualTransfer;
 use App\Services\PlatformLog;
+use App\Services\Sms\SmsAccount;
+use App\Services\Sms\SmsService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class SettingController extends Controller
 {
@@ -18,6 +21,7 @@ class SettingController extends Controller
         return $this->data([
             ...array_fill_keys(['bkash', 'nagad'], null), ...PlatformSetting::read(ManualTransfer::SETTING, []),
             'support_phone' => PlatformSetting::read('support_phone'),
+            'sms' => SmsAccount::describe(),
             'plans' => Plan::orderBy('position')->get()->map(fn (Plan $p) => $p->only('id', 'name_bn', 'name_en', 'monthly_price', 'max_products', 'max_staff', 'monthly_sms', 'max_branches', 'monthly_questions')),
         ]);
     }
@@ -31,6 +35,46 @@ class SettingController extends Controller
         $log->record('settings.updated', data: $data);
 
         return $this->show();
+    }
+
+    /** The key is kept encrypted, is never shown again and is not written to the log. */
+    public function sms(Request $request, PlatformLog $log)
+    {
+        $saved = SmsAccount::saved();
+        $data = $request->validate([
+            'provider' => ['required', Rule::in(array_keys(SmsAccount::PROVIDERS))],
+            // Left empty, the saved key stays, as long as it is for the same provider.
+            'key' => [Rule::requiredIf($saved === null || $saved['provider'] !== $request->input('provider')), 'nullable', 'string', 'min:10', 'max:200', 'regex:/^\S+$/'],
+            'sender' => ['present', Rule::requiredIf($request->input('provider') === 'bulksmsbd'), 'nullable', 'string', 'max:20'],
+        ]);
+        SmsAccount::save($data['provider'], $data['key'] ?? $saved['key'], $data['sender']);
+        $log->record('sms.connected', data: ['provider' => $data['provider'], 'sender' => $data['sender']]);
+
+        return $this->show();
+    }
+
+    public function forgetSms(PlatformLog $log)
+    {
+        SmsAccount::forget();
+        $log->record('sms.removed');
+
+        return $this->show();
+    }
+
+    /** Asks the provider now, so a wrong key or an empty account shows at once. */
+    public function smsBalance()
+    {
+        return $this->data(['balance' => SmsAccount::gateway()?->balance()]);
+    }
+
+    public function testSms(Request $request, SmsService $sms, PlatformLog $log)
+    {
+        $this->normalizePhone($request, 'phone');
+        $data = $request->validate(['phone' => ['required', self::phoneRule()]]);
+        $message = $sms->sendTest($data['phone']);
+        $log->record('sms.tested', data: ['status' => $message->status]);
+
+        return $this->data($message->only('status', 'error'));
     }
 
     /** A new price or limit counts from now on. Time that a shop already bought keeps running. */

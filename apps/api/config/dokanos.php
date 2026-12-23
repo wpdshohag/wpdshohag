@@ -5,6 +5,8 @@ return [
     'otp_driver' => env('OTP_DRIVER', 'none'),
     // One internet address asks for at most this many codes an hour.
     'otp_hourly_per_address' => (int) env('OTP_HOURLY_PER_ADDRESS', 20),
+    // All codes together in a day.
+    'otp_daily_total' => (int) env('OTP_DAILY_TOTAL', 1000),
 
     'billing' => [
         'trial_plan' => 'business',
@@ -34,8 +36,9 @@ return [
     ],
 
     'sms' => [
-        // none, log (local only) or smsnetbd
+        // none, log (local only), bulksmsbd or smsnetbd. An account typed in the platform panel comes first.
         'driver' => env('SMS_DRIVER', 'none'),
+        'bulksmsbd' => ['key' => env('BULKSMSBD_API_KEY'), 'sender' => env('BULKSMSBD_SENDER_ID')],
         'smsnetbd' => ['key' => env('SMSNETBD_API_KEY'), 'sender' => env('SMSNETBD_SENDER_ID')],
     ],
 ];

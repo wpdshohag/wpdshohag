@@ -3,9 +3,8 @@
 namespace App\Providers;
 
 use Anthropic\Client as Claude;
-use App\Services\Sms\LogSms;
+use App\Services\Sms\SmsAccount;
 use App\Services\Sms\SmsGateway;
-use App\Services\Sms\SmsNetBd;
 use App\Services\Sms\SmsService;
 use App\Support\Phone;
 use App\Support\TenantContext;
@@ -23,11 +22,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(TenantContext::class);
         // One try only: the person is waiting, and asking again is their choice.
         $this->app->bind(Claude::class, fn () => new Claude(apiKey: config('dokanos.assistant.key'), requestOptions: ['transporter' => new Http(['timeout' => 60, 'connect_timeout' => 5]), 'maxRetries' => 0]));
-        $this->app->when(SmsService::class)->needs(SmsGateway::class)->give(fn () => match (config('dokanos.sms.driver')) {
-            'log' => $this->app->isProduction() ? null : new LogSms,
-            'smsnetbd' => filled($key = config('dokanos.sms.smsnetbd.key')) ? new SmsNetBd($key, config('dokanos.sms.smsnetbd.sender')) : null,
-            default => null,
-        });
+        $this->app->when(SmsService::class)->needs(SmsGateway::class)->give(fn () => SmsAccount::gateway());
     }
 
     public function boot(): void
@@ -48,6 +43,8 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(1)->by('otp|'.$phone($request)),
             Limit::perHour(5)->by('otp|'.$phone($request)),
             Limit::perHour(config('dokanos.otp_hourly_per_address'))->by('otp|'.$request->ip()),
+            // Each code costs money. This stops someone with many addresses from emptying the SMS account.
+            Limit::perDay(config('dokanos.otp_daily_total'))->by('otp|everyone'),
         ]);
     }
 }

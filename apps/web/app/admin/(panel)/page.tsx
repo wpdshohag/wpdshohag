@@ -15,7 +15,7 @@ type Overview = {
 };
 type Health = {
   environment: string; php: string; database: { version: string; size: number }; disk_free: number | null; daily_run_at: string | null; daily_run_ok: boolean;
-  sms: { connected: boolean; driver: string; last_day: number; failed: number }; gateways: string[]; codes: string;
+  sms: { connected: boolean; last_day: number; failed: number }; gateways: string[]; codes: string;
 };
 const get = <T,>(path: string) => () => api<{ data: T }>("GET", `admin/${path}`).then((r) => r.data);
 

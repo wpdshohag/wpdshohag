@@ -9,7 +9,7 @@ test('ADM-1: a shop account can never open the platform panel, and staff can nev
     $shop = shop();
     $checked = 0;
     foreach (Route::getRoutes() as $route) {
-        if (str_starts_with($route->uri(), 'api/v1/admin/') && $route->uri() !== 'api/v1/admin/login') {
+        if (str_starts_with($route->uri(), 'api/v1/admin/') && ! in_array($route->uri(), ['api/v1/admin/login', 'api/v1/admin/setup'], true)) {
             $path = preg_replace('/\{\w+\}/', $shop->id, $route->uri());
             $this->actingAs($shop->user)->json($route->methods()[0], "/{$path}")->assertUnauthorized();
             $checked++;
@@ -35,6 +35,29 @@ test('ADM-1: sign-in needs the right password and an account that is on', functi
     $this->app['auth']->forgetGuards();
     $this->getJson('/api/v1/admin/me', $from)->assertForbidden();
     $login('a-long-password')->assertStatus(422);
+});
+
+test('ADM-6: the one-time link makes the first account and nothing after it', function () {
+    $file = tempnam(sys_get_temp_dir(), 'link');
+    $this->artisan('dokanos:admin-link', compact('file'))->assertSuccessful();
+    expect(fileperms($file) & 0777)->toBe(0600);
+    [$page, $code] = explode('#', trim(file_get_contents($file)));
+    expect($page)->toEndWith('/admin/setup');
+    $from = ['Origin' => config('app.url')];
+    $setup = fn (string $code, string $email = 'Me@example.test') => $this->postJson('/api/v1/admin/setup', compact('code', 'email') + ['name' => 'Shohag', 'password' => 'a-long-password'], $from);
+
+    $setup('wrong')->assertStatus(422)->assertJsonPath('code', 'setup_invalid');
+    $this->travel(73)->hours();
+    $setup($code)->assertStatus(422);
+    $this->artisan('dokanos:admin-link', compact('file'));
+    $code = explode('#', trim(file_get_contents($file)))[1];
+    $setup($code)->assertOk()->assertJsonPath('data.email', 'me@example.test');
+    $this->getJson('/api/v1/admin/me', $from)->assertOk();
+    $setup($code, 'other@example.test')->assertStatus(422);
+
+    // The next deploy takes the used link away.
+    $this->artisan('dokanos:admin-link', compact('file'))->assertSuccessful();
+    expect(is_file($file))->toBeFalse()->and(PlatformAdmin::count())->toBe(1);
 });
 
 test('ADM-2: the panel shows shops as customers, never what they sell', function () {

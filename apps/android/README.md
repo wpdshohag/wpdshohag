@@ -11,6 +11,7 @@ Needs JDK 17 or newer, Gradle 9.6 or newer and the Android SDK (platform 36). CI
 ```bash
 cd apps/android
 gradle :app:assembleDebug       # an APK to try on a phone
+gradle :app:assembleRelease     # the small APK, unsigned
 gradle :app:bundleRelease       # the bundle for Google Play
 ```
 
@@ -28,6 +29,19 @@ The app opens without an address bar only when the site names its key:
 3. Run `php artisan config:cache` and open `https://HOST/.well-known/assetlinks.json` to check.
 
 CI makes a new debug key for each run, so its APK shows the address bar. That is expected. To update an installed debug app, remove it first.
+
+## The test APK
+
+`test-key.sha256` is the fingerprint of the key that signs the APK given out for `dokanos.floeb.com`. The key itself is with the owner, outside this repository.
+`deploy/cpanel.sh` puts the fingerprint into `.env`, so that APK opens full screen there. Google Play gets its own key.
+
+Put the label `apk` on a pull request, and CI also leaves the unsigned APK on a draft release. Then:
+
+```bash
+apksigner sign --ks FILE.p12 --ks-key-alias dokanos --out ../../deploy/dokanos.apk app-release-unsigned.apk
+```
+
+`deploy/cpanel.sh` serves `deploy/dokanos.apk` as `/dokanos.apk`. Raise `dokanVersionCode` each time, or phones will not update.
 
 ## Before Google Play
 
