@@ -92,6 +92,8 @@
   .labels:not(.labels-sheet) .label + .label { break-before: page; }
   body { background: #fff; }
   .no-print { display: none !important; }
+  .paper { page: paper; border: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  @page paper { size: A4; margin: 14mm; }
   .receipt { border: 0 !important; width: 72mm !important; margin: 0 !important; padding: 0 !important; }
   @page { margin: 4mm; }
 }

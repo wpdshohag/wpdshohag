@@ -11,6 +11,7 @@ import { compareQuantity, isZero, parseNumber, trimQuantity } from "@/lib/money"
 import { useSave, useSession, useShopDetails } from "@/lib/session";
 import type { StringKey } from "@/lib/strings";
 import { useToast } from "./providers";
+import { useOtherBranches } from "./branches";
 import { ProductLots } from "./lots";
 import { Button, buttonClass, Choice, Dialog, Empty, ErrorNote, inputClass, Loading, LoadError, NumberField, PageHead, Pager, SearchBox, SelectField, Tag, TextField, useFieldError } from "./ui";
 
@@ -33,6 +34,7 @@ export function Products() {
     queryFn: () => api<Page<Product>>("GET", `products?${new URLSearchParams({ search: query, filter: filter === "all" ? "" : filter, page: String(page) })}`),
     placeholderData: (previous) => previous,
   });
+  const several = useOtherBranches().length > 0;
   const blank = list.data?.meta.total === 0 && !query && filter === "all";
   const add = can("manage_products") && <Button look="primary" onClick={() => setAdding(true)}>{t("product.add")}</Button>;
 
@@ -41,7 +43,7 @@ export function Products() {
       <PageHead title={t("nav.products")}>{!blank && add}</PageHead>
       {!blank && (
         <nav aria-label={t("nav.products")} className="flex flex-wrap gap-x-6 px-4 pb-3 lg:px-8">
-          {([["/products/expiry", "expiry.title"], ["/products/labels", "label.title"], ...(can("sell") ? [["/products/serials", "serial.title"] as const] : [])] as const)
+          {([["/products/expiry", "expiry.title"], ["/products/labels", "label.title"], ...(can("sell") ? [["/products/serials", "serial.title"] as const] : []), ...(several && can("adjust_stock") ? [["/transfers", "transfer.title"] as const] : [])] as const)
             .map(([href, label]) => <Link key={href} href={href} className="flex min-h-10 items-center text-green underline underline-offset-4">{t(label)}</Link>)}
         </nav>
       )}
@@ -108,6 +110,8 @@ function ProductView({ product, onClose }: { product: Product; onClose: () => vo
     queryFn: () => api<Page<{ id: string; type: string; quantity: string; balance_after: string; reason: string | null; occurred_at: string; user: string }>>("GET", `products/${product.id}/movements`),
   });
   const serials = useQuery({ queryKey: ["products", product.id, "serials"], enabled: product.tracks_serials, queryFn: () => api<{ data: string[] }>("GET", `products/${product.id}/serials`).then((r) => r.data) });
+  const several = useOtherBranches().length > 0;
+  const elsewhere = useQuery({ queryKey: ["products", product.id, "elsewhere"], enabled: several, queryFn: () => api<{ data: Product }>("GET", `products/${product.id}`).then((r) => r.data.elsewhere ?? []) });
   const toggle = useSave(() => api("PATCH", `products/${product.id}`, { is_active: !product.is_active }), { onSuccess: () => { toast(t("common.saved")); onClose(); } });
   if (mode === "edit") return <ProductForm product={product} onClose={onClose} />;
   if (mode === "size") return <SizeForm product={product} onClose={onClose} />;
@@ -131,6 +135,14 @@ function ProductView({ product, onClose }: { product: Product; onClose: () => vo
         {can("manage_products") && <Button look="quiet" busy={toggle.isPending} onClick={() => toggle.mutate()}>{t(product.is_active ? "product.stop" : "product.resume")}</Button>}
       </div>
       <div className="mt-3"><ErrorNote error={toggle.error ?? history.error ?? serials.error} /></div>
+      {!!elsewhere.data?.length && (
+        <section className="mt-6">
+          <h3 className="mb-1 font-semibold">{t("branch.elsewhere")}</h3>
+          <dl className="divide-y divide-line border-y border-line">
+            {elsewhere.data.map((place) => <div key={place.id} className="flex justify-between gap-4 py-2"><dt>{place.name}</dt><dd className="num font-medium">{quantity(place.quantity)} {unit(product.unit)}</dd></div>)}
+          </dl>
+        </section>
+      )}
       <ProductLots product={product} />
       {!!serials.data?.length && (
         <section className="mt-6">

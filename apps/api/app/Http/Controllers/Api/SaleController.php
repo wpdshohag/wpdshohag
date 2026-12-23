@@ -28,8 +28,9 @@ class SaleController extends Controller
             'status' => ['nullable', 'in:due,reversed,review,returned'],
             'branches' => ['nullable', 'in:here,all'],
         ]);
-        $page = Sale::with(['customer:id,name', 'user:id,name', 'items:id,sale_id,name'])
-            ->when(($filters['branches'] ?? null) !== 'all' || ! $this->context->everyBranch(), fn ($q) => $q->where('branch_id', $this->context->branch()->id))
+        $together = ($filters['branches'] ?? null) === 'all' && $this->context->everyBranch();
+        $page = Sale::with(['customer:id,name', 'user:id,name', 'items:id,sale_id,name', ...($together ? ['branch:id,name'] : [])])
+            ->when(! $together, fn ($q) => $q->where('branch_id', $this->context->branch()->id))
             // A cashier sees their own sales only.
             ->when(! $this->context->can(Permission::ViewAllSales), fn ($q) => $q->where('user_id', $request->user()->id))
             ->when($filters['from'] ?? null, function ($q) use ($filters, $reports) {
@@ -46,7 +47,7 @@ class SaleController extends Controller
             })
             ->latest('occurred_at')->orderByDesc('id')->paginate(30);
 
-        return $this->page($page, fn (Sale $sale) => $this->summary($sale));
+        return $this->page($page, fn (Sale $sale) => $this->summary($sale) + ($together ? ['branch' => $sale->branch->only('id', 'name')] : []));
     }
 
     public function show(Request $request, Sale $sale)

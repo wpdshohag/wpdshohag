@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { api, ApiError, type Sale } from "@/lib/api";
@@ -10,6 +11,7 @@ import { useQueue } from "@/lib/offline/hooks";
 import { queuedSale } from "@/lib/offline/store";
 import { useSave, useSession } from "@/lib/session";
 import type { StringKey } from "@/lib/strings";
+import { DeliveryDialog, DeliveryForm, deliveryTone } from "./deliveries";
 import { useToast } from "./providers";
 import { ReturnForm } from "./return-form";
 import { Button, buttonClass, ErrorNote, Loading, LoadError, PageHead, ReasonDialog, Tag } from "./ui";
@@ -32,6 +34,7 @@ export function Receipt() {
   const { can } = useSession();
   const toast = useToast();
   const [cancelling, setCancelling] = useState(false);
+  const [parcel, setParcel] = useState<"make" | "see" | null>(null);
   const view = useQuery({ queryKey: ["sale", id, queue.length], queryFn: () => loadSale(id) });
   const review = useSave(() => api("POST", `sales/${id}/review`));
   const reverse = useSave((reason: string) => api("POST", `sales/${id}/reverse`, { reason }), { onSuccess: () => { setCancelling(false); toast(t("sales.reversed.done")); } });
@@ -41,6 +44,7 @@ export function Receipt() {
   const discount = fromPaisa(paisa(sale.item_discount) + paisa(sale.invoice_discount));
   const row = "flex justify-between gap-4";
   const local = sale.id.startsWith("local:");
+  const canSend = !local && sale.status === "posted" && can("collect_due") && (!sale.delivery || ["returned", "cancelled"].includes(sale.delivery.status));
   const message = t("receipt.message", {
     shop: sale.shop.name, number: local ? "" : sale.number, total: money(sale.total), paid: money(sale.paid), due: money(sale.due),
     items: sale.items.map((item) => `${item.name} ${quantity(item.quantity)} ${unit(item.unit)}: ${money(item.line_total)}`).join("\n"),
@@ -54,9 +58,18 @@ export function Receipt() {
             {!local && sale.status === "posted" && can("reverse_sale") && sale.items.some((item) => !isZero(sumQuantity(item.quantity, `-${item.returned}`))) && <Button onClick={() => setReturning(true)}>{t("return.start")}</Button>}
             {!local && sale.status === "posted" && can("reverse_sale") && sale.returns.length === 0 && <Button className="text-khata" onClick={() => setCancelling(true)}>{t("sales.reverse")}</Button>}
             {sale.customer_phone && <a className={buttonClass()} href={`https://wa.me/88${sale.customer_phone}?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer">{t("receipt.whatsapp")}</a>}
+            {!local && <Link href={`/sales/challan?id=${sale.id}`} className={buttonClass()}>{t("challan.title")}</Link>}
+            {canSend && <Button onClick={() => setParcel("make")}>{t("delivery.make")}</Button>}
             <Button look="primary" onClick={() => window.print()}>{t("receipt.print")}</Button>
           </div>
         </PageHead>
+        {sale.delivery && (
+          <button type="button" disabled={!can("collect_due")} onClick={() => setParcel("see")} className="mb-5 flex min-h-13 w-full items-center gap-3 border-y border-line bg-sheet px-4 py-2 text-left enabled:hover:bg-sunk lg:px-8">
+            <Tag tone={deliveryTone[sale.delivery.status]}>{t(`delivery.${sale.delivery.status}`)}</Tag>
+            <span className="min-w-0 flex-1 truncate"><span className="font-medium">{sale.delivery.courier}</span>{sale.delivery.tracking && <span className="num">, {sale.delivery.tracking}</span>}</span>
+            {!isZero(sale.delivery.cod_amount) && <span className="num font-semibold">{money(sale.delivery.cod_amount)}</span>}
+          </button>
+        )}
         {local && <p className="mx-4 mb-4 max-w-sm text-ink-2 lg:mx-8"><Tag tone="amber">{t("offline.pending")}</Tag> {t("offline.number.hint")}</p>}
         {sale.synced_at && sale.flags.length === 0 && <p className="mx-4 mb-4 lg:mx-8"><Tag>{t("offline.tag")}</Tag></p>}
         {sale.flags.length > 0 && (
@@ -71,6 +84,7 @@ export function Receipt() {
       <article className="receipt mx-4 max-w-sm border border-line-strong bg-white px-5 py-6 text-[#14201a] lg:mx-8">
         <header className="text-center">
           <h2 className="text-xl font-bold">{sale.shop.name}</h2>
+          {sale.shop.branch && <p className="font-medium">{sale.shop.branch}</p>}
           {sale.shop.address && <p className="leading-snug">{sale.shop.address}</p>}
           {sale.shop.phone && <p className="num">{sale.shop.phone}</p>}
           {sale.shop.vat_number && <p className="num">BIN: {sale.shop.vat_number}</p>}
@@ -109,6 +123,8 @@ export function Receipt() {
         )}
         <p className="mt-4 text-center text-sm">{t("receipt.thanks")}</p>
       </article>
+      {parcel === "make" && <DeliveryForm saleId={sale.id} customer={sale.customer} due={sale.due} onClose={() => setParcel(null)} />}
+      {parcel === "see" && sale.delivery && <DeliveryDialog delivery={{ ...sale.delivery, sale_id: sale.id, sale: { number: sale.number, total: sale.total } }} onClose={() => setParcel(null)} />}
       {returning && <ReturnForm sale={sale} onClose={() => setReturning(false)} />}
       {cancelling && <ReasonDialog title={t("sales.reverse")} body={t("sales.reverse.body")} label={t("sales.reverse.reason")} action={t("sales.reverse")}
         busy={reverse.isPending} error={reverse.error} onClose={() => setCancelling(false)} onConfirm={(reason) => reverse.mutate(reason)} />}

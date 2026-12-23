@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Invitations, PasswordForm } from "@/components/account-gate";
+import { BranchList } from "@/components/branches";
 import { useToast } from "@/components/providers";
 import { Button, Choice, Dialog, ErrorNote, Loading, LoadError, NumberField, PageHead, SelectField, TextField, useFieldError } from "@/components/ui";
 import { api, rememberShop, type ShopDetails } from "@/lib/api";
@@ -37,6 +38,7 @@ export default function SettingsPage() {
       <PageHead title={t("nav.settings")} />
       <div className="divide-y divide-line border-y border-line bg-sheet">
         {can("manage_shop") && (details.error ? <LoadError error={details.error} retry={() => details.refetch()} /> : !details.data ? <Loading rows={3} /> : <ShopForm key={shop.id} details={details.data} />)}
+        {can("manage_shop") && <Group title={t("branch.title")}><BranchList /></Group>}
         <Group title={t("settings.language")}><Choice<Language> hideLabel label={t("settings.language")} value={language} onChange={setLanguage} options={[{ value: "bn", label: "বাংলা" }, { value: "en", label: "English" }]} /></Group>
         <Group title={t("settings.theme")}><Choice hideLabel label={t("settings.theme")} value={theme} onChange={changeTheme} options={[{ value: "light", label: t("settings.light") }, { value: "dark", label: t("settings.dark") }]} /></Group>
         <Group title={t("settings.account")}>

@@ -57,7 +57,7 @@ test('AI-1 ready-made questions are answered from the records without any provid
     $today = now('Asia/Dhaka')->toDateString();
 
     $shop->get('assistant')->assertOk()->assertJsonPath('data.connected', false);
-    ask($shop)->assertServiceUnavailable()->assertJsonPath('code', 'assistant_not_connected');
+    ask($shop)->assertConflict()->assertJsonPath('code', 'assistant_not_connected');
     $shop->get("assistant/facts/profit_and_sales?from={$today}&to={$today}")->assertOk()->assertJsonPath('data.data.summary.gross_profit', $shop->profit()['gross_profit']);
     $shop->get('assistant/facts/customers_owing')->assertJsonPath('data.data.0.name', 'Rahim')->assertJsonPath('data.data.0.owes', '480.00')->assertDontSee('01711111111');
     // 8 sold in 30 days leaves 2 for 7 days.
@@ -120,7 +120,7 @@ test('AI-4 a failed answer says so and does not count, and the plan limit holds'
         claudeSays([['type' => 'text', 'text' => 'অর্ধেক']], 'max_tokens'),
     ]);
     foreach (range(1, 3) as $try) {
-        ask($shop)->assertStatus(502)->assertJsonPath('code', 'assistant_failed');
+        ask($shop)->assertUnprocessable()->assertJsonPath('code', 'assistant_failed');
     }
     $shop->get('assistant')->assertJsonPath('data.asked', 0)->assertJsonCount(0, 'data.questions');
     $row = fn () => ['id' => (string) Str::uuid(), 'tenant_id' => $shop->id, 'user_id' => $shop->user->id, 'conversation_id' => (string) Str::uuid(), 'question' => '?', 'answer' => '!', 'status' => 'answered', 'created_at' => now()];

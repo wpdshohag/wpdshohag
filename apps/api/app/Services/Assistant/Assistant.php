@@ -50,7 +50,7 @@ final class Assistant
     public function ask(string $conversationId, string $text): AssistantQuestion
     {
         if (! self::isConnected()) {
-            throw new DomainRuleException('assistant_not_connected', 'The assistant is not connected yet.', 503);
+            throw new DomainRuleException('assistant_not_connected', 'The assistant is not connected yet.', 409);
         }
         if (! $this->context->tenant()->assistant_enabled) {
             throw new DomainRuleException('assistant_off', 'The owner has not switched the assistant on.', 403);
@@ -64,7 +64,7 @@ final class Assistant
         } catch (APIException $problem) {
             Log::warning('The assistant got no answer.', ['question' => $question->id, 'error' => $problem::class]);
             $question->update(['status' => 'failed']);
-            throw new DomainRuleException('assistant_failed', 'The assistant could not answer now.', 502);
+            throw new DomainRuleException('assistant_failed', 'The assistant could not answer now.', 422);
         }
 
         return $question;
@@ -96,7 +96,7 @@ final class Assistant
         if ($reply->stopReason !== 'end_turn' || $text === '') {
             Log::warning('The assistant stopped without an answer.', ['question' => $question->id, 'reason' => $reply->stopReason]);
             $question->update(['status' => 'failed']);
-            throw new DomainRuleException('assistant_failed', 'The assistant could not answer now.', 502);
+            throw new DomainRuleException('assistant_failed', 'The assistant could not answer now.', 422);
         }
         $question->update(['answer' => $text, 'status' => 'answered', 'sources' => $sources]);
     }

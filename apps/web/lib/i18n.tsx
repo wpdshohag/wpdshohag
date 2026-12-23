@@ -74,7 +74,7 @@ function build(language: Language) {
   function spell(details: Record<string, string>): Values {
     return Object.fromEntries(Object.entries(details).map(([name, value]) => [
       name,
-      name === "limit" && "what" in details ? count(value) : ["price", "sold_price", "limit", "balance", "due", "allowed", "given"].includes(name) ? money(value) : ["available", "sold", "limit_percent", "expired", "needed"].includes(name) ? count(trimQuantity(value)) : name === "what" && `limit.${value}` in strings ? t(`limit.${value}` as StringKey) : name === "status" && `serial.${value}` in strings ? t(`serial.${value}` as StringKey) : value,
+      name === "limit" && "what" in details ? count(value) : ["price", "sold_price", "limit", "balance", "due", "allowed", "given", "owed", "gross"].includes(name) ? money(value) : ["available", "sold", "limit_percent", "expired", "needed"].includes(name) ? count(trimQuantity(value)) : name === "what" && `limit.${value}` in strings ? t(`limit.${value}` as StringKey) : name === "status" && `serial.${value}` in strings ? t(`serial.${value}` as StringKey) : value,
     ]));
   }
 }

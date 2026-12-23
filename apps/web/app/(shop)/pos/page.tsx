@@ -4,19 +4,21 @@ import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import { Minus, Plus, ScanBarcode, UserRound, X } from "lucide-react";
 import Link from "next/link";
-import { useDeferredValue, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useDeferredValue, useRef, useState } from "react";
 import { PartyForm } from "@/components/party";
+import { QuoteForm, type Quote } from "@/components/quotes";
 import { useToast } from "@/components/providers";
 import { Scanner, useCanScan } from "@/components/scanner";
 import { cleanSerial, SerialEntry } from "@/components/serials";
 import { Button, buttonClass, Choice, DateField, Dialog, Empty, ErrorNote, Loading, LoadError, NumberField, SearchBox, TextField, useMethodOptions } from "@/components/ui";
-import { api, ApiError, failedJustNow, isUnreachable, type Method, type Party, type Product, type Sale } from "@/lib/api";
+import { api, ApiError, failedJustNow, isUnreachable, type Method, type Page, type Party, type Product, type Sale } from "@/lib/api";
 import { dhakaDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { addMonths, monthlyParts } from "@/lib/instalments";
-import { addQuantity, compareQuantity, fromPaisa, isZero, lineTotal, paisa, parseNumber } from "@/lib/money";
+import { addQuantity, compareQuantity, fromPaisa, isZero, lineTotal, paisa, parseNumber, trimQuantity } from "@/lib/money";
 import { useQueue } from "@/lib/offline/hooks";
-import { localSale } from "@/lib/offline/local";
+import { draftCustomer, localSale } from "@/lib/offline/local";
 import type { SaleBody } from "@/lib/offline/store";
 import { enqueue } from "@/lib/offline/sync";
 import { tillCategories, tillCopy, tillCustomers, tillProducts } from "@/lib/offline/till";
@@ -28,15 +30,48 @@ const typedProduct = (name: string, price: string): Product => ({
   id: newClientId(), product_id: "", base_name: name, label: null, tracks_expiry: false, tracks_serials: false, warranty_months: null, name, name_alt: null, unit: "pc", is_active: true, category: null, sku: null, barcode: null, sale_price: price, wholesale_price: null, min_stock: "0", stock: "0",
 });
 
+/** What a quotation puts on the bill: its goods at the promised prices, for the same customer. */
+type Start = { quote: Quote; cart: CartLine[]; customer: Party | null };
+async function fromQuote(id: string): Promise<Start> {
+  const { data: quote } = await api<{ data: Quote }>("GET", `quotes/${id}`);
+  const cart = await Promise.all(quote.items.map(async (item): Promise<CartLine> => {
+    const quantity = trimQuantity(item.quantity);
+    if (!item.variant_id) return { product: { ...typedProduct(item.name, item.unit_price), unit: item.unit }, quantity, typed: true };
+    const { data: product } = await api<{ data: Product }>("GET", `products/${item.variant_id}`);
+    return { product: { ...product, sale_price: item.unit_price }, quantity, serials: [] };
+  }));
+  const customer = quote.customer_id ? await api<Page<unknown, { party: Party }>>("GET", `customers/${quote.customer_id}`).then((r) => r.meta.party)
+    : quote.customer && quote.phone ? draftCustomer({ name: quote.customer, phone: quote.phone }) : null;
+  return { quote, cart, customer };
+}
+
 export default function PosPage() {
+  return <Suspense fallback={<Loading />}><Pos /></Suspense>;
+}
+
+function Pos() {
+  const { t } = useI18n();
+  const params = useSearchParams();
+  // Read once: the address is cleaned after the sale, while its result is still on screen.
+  const [quoteId] = useState(() => params.get("quote"));
+  const start = useQuery({ queryKey: ["quotes", quoteId, "till"], enabled: !!quoteId, staleTime: Infinity, queryFn: () => fromQuote(quoteId!) });
+  const [ready, setReady] = useState<Start | null>(null);
+  if (start.data && !ready) setReady(start.data);
+  if (!quoteId) return <Till />;
+  if (ready) return ready.quote.status === "open" ? <Till start={ready} /> : <Empty title={t(`quote.${ready.quote.status}`)} hint={t("quote.not_open")}><Link href={`/quotes/view?id=${quoteId}`} className={buttonClass("primary")}>{t("quote.one")} {ready.quote.number}</Link></Empty>;
+  return start.error ? <LoadError error={start.error} retry={() => start.refetch()} /> : <Loading />;
+}
+
+function Till({ start }: { start?: Start }) {
   const { t, money, count } = useI18n();
   const toast = useToast();
   const [typing, setTyping] = useState(false);
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const [quote, setQuote] = useState(start?.quote ?? null);
+  const [cart, setCart] = useState<CartLine[]>(start?.cart ?? []);
   const [clientId, setClientId] = useState(newClientId);
-  const [discount, setDiscount] = useState("");
-  const [customer, setCustomer] = useState<Party | null>(null);
-  const [stage, setStage] = useState<"pick" | "bill" | "pay">("pick");
+  const [discount, setDiscount] = useState(start && !isZero(start.quote.discount) ? start.quote.discount.replace(/\.00$/, "") : "");
+  const [customer, setCustomer] = useState<Party | null>(start?.customer ?? null);
+  const [stage, setStage] = useState<"pick" | "bill" | "pay" | "quote">("pick");
   const [done, setDone] = useState<Sale | null>(null);
 
   const subtotal = cart.reduce((sum, line) => sum + lineTotal(line.product.sale_price, parseNumber(line.quantity, 3) ?? "0"), 0n);
@@ -55,13 +90,13 @@ export default function PosPage() {
       // The number may belong to a piece that is already counted on the bill.
       const counted = !!serial && compareQuantity(parseNumber(line.quantity, 3) ?? "0", String(serials.length)) > 0;
       const quantity = counted ? line.quantity : addQuantity(parseNumber(line.quantity, 3) ?? "0", 1);
-      return lines.map((l) => (l === line ? { ...l, product, quantity, serials: serial ? [...serials, serial] : serials } : l));
+      return lines.map((l) => (l === line ? { ...l, quantity, serials: serial ? [...serials, serial] : serials } : l));
     });
   };
-  const reset = () => { setCart([]); setDiscount(""); setCustomer(null); setClientId(newClientId()); setStage("pick"); };
+  const reset = () => { if (quote) { setQuote(null); window.history.replaceState(null, "", "/pos"); } setCart([]); setDiscount(""); setCustomer(null); setClientId(newClientId()); setStage("pick"); };
 
   const bill = (
-    <Bill {...{ cart, setCart, discount, setDiscount, subtotal, total, ready }} onClear={reset} onPay={() => setStage("pay")} />
+    <Bill {...{ cart, setCart, discount, setDiscount, subtotal, total, ready }} quote={quote?.number} onClear={reset} onPay={() => setStage("pay")} onQuote={() => setStage("quote")} />
   );
 
   return (
@@ -76,10 +111,11 @@ export default function PosPage() {
       )}
       {stage === "bill" && <Dialog title={t("pos.cart")} onClose={() => setStage("pick")}><div className="-m-5 flex max-h-[calc(92dvh-3.8rem)] flex-col">{bill}</div></Dialog>}
       {stage === "pay" && (
-        <Payment {...{ total, customer, setCustomer, clientId, cart }} discount={discountValue ?? "0"} onClose={() => setStage("pick")}
+        <Payment {...{ total, customer, setCustomer, clientId, cart }} quoteId={quote?.id} discount={discountValue ?? "0"} onClose={() => setStage("pick")}
           onPriceChange={(id, price) => setCart((lines) => lines.map((l) => (l.product.id === id ? { ...l, product: { ...l.product, sale_price: price } } : l)))}
           onDone={(sale) => { setDone(sale); reset(); }} />
       )}
+      {stage === "quote" && <QuoteForm lines={cart} discount={discountValue ?? "0"} customer={customer} onClose={() => setStage("pick")} onSaved={reset} />}
       {typing && <AmountForm onClose={() => setTyping(false)} onAdd={(name, price) => { setCart((lines) => [...lines, { product: typedProduct(name, price), quantity: "1", typed: true }]); setTyping(false); }} />}
       {done && (
         <Dialog title={t("pos.done")} onClose={() => setDone(null)}>
@@ -117,7 +153,7 @@ function tiles(products: Product[]): Product[][] {
 
 function Picker({ onPick, cart, onMissing, onType }: { onPick: (product: Product, serial?: string) => void; cart: CartLine[]; onMissing: () => void; onType: () => void }) {
   const { t, money, quantity, unit } = useI18n();
-  const { can, me, shop } = useSession();
+  const { can, place } = useSession();
   const toast = useToast();
   const [scanning, setScanning] = useState(false);
   const [sizes, setSizes] = useState<Product | null>(null);
@@ -127,11 +163,11 @@ function Picker({ onPick, cart, onMissing, onType }: { onPick: (product: Product
   const [category, setCategory] = useState("");
   const input = useRef<HTMLFormElement>(null);
   const query = useDeferredValue(search.trim());
-  const products = useQuery({ queryKey: ["products", "pos", query, category, waiting], queryFn: () => tillProducts(me.id, shop.id, query, category), placeholderData: (previous) => previous });
-  const categories = useQuery({ queryKey: ["categories"], queryFn: () => tillCategories(me.id, shop.id) });
+  const products = useQuery({ queryKey: ["products", "pos", query, category, waiting], queryFn: () => tillProducts(place, query, category), placeholderData: (previous) => previous });
+  const categories = useQuery({ queryKey: ["categories"], queryFn: () => tillCategories(place) });
 
   const pickCode = async (code: string) => {
-    const found = await tillProducts(me.id, shop.id, code, "", 2).catch(() => null);
+    const found = await tillProducts(place, code, "", 2).catch(() => null);
     const exact = found?.data.find((p) => p.barcode === code || p.sku === code) ?? (found?.data.length === 1 ? found.data[0] : null);
     if (exact) onPick(exact, exact.tracks_serials && exact.barcode !== code && exact.sku !== code && isSerial(code) ? cleanSerial(code) : undefined); else if (found && found.data.length === 0) onMissing();
     return exact ?? null;
@@ -229,8 +265,8 @@ function SizeTile({ group, cart, onOpen }: { group: Product[]; cart: CartLine[];
 /** Asks for the size again, because the list on screen may show only the popular ones. */
 function SizePicker({ product, cart, onPick, onClose }: { product: Product; cart: CartLine[]; onPick: (product: Product) => void; onClose: () => void }) {
   const { t, money, quantity, unit } = useI18n();
-  const { me, shop } = useSession();
-  const sizes = useQuery({ queryKey: ["products", "sizes", product.product_id], queryFn: () => tillProducts(me.id, shop.id, product.base_name, "", 200).then((r) => r.data.filter((p) => p.product_id === product.product_id)) });
+  const { place } = useSession();
+  const sizes = useQuery({ queryKey: ["products", "sizes", product.product_id], queryFn: () => tillProducts(place, product.base_name, "", 200).then((r) => r.data.filter((p) => p.product_id === product.product_id)) });
   return (
     <Dialog title={product.base_name} onClose={onClose}>
       <h3 className="mb-2 text-ink-2">{t("size.pick")}</h3>
@@ -254,9 +290,9 @@ function SizePicker({ product, cart, onPick, onClose }: { product: Product; cart
   );
 }
 
-function Bill({ cart, setCart, discount, setDiscount, subtotal, total, ready, onClear, onPay }: {
+function Bill({ cart, setCart, discount, setDiscount, subtotal, total, ready, quote, onClear, onPay, onQuote }: {
   cart: CartLine[]; setCart: (update: (lines: CartLine[]) => CartLine[]) => void; discount: string; setDiscount: (v: string) => void;
-  subtotal: bigint; total: bigint; ready: boolean; onClear: () => void; onPay: () => void;
+  subtotal: bigint; total: bigint; ready: boolean; quote?: string; onClear: () => void; onPay: () => void; onQuote: () => void;
 }) {
   const { t, money, unit } = useI18n();
   const setQuantity = (id: string, quantity: string) => setCart((lines) => lines.map((l) => (l.product.id === id ? { ...l, quantity } : l)));
@@ -270,6 +306,7 @@ function Bill({ cart, setCart, discount, setDiscount, subtotal, total, ready, on
         <h2 className="text-lg font-semibold">{t("pos.cart")}</h2>
         {cart.length > 0 && <button type="button" onClick={onClear} className="text-ink-2 underline underline-offset-4">{t("pos.clear")}</button>}
       </div>
+      {quote && <p className="border-b border-line bg-green-soft px-4 py-2 text-green-deep">{t("quote.on_bill", { number: quote })}</p>}
       <ul className="min-h-24 flex-1 divide-y divide-line overflow-y-auto">
         {cart.length === 0 && <li className="px-4 py-8 text-ink-2">{t("pos.empty")}</li>}
         {cart.map(({ product, quantity, serials }) => (
@@ -306,6 +343,7 @@ function Bill({ cart, setCart, discount, setDiscount, subtotal, total, ready, on
             <span>{total !== subtotal && total >= 0n && <s className="num mr-2 text-ink-3">{money(fromPaisa(subtotal))}</s>}<strong className="num text-3xl font-bold">{money(fromPaisa(total < 0n ? 0n : total))}</strong></span>
           </div>
           <Button look="primary" className="min-h-14 w-full text-xl" disabled={!ready} onClick={onPay}>{t("pos.pay")}</Button>
+          {!quote && <button type="button" disabled={!ready} onClick={onQuote} className="min-h-9 w-full font-medium text-green underline underline-offset-4 disabled:opacity-50">{t("quote.make")}</button>}
         </div>
       )}
     </>
@@ -335,8 +373,8 @@ function AmountForm({ onAdd, onClose }: { onAdd: (name: string, price: string) =
   );
 }
 
-function Payment({ total, cart, discount, customer, setCustomer, clientId, onClose, onDone, onPriceChange }: {
-  total: bigint; cart: CartLine[]; discount: string; customer: Party | null; setCustomer: (c: Party | null) => void; clientId: string;
+function Payment({ total, cart, discount, customer, setCustomer, clientId, quoteId, onClose, onDone, onPriceChange }: {
+  total: bigint; cart: CartLine[]; discount: string; customer: Party | null; setCustomer: (c: Party | null) => void; clientId: string; quoteId?: string;
   onClose: () => void; onDone: (sale: Sale) => void; onPriceChange: (variantId: string, price: string) => void;
 }) {
   const { t, money, day } = useI18n();
@@ -351,7 +389,7 @@ function Payment({ total, cart, discount, customer, setCustomer, clientId, onClo
   const [dueDate, setDueDate] = useState(customer?.due_date ?? "");
   const [parts, setParts] = useState<string | null>(null);
   const [firstPart, setFirstPart] = useState(() => addMonths(dhakaDate(), 1));
-  const { me, shop } = useSession();
+  const { me, shop, place } = useSession();
 
   const first = amount === "" ? "0" : parseNumber(amount);
   const second = !split || cashPart === "" ? "0" : parseNumber(cashPart);
@@ -366,7 +404,7 @@ function Payment({ total, cart, discount, customer, setCustomer, clientId, onClo
   const planned = parts !== null && due > 0n && !!customer;
 
   const body: SaleBody = {
-    client_id: clientId, customer_id: customer?.draft ? null : customer?.id ?? null, invoice_discount: discount,
+    client_id: clientId, ...(quoteId && { quote_id: quoteId }), customer_id: customer?.draft ? null : customer?.id ?? null, invoice_discount: discount,
     ...(customer?.draft && { new_customer: { name: customer.name, phone: customer.phone! } }),
     ...(due > 0n && dueDate && !planned && { due_date: dueDate }),
     ...(plan.length > 0 && { instalments: plan }),
@@ -385,10 +423,10 @@ function Payment({ total, cart, discount, customer, setCustomer, clientId, onClo
       if (!isUnreachable(error)) throw error;
       // The answer may only be lost, so the same ID goes in the queue. The server records it once.
       const soldAt = new Date().toISOString();
-      const copy = await tillCopy(me.id, shop.id).catch(() => null);
+      const copy = await tillCopy(place).catch(() => null);
       const names = new Map(cart.filter((l) => !l.typed).map((l) => [l.product.id, l.product]));
       const view = localSale(body, soldAt, { me, shop, details: copy?.shop, customer, names });
-      await enqueue({ id: clientId, userId: me.id, shopId: shop.id, soldAt, body: { ...body, offline: true, sold_at: soldAt }, view, state: "pending" });
+      await enqueue({ id: clientId, ...place, soldAt, body: { ...body, offline: true, sold_at: soldAt }, view, state: "pending" });
       return { data: view };
     }
   }, {
@@ -455,11 +493,11 @@ function Payment({ total, cart, discount, customer, setCustomer, clientId, onClo
 
 function CustomerPicker({ onPick, onClose }: { onPick: (customer: Party | null) => void; onClose: () => void }) {
   const { t, money } = useI18n();
-  const { me, shop, can } = useSession();
+  const { place, can } = useSession();
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
   const query = useDeferredValue(search.trim());
-  const list = useQuery({ queryKey: ["customer", "pick", query], queryFn: () => tillCustomers(me.id, shop.id, query), placeholderData: (previous) => previous });
+  const list = useQuery({ queryKey: ["customer", "pick", query], queryFn: () => tillCustomers(place, query), placeholderData: (previous) => previous });
   if (adding) return <PartyForm kind="customer" name={/\d/.test(search) ? "" : search.trim()} onClose={() => setAdding(false)} onSaved={onPick} />;
   return (
     <Dialog title={t("pos.customer.pick")} onClose={onClose}>

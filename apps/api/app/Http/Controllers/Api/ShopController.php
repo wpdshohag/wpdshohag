@@ -58,6 +58,8 @@ class ShopController extends Controller
 
         return $this->data($tenant->only('id', 'name', 'business_type', 'phone', 'address', 'currency', 'timezone', 'allow_negative_stock', 'cashier_discount_limit', 'auto_reminders', 'assistant_enabled', 'vat_rate', 'vat_number') + [
             'plan' => $plan['plan']->only('id', 'name_bn', 'name_en', 'features') + ['status' => $plan['status'], 'ends_at' => $plan['ends_at']],
+            // What a receipt of the open branch says, for receipts written without internet.
+            'letterhead' => $this->letterhead($this->context->branch()),
             'sms' => $this->sms->isConnected(),
             // Each step is done only when the real record exists.
             'setup' => [

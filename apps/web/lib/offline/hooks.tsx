@@ -2,8 +2,8 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { getConnection, watchConnection, type Me, type Shop } from "../api";
-import { queuedSales, type QueuedSale } from "./store";
+import { getConnection, watchConnection, type Shop } from "../api";
+import { queuedSales, type Place, type QueuedSale } from "./store";
 import { announceQueue, refreshSnapshot, syncQueue, watchQueue } from "./sync";
 
 const NONE: QueuedSale[] = [];
@@ -23,19 +23,19 @@ export function useQueue(): QueuedSale[] {
 }
 
 /** Sends waiting sales and keeps the till's copied lists fresh while the app is open. */
-export function useOfflineKeeper(me: Me, shop: Shop, onSent: (count: number) => void) {
+export function useOfflineKeeper({ userId, shopId, branchId }: Place, shop: Shop, onSent: (count: number) => void) {
   const client = useQueryClient();
   const sells = shop.permissions.includes("sell");
   const collects = shop.permissions.includes("collect_due");
   const work = useCallback(async () => {
-    const sent = await syncQueue(me.id).catch(() => 0);
+    const sent = await syncQueue(userId).catch(() => 0);
     if (sent) {
       announceQueue();
       onSent(sent);
       void client.invalidateQueries();
     }
-    if (sells) await refreshSnapshot(me.id, shop.id, collects, sent > 0).catch(() => {});
-  }, [client, me.id, shop.id, sells, collects, onSent]);
+    if (sells) await refreshSnapshot({ userId, shopId, branchId }, collects, sent > 0).catch(() => {});
+  }, [client, userId, shopId, branchId, sells, collects, onSent]);
 
   useEffect(() => {
     void work();

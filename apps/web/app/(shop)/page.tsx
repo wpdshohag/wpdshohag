@@ -4,7 +4,8 @@ import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { BranchSwitch, ScopeChoice, type Scope } from "@/components/branches";
 import { DailyChart } from "@/components/daily-chart";
 import { Loading, LoadError, Tag } from "@/components/ui";
 import { api, type Daily, type Flow, type Method, type ProfitLoss, type TopProduct } from "@/lib/api";
@@ -17,13 +18,14 @@ type Dashboard = {
   date: string; low_stock: number; expiring: number; promised_today?: number; to_review?: number; sales_count?: number;
   recent?: { id: string; number: string; status: string; total: string; due: string; occurred_at: string; customer: string | null; products: string[] }[];
   today?: ProfitLoss; daily?: Daily[]; money_flow?: Flow[]; top_products?: TopProduct[];
-  position?: { money: Record<Method, string>; receivable: string; payable: string; stock_value: string };
+  position?: { money: Record<Method, string>; receivable: string; payable: string; stock_value: string; with_couriers: string; wages_owed: string };
 };
 
 export default function TodayPage() {
   const { t, longDay } = useI18n();
-  const { shop } = useSession();
-  const view = useQuery({ queryKey: ["dashboard"], queryFn: () => api<{ data: Dashboard }>("GET", "dashboard").then((r) => r.data) });
+  const { shop, branch } = useSession();
+  const [scope, setScope] = useState<Scope>("here");
+  const view = useQuery({ queryKey: ["dashboard", scope], placeholderData: (previous) => previous, queryFn: () => api<{ data: Dashboard }>("GET", `dashboard?branches=${scope}`).then((r) => r.data) });
   if (view.error) return <LoadError error={view.error} retry={() => view.refetch()} />;
   if (!view.data) return <><div className="h-24" /><Loading /></>;
   const data = view.data;
@@ -33,6 +35,7 @@ export default function TodayPage() {
       <header className="px-4 pt-5 pb-4 lg:px-8 lg:pt-7">
         <p className="text-ink-2 lg:hidden">{shop.name}</p>
         <h1 className="text-2xl font-bold">{longDay(data.date)}</h1>
+        {branch && <div className="mt-3 flex flex-wrap gap-3"><div className="w-full lg:hidden"><BranchSwitch /></div><ScopeChoice value={scope} onChange={setScope} /></div>}
       </header>
       <SetupSteps />
       {data.today && <TodaySum today={data.today} salesCount={data.sales_count ?? 0} />}
@@ -61,6 +64,8 @@ export default function TodayPage() {
                 <Line href="/cash" label={t("home.cash")} value={data.position.money.cash} />
                 {(["bkash", "nagad", "bank"] as const).filter((m) => !isZero(data.position!.money[m])).map((m) => <Line key={m} label={t(`method.${m}` as StringKey)} value={data.position!.money[m]} />)}
                 <Line href="/products" label={t("home.stock_value")} value={data.position.stock_value} />
+                {!isZero(data.position.with_couriers) && <Line href="/deliveries" label={t("home.with_couriers")} value={data.position.with_couriers} />}
+                {!isZero(data.position.wages_owed) && <Line href="/payroll" label={t("home.wages_owed")} value={data.position.wages_owed} />}
               </dl>
             </Section>
             {data.money_flow.some((f) => !isZero(f.received)) && (
