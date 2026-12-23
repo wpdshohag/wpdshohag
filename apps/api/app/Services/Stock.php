@@ -59,13 +59,13 @@ final class Stock
         return Decimal::money($coveredValue->plus($quantity->minus($covered)->multipliedBy($row->last_unit_cost)));
     }
 
-    public function assertAvailable(Inventory $row, BigDecimal $quantity, string $name): void
+    public function shortage(Inventory $row, BigDecimal $quantity, string $name): ?DomainRuleException
     {
-        if ($quantity->isGreaterThan($row->quantity)) {
-            throw new DomainRuleException('insufficient_stock', "Not enough stock for {$name}.", 409, [
+        return $quantity->isGreaterThan($row->quantity)
+            ? new DomainRuleException('insufficient_stock', "Not enough stock for {$name}.", 409, [
                 'variant_id' => $row->variant_id, 'name' => $name, 'available' => $row->quantity,
-            ]);
-        }
+            ])
+            : null;
     }
 
     /** Applies a signed quantity and value. The caller posts the matching ledger lines in $journal. */

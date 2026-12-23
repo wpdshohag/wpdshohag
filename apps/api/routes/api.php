@@ -1,8 +1,12 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CashController;
 use App\Http\Controllers\Api\CatalogController;
+use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\Api\ExpenseController;
+use App\Http\Controllers\Api\ExportController;
+use App\Http\Controllers\Api\ImportController;
 use App\Http\Controllers\Api\PartyController;
 use App\Http\Controllers\Api\PurchaseController;
 use App\Http\Controllers\Api\ReportController;
@@ -20,6 +24,8 @@ Route::prefix('auth')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('auth/me', [AuthController::class, 'me']);
     Route::patch('auth/me', [AuthController::class, 'update']);
+    Route::post('auth/change-password', [AuthController::class, 'changePassword'])->middleware('throttle:10,1');
+    Route::post('auth/invitations', [AuthController::class, 'answerInvitation']);
     Route::post('auth/logout', [AuthController::class, 'logout']);
     Route::post('shops', [ShopController::class, 'store'])->middleware('throttle:10,60');
 
@@ -29,6 +35,24 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('dashboard', [ReportController::class, 'dashboard']);
         Route::get('reports/profit-loss', [ReportController::class, 'profitLoss'])->middleware('can.shop:view_reports');
+
+        Route::get('reports/employees', [ReportController::class, 'employees'])->middleware('can.shop:view_reports');
+        Route::get('export', ExportController::class)->middleware(['can.shop:view_reports', 'throttle:30,1']);
+
+        Route::middleware('can.shop:manage_shop')->group(function () {
+            Route::get('employees', [EmployeeController::class, 'index']);
+            Route::post('employees', [EmployeeController::class, 'store'])->middleware('throttle:20,60');
+            Route::patch('employees/{employee}', [EmployeeController::class, 'update']);
+            Route::post('employees/{employee}/password', [EmployeeController::class, 'resetPassword'])->middleware('throttle:20,60');
+            Route::get('activity', [EmployeeController::class, 'activity']);
+            Route::post('import', ImportController::class);
+        });
+
+        Route::middleware('can.shop:manage_cash')->group(function () {
+            Route::get('cashbook', [CashController::class, 'show']);
+            Route::post('cashbook/moves', [CashController::class, 'move']);
+            Route::post('cashbook/counts', [CashController::class, 'count']);
+        });
 
         Route::get('categories', [CatalogController::class, 'categories']);
         Route::get('products', [CatalogController::class, 'index']);
@@ -44,13 +68,20 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('sales/{sale}', [SaleController::class, 'show']);
             Route::post('sales', [SaleController::class, 'store']);
         });
-        Route::post('sales/{sale}/reverse', [SaleController::class, 'reverse'])->middleware('can.shop:reverse_sale');
+        Route::middleware('can.shop:reverse_sale')->group(function () {
+            Route::post('sales/{sale}/reverse', [SaleController::class, 'reverse']);
+            Route::post('sales/{sale}/returns/quote', [SaleController::class, 'returnQuote']);
+            Route::post('sales/{sale}/returns', [SaleController::class, 'return']);
+            Route::post('sales/{sale}/review', [SaleController::class, 'review']);
+        });
 
         Route::get('customers', [PartyController::class, 'customers'])->middleware('can.shop:collect_due');
         Route::get('customers/{customer}', [PartyController::class, 'customer'])->middleware('can.shop:collect_due');
         Route::post('customers', [PartyController::class, 'storeCustomer'])->middleware('can.shop:manage_customers');
         Route::patch('customers/{customer}', [PartyController::class, 'updateCustomer'])->middleware('can.shop:manage_customers');
         Route::post('customers/{customer}/payments', [PartyController::class, 'collect'])->middleware('can.shop:collect_due');
+
+        Route::post('customers/{customer}/reminders', [PartyController::class, 'remind'])->middleware('can.shop:collect_due');
 
         Route::middleware('can.shop:manage_purchases')->group(function () {
             Route::get('suppliers', [PartyController::class, 'suppliers']);

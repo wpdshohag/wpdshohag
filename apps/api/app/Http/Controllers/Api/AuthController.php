@@ -6,6 +6,7 @@ use App\Exceptions\DomainRuleException;
 use App\Http\Controllers\Controller;
 use App\Models\Membership;
 use App\Models\User;
+use App\Services\Audit;
 use App\Services\OtpService;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
@@ -40,10 +41,18 @@ class AuthController extends Controller
         $otp->consume($data['phone'], 'register', $data['code']);
 
         // The caller has just proved they own this number, so saying it is taken reveals nothing new.
-        if (User::where('phone', $data['phone'])->exists()) {
+        $user = User::where('phone', $data['phone'])->first();
+        if ($user?->phone_verified_at) {
             throw new DomainRuleException('phone_taken', 'An account with this number already exists.', 409);
         }
-        $user = User::create(['phone_verified_at' => now()] + collect($data)->except('code')->all());
+        $details = ['phone_verified_at' => now(), 'managed_by' => null, 'must_change_password' => false] + collect($data)->except('code')->all();
+        if ($user) {
+            // A shop made this account for an employee. The person who holds the number takes it over.
+            $user->forceFill($details + ['remember_token' => null])->save();
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        } else {
+            $user = User::create($details);
+        }
 
         return $this->signIn($request, $user, 201);
     }
@@ -75,7 +84,7 @@ class AuthController extends Controller
         $user = User::where('phone', $data['phone'])->first()
             ?? throw new DomainRuleException('otp_invalid', 'The code is wrong or has expired.');
 
-        $user->forceFill(['password' => $data['password'], 'remember_token' => null])->save();
+        $user->forceFill(['password' => $data['password'], 'remember_token' => null, 'phone_verified_at' => now(), 'managed_by' => null, 'must_change_password' => false])->save();
         DB::table('sessions')->where('user_id', $user->id)->delete();
 
         return $this->signIn($request, $user);
@@ -94,6 +103,42 @@ class AuthController extends Controller
         ]));
 
         return $this->data($this->profile($request->user()));
+    }
+
+    public function changePassword(Request $request)
+    {
+        $data = $request->validate(['current' => ['required', 'string'], 'password' => ['required', Password::min(8), 'different:current']]);
+        $user = $request->user();
+        if (! Hash::check($data['current'], $user->password)) {
+            throw new DomainRuleException('password_wrong', 'The current password is wrong.');
+        }
+        $user->forceFill(['password' => $data['password'], 'must_change_password' => false, 'remember_token' => null])->save();
+        DB::table('sessions')->where('user_id', $user->id)->when($request->hasSession(), fn ($q) => $q->where('id', '<>', $request->session()->getId()))->delete();
+
+        return $this->data($this->profile($user));
+    }
+
+    /** Answers a shop that wants to add an account which already exists. */
+    public function answerInvitation(Request $request, TenantContext $context, Audit $audit)
+    {
+        $data = $request->validate(['shop_id' => ['required', 'uuid'], 'accept' => ['required', 'boolean']]);
+        $user = $request->user();
+        TenantContext::identify($user->id);
+        $membership = Membership::with('tenant')->where('user_id', $user->id)->where('tenant_id', $data['shop_id'])
+            ->where('is_active', true)->where('is_invited', true)->first()
+            ?? throw new DomainRuleException('invitation_gone', 'This invitation is no longer open.', 404);
+        try {
+            $context->enter($membership->tenant, $membership->role, []);
+            $membership->update(['is_invited' => false, 'is_active' => $data['accept']]);
+            $audit->record($data['accept'] ? 'employee.accepted' : 'employee.declined', $membership, ['name' => $user->name]);
+        } finally {
+            $context->leave();
+        }
+        if ($data['accept']) {
+            $user->forceFill(['managed_by' => null])->save();
+        }
+
+        return $this->data($this->profile($user));
     }
 
     public function logout(Request $request)
@@ -117,15 +162,18 @@ class AuthController extends Controller
     {
         TenantContext::identify($user->id);
 
-        return $user->only('id', 'name', 'phone', 'language') + [
-            'shops' => Membership::with('tenant')->where('user_id', $user->id)->where('is_active', true)->get()
+        $memberships = Membership::with('tenant')->where('user_id', $user->id)->where('is_active', true)->get();
+
+        return $user->only('id', 'name', 'phone', 'language', 'must_change_password') + [
+            'invitations' => $memberships->where('is_invited', true)->map(fn (Membership $m) => ['shop_id' => $m->tenant_id, 'name' => $m->tenant->name, 'role' => $m->role->value])->values()->all(),
+            'shops' => $memberships->where('is_invited', false)
                 ->map(fn (Membership $m) => [
                     'id' => $m->tenant_id,
                     'name' => $m->tenant->name,
                     'business_type' => $m->tenant->business_type,
                     'role' => $m->role->value,
-                    'permissions' => array_column($m->role->permissions(), 'value'),
-                ])->all(),
+                    'permissions' => array_column($m->allowed(), 'value'),
+                ])->values()->all(),
         ];
     }
 }

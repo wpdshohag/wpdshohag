@@ -19,9 +19,15 @@ class ReportController extends Controller
         $today = $this->reports->today();
         $data = ['date' => $today, 'low_stock' => $this->reports->lowStockCount()];
 
+        if ($this->context->can(Permission::CollectDue)) {
+            $data['promised_today'] = $this->reports->promisedCount();
+        }
+        if ($this->context->can(Permission::ReverseSale)) {
+            $data['to_review'] = Sale::whereNotNull('flags')->whereNull('reviewed_at')->count();
+        }
         if ($this->context->can(Permission::Sell)) {
             [$start, $end] = $this->reports->range($today, $today);
-            $mine = $this->context->role()->value === 'cashier';
+            $mine = ! $this->context->can(Permission::ViewAllSales);
             $sales = fn () => Sale::query()->when($mine, fn ($q) => $q->where('user_id', $request->user()->id));
             $data['sales_count'] = $sales()->where('status', 'posted')->where('occurred_at', '>=', $start)->where('occurred_at', '<', $end)->count();
             $data['recent'] = $sales()->with(['customer:id,name', 'items:id,sale_id,name'])->latest('occurred_at')->limit(6)->get()
@@ -40,16 +46,16 @@ class ReportController extends Controller
         return $this->data($data);
     }
 
+    public function employees(Request $request)
+    {
+        $data = $this->period($request);
+
+        return $this->data($this->reports->byEmployee($data['from'], $data['to']));
+    }
+
     public function profitLoss(Request $request)
     {
-        $data = $request->validate([
-            'from' => ['required', 'date_format:Y-m-d'],
-            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from', function ($attribute, $value, $fail) use ($request) {
-                if (strtotime($value) - strtotime((string) $request->input('from')) > 366 * 86400) {
-                    $fail('Choose at most one year.');
-                }
-            }],
-        ]);
+        $data = $this->period($request);
 
         return $this->data([
             'summary' => $this->reports->profitAndLoss($data['from'], $data['to']),
@@ -57,6 +63,19 @@ class ReportController extends Controller
             'money_flow' => $this->reports->moneyFlow($data['from'], $data['to']),
             'top_products' => $this->reports->topProducts($data['from'], $data['to'], 10),
             'daily' => $this->reports->daily($data['from'], $data['to']),
+        ]);
+    }
+
+    /** @return array{from: string, to: string} */
+    private function period(Request $request): array
+    {
+        return $request->validate([
+            'from' => ['required', 'date_format:Y-m-d'],
+            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from', function ($attribute, $value, $fail) use ($request) {
+                if (strtotime($value) - strtotime((string) $request->input('from')) > 366 * 86400) {
+                    $fail('Choose at most one year.');
+                }
+            }],
         ]);
     }
 }

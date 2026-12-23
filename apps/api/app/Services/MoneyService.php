@@ -31,7 +31,7 @@ final class MoneyService
     public function collect(Customer $customer, array $data): Payment
     {
         return $this->documents->once(Payment::class, $data['client_id'], $data + ['customer' => $customer->id], function (string $hash) use ($customer, $data) {
-            Customer::whereKey($customer->id)->lockForUpdate()->firstOrFail();
+            $customer = Customer::whereKey($customer->id)->lockForUpdate()->firstOrFail();
             $amount = Decimal::money($data['amount']);
             $this->checkAdvance($amount, $this->ledger->customerBalance($customer->id), $data);
             $method = PaymentMethod::from($data['method']);
@@ -39,6 +39,12 @@ final class MoneyService
                 Ledger::debit($method->account(), $amount),
                 Ledger::credit(Account::Receivable, $amount, $customer->id),
             ], now(), $customer, $data['note'] ?? null);
+
+            if (! $this->ledger->customerBalance($customer->id)->isPositive()) {
+                $customer->update(['due_date' => null]);
+            } elseif (array_key_exists('due_date', $data)) {
+                $customer->update(['due_date' => $data['due_date']]);
+            }
 
             return $this->payment($journal, 'in', $method, $amount, $data, $hash, ['customer_id' => $customer->id]);
         });

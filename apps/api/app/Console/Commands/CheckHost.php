@@ -47,7 +47,7 @@ class CheckHost extends Command
             };
             $shop = $get('auth/me')['data']['shops'][0]['id'];
             $range = 'from='.now('Asia/Dhaka')->subDays(29)->toDateString().'&to='.now('Asia/Dhaka')->toDateString();
-            foreach (['shop', 'dashboard', "reports/profit-loss?{$range}", 'categories', 'products?sort=popular', 'expenses'] as $path) {
+            foreach (['shop', 'dashboard', "reports/profit-loss?{$range}", 'categories', 'products?sort=popular', 'expenses', "reports/employees?{$range}", 'employees', 'activity', 'cashbook', 'customers?filter=promised'] as $path) {
                 $get($path, $shop);
             }
             foreach (['sales', 'purchases', 'customers', 'suppliers'] as $list) {

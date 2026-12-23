@@ -70,3 +70,13 @@ test('a test site shows sign-up codes only, and production never does', function
     app()->detectEnvironment(fn () => 'production');
     expect(fn () => app(OtpService::class)->send('01912345678', 'register'))->toThrow(DomainRuleException::class, 'No SMS provider');
 });
+
+test('AUTH-6: the person who holds the number takes over an account that a shop made for them', function () {
+    $shop = shop();
+    $member = $shop->post('employees', ['name' => 'Ali', 'phone' => '01712345678', 'role' => 'cashier', 'password' => 'shop-chose'])->assertCreated()->json('data');
+    app('auth')->forgetGuards();
+    otpFor('01712345678');
+    $this->postJson('/api/v1/auth/register', ['phone' => '01712345678', 'code' => '123456', 'name' => 'Ali Hasan', 'password' => 'ali-chose-1'])
+        ->assertCreated()->assertJsonPath('data.shops.0.id', $shop->id)->assertJsonPath('data.must_change_password', false);
+    $shop->post("employees/{$member['id']}/password", ['password' => 'shop-again'])->assertForbidden();
+});

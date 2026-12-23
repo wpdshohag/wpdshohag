@@ -9,12 +9,17 @@ class Sale extends TenantModel
 {
     protected function casts(): array
     {
-        return ['subtotal' => 'decimal:2', 'item_discount' => 'decimal:2', 'invoice_discount' => 'decimal:2', 'total' => 'decimal:2', 'paid' => 'decimal:2', 'due' => 'decimal:2', 'change' => 'decimal:2', 'cost' => 'decimal:2', 'occurred_at' => 'datetime'];
+        return ['subtotal' => 'decimal:2', 'item_discount' => 'decimal:2', 'invoice_discount' => 'decimal:2', 'total' => 'decimal:2', 'paid' => 'decimal:2', 'due' => 'decimal:2', 'change' => 'decimal:2', 'cost' => 'decimal:2', 'occurred_at' => 'datetime', 'synced_at' => 'datetime', 'flags' => 'array', 'reviewed_at' => 'datetime'];
     }
 
     public function items(): HasMany
     {
         return $this->hasMany(SaleItem::class);
+    }
+
+    public function returns(): HasMany
+    {
+        return $this->hasMany(SaleReturn::class);
     }
 
     public function payments(): HasMany
