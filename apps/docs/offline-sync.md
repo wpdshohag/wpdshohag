@@ -16,7 +16,7 @@ IndexedDB database `dokanos`:
 | Store | Holds | Removed |
 |---|---|---|
 | `me` | who is signed in and their shops | on logout |
-| `snapshots` | products, customers, categories and shop details, one per `user:shop`, or `user:shop:branch` when a shop has several | on logout, or when another person signs in |
+| `snapshots` | products, customers, categories, names of sellers who earn a commission and shop details, one per `user:shop`, or `user:shop:branch` when a shop has several | on logout, or when another person signs in |
 | `queue` | sales by `client_id`: exact request body, the receipt to show, state | synced ones after 24 hours; unsent ones only by the person |
 
 - Buying prices are stripped before saving. The server decides which customers and balances a role may copy.

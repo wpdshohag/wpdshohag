@@ -51,7 +51,7 @@ class CheckHost extends Command
             $shop = $get('auth/me')['data']['shops'][0]['id'];
             $this->tradeMore($user, $shop, $send);
             $range = 'from='.now('Asia/Dhaka')->subDays(29)->toDateString().'&to='.now('Asia/Dhaka')->toDateString();
-            foreach (['shop', 'dashboard', "reports/profit-loss?{$range}", 'categories', 'products?sort=popular', 'expenses', "reports/employees?{$range}", 'employees', 'activity', 'cashbook', 'customers?filter=promised', "reports/vat?{$range}", 'billing', 'notices', 'support', 'branches', 'deliveries', 'settlements', 'payroll', "reports/profit-loss?branches=all&{$range}"] as $path) {
+            foreach (['shop', 'dashboard', "reports/profit-loss?{$range}", 'categories', 'products?sort=popular', 'expenses', "reports/employees?{$range}", 'employees', 'activity', 'cashbook', 'customers?filter=promised', "reports/vat?{$range}", 'billing', 'notices', 'support', 'branches', 'deliveries', 'settlements', 'payroll', 'attendance', 'attendance/month', 'sellers', "reports/profit-loss?branches=all&{$range}"] as $path) {
                 $get($path, $shop);
             }
             foreach ($get('assistant', $shop)['data']['facts'] as $fact) {

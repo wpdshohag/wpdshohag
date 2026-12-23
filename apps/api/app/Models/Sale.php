@@ -47,6 +47,12 @@ class Sale extends TenantModel
         return $this->belongsTo(Customer::class)->withTrashed();
     }
 
+    /** Who earns the commission. */
+    public function worker(): BelongsTo
+    {
+        return $this->belongsTo(Worker::class);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

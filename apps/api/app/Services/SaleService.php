@@ -37,12 +37,13 @@ final class SaleService
         private Lots $lots,
         private Serials $serials,
         private QuoteService $quotes,
+        private CommissionService $commission,
     ) {}
 
     /**
      * Records a sale with its payments, Baki, stock and ledger lines, or nothing at all.
      *
-     * @param  array{client_id: string, quote_id?: ?string, customer_id?: ?string, new_customer?: ?array{name: string, phone: string}, invoice_discount?: string,
+     * @param  array{client_id: string, seller_id?: ?string, quote_id?: ?string, customer_id?: ?string, new_customer?: ?array{name: string, phone: string}, invoice_discount?: string,
      *     offline?: bool, sold_at?: string, due_date?: ?string,
      *     items: list<array{variant_id?: ?string, name?: ?string, quantity: string, unit_price: string, discount?: string, serials?: list<string>}>,
      *     instalments?: list<array{due_on: string, amount: string}>,
@@ -188,6 +189,7 @@ final class SaleService
             $flags[] = ['code' => 'cash_counted'];
         }
 
+        $seller = $this->commission->seller($data);
         $sale = Sale::create([
             'branch_id' => $this->context->branch()->id,
             'user_id' => auth()->id(),
@@ -195,6 +197,8 @@ final class SaleService
             'client_hash' => $hash,
             'number' => $this->documents->nextNumber('sale', 'S'),
             'customer_id' => $customer?->id,
+            'worker_id' => $seller?->id,
+            'commission_rate' => $seller?->commission_rate,
             'subtotal' => (string) $subtotal,
             'item_discount' => (string) $itemDiscount,
             'invoice_discount' => (string) $invoiceDiscount,

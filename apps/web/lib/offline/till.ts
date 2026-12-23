@@ -1,6 +1,6 @@
 import { api, failedJustNow, isUnreachable, type Page, type Party, type Product } from "../api";
 import { applyQueue, findLocalCustomers, findLocalProducts } from "./local";
-import { loadSnapshot, queuedSales, type Place } from "./store";
+import { loadSnapshot, queuedSales, type Place, type Seller } from "./store";
 
 const LIST_TIMEOUT = 8_000;
 
@@ -34,6 +34,12 @@ export const tillProducts = (place: Place, search: string, category = "", limit 
 export const tillCustomers = (place: Place, search: string) => withCopy<Page<Party>>(
   () => api("GET", `customers?${new URLSearchParams({ search, per_page: "20" })}`, undefined, { timeout: LIST_TIMEOUT }),
   async () => { const copy = await tillCopy(place); return copy && page(findLocalCustomers(copy.customers, search), copy.customers.length); },
+);
+
+/** Who can be chosen as the seller. */
+export const tillSellers = (place: Place) => withCopy<Seller[]>(
+  () => api<{ data: Seller[] }>("GET", "sellers", undefined, { timeout: LIST_TIMEOUT }).then((r) => r.data),
+  async () => (await tillCopy(place))?.sellers ?? [],
 );
 
 export const tillCategories = (place: Place) => withCopy<{ id: string; name: string }[]>(

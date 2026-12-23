@@ -10,7 +10,7 @@ class Worker extends TenantModel
 {
     protected function casts(): array
     {
-        return ['monthly_salary' => 'decimal:2', 'joined_on' => 'date', 'is_active' => 'boolean'];
+        return ['monthly_salary' => 'decimal:2', 'commission_rate' => 'decimal:2', 'joined_on' => 'date', 'is_active' => 'boolean'];
     }
 
     public function entries(): HasMany

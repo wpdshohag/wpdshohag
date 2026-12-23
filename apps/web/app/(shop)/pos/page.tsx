@@ -11,7 +11,7 @@ import { QuoteForm, type Quote } from "@/components/quotes";
 import { useToast } from "@/components/providers";
 import { Scanner, useCanScan } from "@/components/scanner";
 import { cleanSerial, SerialEntry } from "@/components/serials";
-import { Button, buttonClass, Choice, DateField, Dialog, Empty, ErrorNote, Loading, LoadError, NumberField, SearchBox, TextField, useMethodOptions } from "@/components/ui";
+import { Button, buttonClass, Choice, DateField, Dialog, Empty, ErrorNote, Loading, LoadError, NumberField, SearchBox, SelectField, TextField, useMethodOptions } from "@/components/ui";
 import { api, ApiError, failedJustNow, isUnreachable, type Method, type Page, type Party, type Product, type Sale } from "@/lib/api";
 import { dhakaDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
@@ -21,7 +21,7 @@ import { useQueue } from "@/lib/offline/hooks";
 import { draftCustomer, localSale } from "@/lib/offline/local";
 import type { SaleBody } from "@/lib/offline/store";
 import { enqueue } from "@/lib/offline/sync";
-import { tillCategories, tillCopy, tillCustomers, tillProducts } from "@/lib/offline/till";
+import { tillCategories, tillCopy, tillCustomers, tillProducts, tillSellers } from "@/lib/offline/till";
 import { newClientId, useSave, useSession } from "@/lib/session";
 
 /** A line typed as an amount has a product that exists only on this bill. */
@@ -390,6 +390,10 @@ function Payment({ total, cart, discount, customer, setCustomer, clientId, quote
   const [parts, setParts] = useState<string | null>(null);
   const [firstPart, setFirstPart] = useState(() => addMonths(dhakaDate(), 1));
   const { me, shop, place } = useSession();
+  const sellers = useQuery({ queryKey: ["sellers"], queryFn: () => tillSellers(place) }).data ?? [];
+  // Until someone is chosen, a sale belongs to the person at the till, if they earn a commission.
+  const [chosenSeller, setSeller] = useState<string | null>(null);
+  const seller = chosenSeller ?? sellers.find((s) => s.me)?.id ?? "";
 
   const first = amount === "" ? "0" : parseNumber(amount);
   const second = !split || cashPart === "" ? "0" : parseNumber(cashPart);
@@ -404,7 +408,7 @@ function Payment({ total, cart, discount, customer, setCustomer, clientId, quote
   const planned = parts !== null && due > 0n && !!customer;
 
   const body: SaleBody = {
-    client_id: clientId, ...(quoteId && { quote_id: quoteId }), customer_id: customer?.draft ? null : customer?.id ?? null, invoice_discount: discount,
+    client_id: clientId, ...(sellers.length > 0 && { seller_id: seller || null }), ...(quoteId && { quote_id: quoteId }), customer_id: customer?.draft ? null : customer?.id ?? null, invoice_discount: discount,
     ...(customer?.draft && { new_customer: { name: customer.name, phone: customer.phone! } }),
     ...(due > 0n && dueDate && !planned && { due_date: dueDate }),
     ...(plan.length > 0 && { instalments: plan }),
@@ -425,7 +429,7 @@ function Payment({ total, cart, discount, customer, setCustomer, clientId, quote
       const soldAt = new Date().toISOString();
       const copy = await tillCopy(place).catch(() => null);
       const names = new Map(cart.filter((l) => !l.typed).map((l) => [l.product.id, l.product]));
-      const view = localSale(body, soldAt, { me, shop, details: copy?.shop, customer, names });
+      const view = { ...localSale(body, soldAt, { me, shop, details: copy?.shop, customer, names }), seller: sellers.find((s) => s.id === seller)?.name };
       await enqueue({ id: clientId, ...place, soldAt, body: { ...body, offline: true, sold_at: soldAt }, view, state: "pending" });
       return { data: view };
     }
@@ -464,6 +468,7 @@ function Payment({ total, cart, discount, customer, setCustomer, clientId, quote
           </span>
           <span className="font-medium text-green">{t("pos.customer.pick")}</span>
         </button>
+        {sellers.length > 0 && <SelectField label={t("pos.seller")} value={seller} onChange={change(setSeller)}><option value="">{t("pos.seller.none")}</option>{sellers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</SelectField>}
         {!invalid && difference !== 0n && (
           <p className={clsx("flex items-baseline justify-between rounded-md px-4 py-3 text-lg font-semibold", due > 0n ? "bg-khata-soft text-khata" : "bg-green-soft text-green-deep")}>
             <span>{t(due > 0n ? "pos.due" : "pos.change")}</span><span className="num text-2xl">{money(fromPaisa(due > 0n ? due : difference))}</span>

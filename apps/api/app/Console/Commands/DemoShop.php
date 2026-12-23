@@ -14,6 +14,7 @@ use App\Models\Supplier;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Worker;
+use App\Services\AttendanceService;
 use App\Services\Ledger;
 use App\Services\MoneyService;
 use App\Services\PayrollService;
@@ -165,7 +166,7 @@ class DemoShop extends Command
             'name' => $s[0], 'opening_balance' => $s[1],
         ])['id'], [['মেসার্স করিম ট্রেডার্স', '12500'], ['নিউ বাজার আড়ত', '0']]);
 
-        $helper = $post(PayrollController::class, 'store', ['name' => 'রাসেল', 'job' => 'দোকান সহকারী', 'monthly_salary' => '4000'])['id'];
+        $helper = $post(PayrollController::class, 'store', ['name' => 'রাসেল', 'job' => 'দোকান সহকারী', 'monthly_salary' => '4000', 'commission_rate' => '1'])['id'];
 
         for ($day = 0; $day <= self::DAYS; $day++) {
             $date = $start->copy()->addDays($day);
@@ -179,6 +180,11 @@ class DemoShop extends Command
                 foreach ([['kind' => 'salary', 'month' => $date->copy()->subMonthNoOverflow()->format('Y-m')], ['kind' => 'payment', 'method' => 'cash']] as $entry) {
                     $wages->write(Worker::findOrFail($helper), $entry + ['client_id' => (string) Str::uuid(), 'amount' => '4000']);
                 }
+            }
+            if ($this->at($date->copy()->setTime(9, 30), $present)) {
+                app(AttendanceService::class)->mark($date->toDateString(), [['worker_id' => $helper, 'status' => match (true) {
+                    $date->isFriday() => 'leave', $day % 17 === 6 => 'absent', $day % 11 === 5 => 'half', default => 'present',
+                }]]);
             }
             // Restock what is low, except lately, so the alert has something to show.
             $low = $day > self::DAYS - 4 ? [] : array_filter(array_keys($products), fn (int $i) => $stock[$i] < (int) self::PRODUCTS[$i][7] * 1.6);
@@ -218,7 +224,7 @@ class DemoShop extends Command
                 $discount = $total > 600 && $chance(30) ? ($total % 10 ?: 10) : 0;
                 $method = $chance(72) ? 'cash' : ($chance(70) ? 'bkash' : 'nagad');
                 $sales->create([
-                    'client_id' => (string) Str::uuid(), 'items' => array_values($items),
+                    'client_id' => (string) Str::uuid(), 'items' => array_values($items), 'seller_id' => $n % 3 ? null : $helper,
                     'customer_id' => $credit ? $customers[$random->getInt(0, count($customers) - 1)] : null,
                     'invoice_discount' => (string) $discount,
                     'payments' => $credit ? [] : [['method' => $method, 'amount' => (string) ($total - $discount)]],
