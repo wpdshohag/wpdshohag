@@ -26,3 +26,7 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /public/app
+# Written into the web root by the hosting panel
+/public/.well-known
+/public/cgi-bin
+error_log
