@@ -14,6 +14,7 @@ test("a new shopkeeper sells on credit, collects, cancels and reads the profit",
   await page.goto("/");
   await expect(page).toHaveURL(/login/);
   await page.getByRole("link", { name: "নতুন অ্যাকাউন্ট" }).click();
+  await expect(page).toHaveURL(/signup/); // The login page has a field with the same label.
   await field(page, "মোবাইল নম্বর").fill(phoneFor(info.project.name));
   await click(page, "কোড পাঠান");
   const code = (await page.getByRole("status").filter({ hasText: "আপনার কোড" }).innerText()).match(/\d{6}/)![0];
