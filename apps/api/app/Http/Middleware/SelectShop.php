@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Exceptions\DomainRuleException;
 use App\Models\Membership;
+use App\Models\Tenant;
 use App\Support\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -35,6 +36,9 @@ final class SelectShop
         if ($tenant->blocked_at) {
             throw new DomainRuleException('shop_blocked', 'This shop is closed by DokanOS. Contact support.', 403, array_filter(['reason' => $tenant->blocked_reason]));
         }
+        if ($tenant->archived_at) {
+            $this->assertLateSale($request, $tenant);
+        }
         $today = now($tenant->timezone)->toDateString();
         if ($tenant->last_used_on?->toDateString() !== $today) {
             $tenant->forceFill(['last_used_on' => $today])->saveQuietly();
@@ -50,6 +54,22 @@ final class SelectShop
         }
 
         return $next($request);
+    }
+
+    /**
+     * The shop started again and these books are closed. Only a sale made without internet before that may still
+     * come in: it belongs here, and refusing it would lose it.
+     */
+    private function assertLateSale(Request $request, Tenant $books): void
+    {
+        $open = Tenant::query()->sameShop($books)->open()->value('id');
+        $works = $open && Membership::where('user_id', $request->user()->id)->where('tenant_id', $open)->usable()->exists();
+        if (! $works) {
+            throw new DomainRuleException('shop_not_available', 'This shop is not available to you.', 403);
+        }
+        if (! $request->routeIs('sales.store') || ! $request->boolean('offline')) {
+            throw new DomainRuleException('shop_replaced', 'The shop has started new books.', 409, ['shop' => $open]);
+        }
     }
 
     public function terminate(): void

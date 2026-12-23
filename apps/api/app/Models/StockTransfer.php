@@ -17,7 +17,7 @@ class StockTransfer extends TenantModel
 
     public function items(): HasMany
     {
-        return $this->hasMany(StockTransferItem::class);
+        return $this->hasMany(StockTransferItem::class)->orderBy('id');
     }
 
     public function from(): BelongsTo

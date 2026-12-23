@@ -41,7 +41,7 @@ final class SaleReturnService
         if ($sale->status !== 'posted') {
             throw new DomainRuleException('already_reversed', 'This sale is already cancelled.', 409);
         }
-        $items = $sale->items()->orderBy('id')->get();
+        $items = $sale->items()->get();
         // Each line carries its share of the invoice discount, so the customer gets back what was really paid.
         $net = array_combine($items->pluck('id')->all(), Decimal::allocate(Decimal::of($sale->total), $items->map(fn (SaleItem $i) => Decimal::of($i->line_total))->all()));
         $before = $this->returned($items->pluck('id')->all());

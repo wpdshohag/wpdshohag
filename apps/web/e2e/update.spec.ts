@@ -17,7 +17,7 @@ const kept = (page: Page, name: string) => expect.poll(() => page.evaluate((n) =
 const online = (page: Page) => page.evaluate(() => { window.dispatchEvent(new Event("online")); });
 
 test("an open page moves to a new version by itself, but never while a bill is open", async ({ page, isMobile }) => {
-  await openShop(page, isMobile ? "01799000071" : "01799000072", "করিম");
+  await openShop(page, isMobile ? "01799000091" : "01799000092", "করিম");
   await page.goto("/pos");
   await kept(page, current);
 

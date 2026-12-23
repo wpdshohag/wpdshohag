@@ -22,7 +22,7 @@ class DailyRun extends Command
     public function handle(TenantContext $context, DailyNews $news, BillingService $billing): int
     {
         $shops = $sent = $failed = 0;
-        foreach (Tenant::whereNull('blocked_at')->where('last_used_on', '>=', now()->subDays(30)->toDateString())->orderBy('id')->lazyById(200) as $tenant) {
+        foreach (Tenant::query()->open()->whereNull('blocked_at')->where('last_used_on', '>=', now()->subDays(30)->toDateString())->orderBy('id')->lazyById(200) as $tenant) {
             // One shop with a problem must not keep the news from the others.
             try {
                 $context->enter($tenant, Role::Owner);

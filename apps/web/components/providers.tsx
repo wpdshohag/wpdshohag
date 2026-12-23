@@ -1,22 +1,40 @@
 "use client";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { KeepCurrent } from "@/components/keep-current";
-import { ApiError, isUnreachable } from "@/lib/api";
+import { ApiError, isUnreachable, rememberShop } from "@/lib/api";
 import { I18nProvider } from "@/lib/i18n";
 
 const ToastContext = createContext<(message: string) => void>(() => {});
 export const useToast = () => useContext(ToastContext);
 
-export function Providers({ children }: { children: ReactNode }) {
-  const [client] = useState(() => new QueryClient({
+/** The shop started again on another device. This one follows, and forgets what it showed of the old books. */
+let following = false;
+async function follow(client: QueryClient, error: unknown) {
+  if (following || !(error instanceof ApiError) || error.code !== "shop_replaced" || !error.details.shop) return;
+  following = true;
+  rememberShop(error.details.shop);
+  await client.refetchQueries({ queryKey: ["me"] });
+  following = false;
+  await client.resetQueries({ predicate: (query) => query.queryKey[0] !== "me" });
+}
+
+function makeClient(): QueryClient {
+  const client: QueryClient = new QueryClient({
+    queryCache: new QueryCache({ onError: (error) => void follow(client, error) }),
+    mutationCache: new MutationCache({ onError: (error) => void follow(client, error) }),
     defaultOptions: {
       // Requests are always tried: the browser's own idea of being online is often wrong.
       mutations: { networkMode: "always" },
       queries: { networkMode: "always", staleTime: 15_000, retry: (count, error) => count < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500) && !isUnreachable(error) },
     },
-  }));
+  });
+  return client;
+}
+
+export function Providers({ children }: { children: ReactNode }) {
+  const [client] = useState(makeClient);
   const [toast, setToast] = useState<{ message: string; id: number } | null>(null);
   const show = useCallback((message: string) => setToast({ message, id: Date.now() }), []);
   useEffect(() => {

@@ -60,9 +60,10 @@ export async function api<T>(method: string, path: string, body?: unknown, optio
     if (method !== "GET") {
       if (!csrfToken() || retried) await fetch("/sanctum/csrf-cookie", { signal });
       headers["X-XSRF-TOKEN"] = csrfToken() ?? "";
-      headers["Content-Type"] = "application/json";
+      // The browser itself names the type of a form with a file.
+      if (!(body instanceof FormData)) headers["Content-Type"] = "application/json";
     }
-    response = await fetch(`/api/v1/${path}`, { method, headers, signal, body: body === undefined ? undefined : JSON.stringify(body) });
+    response = await fetch(`/api/v1/${path}`, { method, headers, signal, body: body === undefined || body instanceof FormData ? body : JSON.stringify(body) });
   } catch {
     report(false);
     throw new ApiError(0, "offline", "Network unavailable");
@@ -78,7 +79,7 @@ export async function api<T>(method: string, path: string, body?: unknown, optio
   if (response.status === 204) return undefined as T;
   const json = await response.json().catch(() => null);
   if (!response.ok) {
-    const code = json?.code ?? (json?.errors ? "validation" : response.status === 401 ? "signed_out" : response.status === 404 ? "not_found" : "server");
+    const code = json?.code ?? (json?.errors ? "validation" : response.status === 401 ? "signed_out" : response.status === 404 ? "not_found" : response.status === 413 ? "backup_too_large" : "server");
     throw new ApiError(response.status, code, json?.message ?? "", json?.errors, json?.details);
   }
   return json as T;
@@ -102,7 +103,9 @@ export async function download(path: string) {
 
 export type Branch = { id: string; name: string };
 /** The branches are the ones this person may open. */
-export type Shop = { id: string; name: string; business_type: string; role: string; permissions: string[]; branches?: Branch[] };
+export type Shop = { id: string; name: string; business_type: string; role: string; permissions: string[]; branches?: Branch[];
+  /** Closed books of the same shop, from before it started again. */
+  earlier?: string[] };
 export type Letterhead = { name: string; phone: string | null; address: string | null; vat_number?: string | null; branch?: string | null };
 export type Me = { id: string; name: string; phone: string; language: "bn" | "en"; must_change_password: boolean; shops: Shop[]; invitations: { shop_id: string; name: string; role: string }[] };
 export type Page<T, M = object> = { data: T[]; meta: { page: number; pages: number; total: number } & M };

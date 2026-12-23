@@ -107,8 +107,13 @@ final class Entitlements
     /** Questions that got an answer, or may still get one. */
     private function questionsThisMonth(): int
     {
-        return AssistantQuestion::where(fn ($q) => $q->where('status', 'answered')->orWhere(fn ($q) => $q->where('status', 'asking')->where('created_at', '>', now()->subMinutes(10))))
-            ->where('created_at', '>=', CarbonImmutable::now($this->context->tenant()->timezone)->startOfMonth()->utc())->count();
+        $tenant = $this->context->tenant();
+        $month = CarbonImmutable::now($tenant->timezone)->startOfMonth()->utc();
+
+        // Starting again does not give the month's questions back.
+        return array_sum(array_map(fn (string $books) => TenantContext::within($books, fn () => AssistantQuestion::withoutGlobalScopes()->where('tenant_id', $books)
+            ->where(fn ($q) => $q->where('status', 'answered')->orWhere(fn ($q) => $q->where('status', 'asking')->where('created_at', '>', now()->subMinutes(10))))
+            ->where('created_at', '>=', $month)->count()), $tenant->allBooks()));
     }
 
     private function products(): int
@@ -127,8 +132,8 @@ final class Entitlements
     {
         $tenant = $this->context->tenant();
 
-        return (int) SmsMessage::where('tenant_id', $tenant->id)->where('status', '<>', 'failed')
-            ->where('created_at', '>=', CarbonImmutable::now($tenant->timezone)->startOfMonth()->utc())->sum('parts');
+        return TenantContext::asPlatform(fn () => (int) SmsMessage::whereIn('tenant_id', $tenant->allBooks())->where('status', '<>', 'failed')
+            ->where('created_at', '>=', CarbonImmutable::now($tenant->timezone)->startOfMonth()->utc())->sum('parts'));
     }
 
     private function refuse(string $what, int $limit): never

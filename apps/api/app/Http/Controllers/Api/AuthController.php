@@ -178,6 +178,7 @@ class AuthController extends Controller
         TenantContext::identify($user->id);
 
         $memberships = Membership::with('tenant')->where('user_id', $user->id)->where('is_active', true)->get();
+        [$closed, $memberships] = $memberships->partition(fn (Membership $m) => $m->tenant->archived_at !== null);
 
         return $user->only('id', 'name', 'phone', 'language', 'must_change_password') + [
             'invitations' => $memberships->where('is_invited', true)->map(fn (Membership $m) => ['shop_id' => $m->tenant_id, 'name' => $m->tenant->name, 'role' => $m->role->value])->values()->all(),
@@ -189,6 +190,8 @@ class AuthController extends Controller
                     'role' => $m->role->value,
                     'permissions' => array_column($m->allowed(), 'value'),
                     'branches' => $this->branches($m),
+                    // Closed books of the same shop, so a device that still has them open finds its way here.
+                    'earlier' => $closed->filter(fn (Membership $c) => ($c->tenant->first_id ?? $c->tenant_id) === ($m->tenant->first_id ?? $m->tenant_id))->pluck('tenant_id')->values()->all(),
                 ])->values()->all(),
         ];
     }
