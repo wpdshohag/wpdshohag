@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -151,4 +152,11 @@ test('the till lists what this shop sells most often first', function () {
     $names = fn (string $query) => array_column($shop->get("products{$query}")->assertOk()->json('data'), 'name');
     expect($names('?sort=popular'))->toBe(['Zinc', 'Apple'])->and($names(''))->toBe(['Apple', 'Zinc']);
     expect($shop->get('sales')->json('data.0.products'))->toBe(['Zinc']);
+});
+
+test('a sale keeps its real time when the database server uses another time zone', function () {
+    // phpunit.xml sets PGTZ to New York, as on a US host.
+    expect(DB::selectOne('SHOW timezone')->TimeZone)->toBe('UTC');
+    $user = User::create(['name' => 'Owner', 'phone' => '01710000998', 'password' => 'secret-pass']);
+    expect(abs(DB::selectOne('SELECT extract(epoch FROM created_at - clock_timestamp()) AS gap FROM users WHERE id = ?', [$user->id])->gap))->toBeLessThan(5);
 });

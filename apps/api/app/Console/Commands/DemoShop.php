@@ -35,7 +35,10 @@ class DemoShop extends Command
 
     private const DAYS = 30;
 
-    private const NAME = 'ভাই ভাই স্টোর (নমুনা)';
+    private const NAME = 'ভাই ভাই জেনারেল স্টোর (নমুনা)';
+
+    /** Its records were stored five hours late on a host in another time zone. Records are never edited, so it is hidden. */
+    private const RETIRED = 'ভাই ভাই স্টোর (নমুনা)';
 
     /** name, English name, category, unit, cost, price, opening stock, warn at, typical quantity, popularity */
     private const PRODUCTS = [
@@ -96,11 +99,18 @@ class DemoShop extends Command
 
     private function hasShop(User $user): bool
     {
+        $context = app(TenantContext::class);
         TenantContext::identify($user->id);
         try {
-            return Membership::with('tenant')->where('user_id', $user->id)->get()->contains(fn (Membership $m) => $m->tenant->name === self::NAME);
+            $memberships = Membership::with('tenant')->where('user_id', $user->id)->where('is_active', true)->get();
+            foreach ($memberships->filter(fn (Membership $m) => $m->tenant->name === self::RETIRED) as $old) {
+                $context->enter($old->tenant, $old->role);
+                $old->update(['is_active' => false]);
+            }
+
+            return $memberships->contains(fn (Membership $m) => $m->tenant->name === self::NAME);
         } finally {
-            app(TenantContext::class)->leave();
+            $context->leave();
         }
     }
 
