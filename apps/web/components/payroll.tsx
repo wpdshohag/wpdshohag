@@ -96,7 +96,7 @@ function RunForm({ month, workers, onClose }: { month: string; workers: Row[]; o
           {people.map((person) => (
             <li key={person.worker_id} className="flex items-center gap-3 py-2">
               <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 shrink-0 accent-green" checked={person.on} onChange={(e) => change(person.worker_id, { on: e.target.checked })} /><span className="truncate font-medium">{person.name}</span></label>
-              <input inputMode="decimal" aria-label={`${t("pay.salary")}: ${person.name}`} disabled={!person.on} aria-invalid={person.on && !good(person.amount)} className={clsx(inputClass, "num w-28 text-right disabled:opacity-50")} value={person.amount} onChange={(e) => change(person.worker_id, { amount: e.target.value })} />
+              <div className="w-28"><input inputMode="decimal" aria-label={`${t("pay.salary")}: ${person.name}`} disabled={!person.on} aria-invalid={person.on && !good(person.amount)} className={clsx(inputClass, "num text-right disabled:opacity-50")} value={person.amount} onChange={(e) => change(person.worker_id, { amount: e.target.value })} /></div>
             </li>
           ))}
         </ul>

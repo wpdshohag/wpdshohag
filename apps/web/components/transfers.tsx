@@ -119,7 +119,7 @@ export function NewTransfer() {
               <li key={line.product.id} className="px-4 py-3 lg:px-8">
                 <div className="flex items-center gap-3">
                   <span className="min-w-0 flex-1"><span className="block text-lg leading-snug font-medium">{line.product.name}</span><span className="num text-sm text-ink-2">{t("pos.left", { stock: show(line.product.stock), unit: unit(line.product.unit) })}</span></span>
-                  <input inputMode="decimal" aria-label={`${t("pos.quantity")}: ${line.product.name}`} className={clsx(inputClass, "num w-24 text-right")} value={line.quantity} aria-invalid={isZero(amount(line)) || tooMuch(line)} onChange={(e) => change(line.product.id, { quantity: e.target.value })} />
+                  <div className="w-24"><input inputMode="decimal" aria-label={`${t("pos.quantity")}: ${line.product.name}`} className={clsx(inputClass, "num text-right")} value={line.quantity} aria-invalid={isZero(amount(line)) || tooMuch(line)} onChange={(e) => change(line.product.id, { quantity: e.target.value })} /></div>
                   <span className="w-10 text-ink-2">{unit(line.product.unit)}</span>
                   <button type="button" aria-label={`${t("pos.remove")}: ${line.product.name}`} onClick={() => setLines(lines.filter((l) => l !== line))} className="grid size-9 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-khata-soft hover:text-khata"><X size={18} aria-hidden /></button>
                 </div>

@@ -68,8 +68,8 @@ test('BRANCH-3 a sale is taken back in the branch that made it', function () {
     $sale = $shop->sell($rice, '2', ['payments' => [['method' => 'cash', 'amount' => '204']]])->json('data');
     $return = ['client_id' => (string) Str::uuid(), 'items' => [['sale_item_id' => $sale['items'][0]['id'], 'quantity' => '1']], 'settle' => 'refund', 'method' => 'cash', 'restock' => true, 'reason' => 'x'];
 
-    $there->get("sales/{$sale['id']}")->assertOk()->assertJsonPath('data.branch.name', 'Main');
-    $there->post("sales/{$sale['id']}/reverse", ['reason' => 'x'])->assertConflict()->assertJsonPath('code', 'other_branch')->assertJsonPath('details.branch', 'Main');
+    $there->get("sales/{$sale['id']}")->assertOk()->assertJsonPath('data.branch.name', 'মূল দোকান');
+    $there->post("sales/{$sale['id']}/reverse", ['reason' => 'x'])->assertConflict()->assertJsonPath('code', 'other_branch')->assertJsonPath('details.branch', 'মূল দোকান');
     $there->post("sales/{$sale['id']}/returns", $return)->assertConflict()->assertJsonPath('code', 'other_branch');
     $shop->post("sales/{$sale['id']}/returns", $return)->assertCreated();
     $shop->assertBooksAgree();

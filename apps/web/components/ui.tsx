@@ -226,11 +226,11 @@ export function ReasonDialog({ title, body, label, action, onClose, onConfirm, b
 }
 
 /** A date with one-tap choices counted from today. */
-export function DateField({ label, value, onChange, days }: { label: string; value: string; onChange: (value: string) => void; days: number[] }) {
+export function DateField({ label, value, onChange, days, required }: { required?: boolean; label: string; value: string; onChange: (value: string) => void; days: number[] }) {
   const { t, day } = useI18n();
   return (
     <div>
-      <TextField optional type="date" label={label} value={value} onChange={onChange} />
+      <TextField optional={!required} required={required} type="date" label={label} value={value} onChange={onChange} />
       <div className="mt-2 flex flex-wrap gap-x-4">
         {days.map((count) => <button key={count} type="button" className="num min-h-9 text-green underline underline-offset-4" onClick={() => onChange(dhakaDate(count))}>{t("common.in_days", { count })}, {day(dhakaDate(count))}</button>)}
       </div>

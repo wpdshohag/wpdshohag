@@ -2,6 +2,12 @@
 
 use Illuminate\Support\Facades\Route;
 
+// The site's half of the proof that it belongs with the Android app.
+Route::get('/.well-known/assetlinks.json', fn () => response()->json(array_map(fn (string $fingerprint) => [
+    'relation' => ['delegate_permission/common.handle_all_urls'],
+    'target' => ['namespace' => 'android_app', 'package_name' => config('dokanos.android.app_id'), 'sha256_cert_fingerprints' => [$fingerprint]],
+], config('dokanos.android.fingerprints'))))->withoutMiddleware('web');
+
 // The interface is a static export copied into public/app. It needs no session, so the web
 // middleware group is left out. Unknown paths get the export's own 404 page.
 Route::fallback(function (string $path = '') {

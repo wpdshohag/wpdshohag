@@ -74,7 +74,7 @@ export function Deliveries() {
                         <span className="num block truncate text-sm text-ink-2">{[parcel.courier, parcel.sale?.number, day(parcel.created_at)].join(", ")}</span>
                       </span>
                       <Tag tone={deliveryTone[parcel.status]}>{t(`delivery.${parcel.status}`)}</Tag>
-                      <span className="num w-20 text-right text-lg font-semibold sm:w-24">{isZero(parcel.cod_amount) ? <span className="text-base font-normal text-ink-2">{t("delivery.prepaid")}</span> : money(parcel.cod_amount)}</span>
+                      <span className="num w-20 text-right text-lg font-semibold sm:w-24">{isZero(parcel.cod_amount) ? <span className="text-sm font-normal text-ink-2">{t("delivery.prepaid")}</span> : money(parcel.cod_amount)}</span>
                     </li>
                   ))}
                 </ul>

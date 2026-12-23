@@ -16,7 +16,7 @@ IndexedDB database `dokanos`:
 | Store | Holds | Removed |
 |---|---|---|
 | `me` | who is signed in and their shops | on logout |
-| `snapshots` | products, customers, categories and shop details, one per `user:shop` | on logout, or when another person signs in |
+| `snapshots` | products, customers, categories and shop details, one per `user:shop`, or `user:shop:branch` when a shop has several | on logout, or when another person signs in |
 | `queue` | sales by `client_id`: exact request body, the receipt to show, state | synced ones after 24 hours; unsent ones only by the person |
 
 - Buying prices are stripped before saving. The server decides which customers and balances a role may copy.
@@ -45,7 +45,8 @@ finish sale ── POST /sales (12 s limit) ── answer ───────�
 3. Until it is synced, the receipt shows a temporary `OFF-` number and says so.
 4. Queued sales go one at a time, oldest first: every 30 seconds, when the connection returns, and when the app is opened again.
    A Web Lock lets only one tab send. If the lock is missing, the server's unique key still prevents duplicates.
-5. Before sending, `GET /auth/me` must name the person who made the sales. Nobody's sales are posted under another name.
+5. Each queued sale keeps the branch it was made in and is sent with that `X-Branch-Id`, whichever branch is open now.
+6. Before sending, `GET /auth/me` must name the person who made the sales. Nobody's sales are posted under another name.
 
 ## What the server does
 

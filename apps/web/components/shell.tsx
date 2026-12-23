@@ -17,12 +17,12 @@ import { Logo } from "./logo";
 import { useToast } from "./providers";
 import { Dialog, LoadError } from "./ui";
 
-type Item = { href: string; label: StringKey; icon: typeof House; needs?: string };
+type Item = { href: string; also?: string[]; label: StringKey; icon: typeof House; needs?: string };
 const items: Item[] = [
   { href: "/", label: "nav.home", icon: House },
-  { href: "/sales", label: "nav.sales", icon: ReceiptText, needs: "sell" },
+  { href: "/sales", also: ["/quotes", "/deliveries"], label: "nav.sales", icon: ReceiptText, needs: "sell" },
   { href: "/customers", label: "nav.customers", icon: BookUser, needs: "collect_due" },
-  { href: "/products", label: "nav.products", icon: Package },
+  { href: "/products", also: ["/transfers"], label: "nav.products", icon: Package },
   { href: "/purchases", label: "nav.purchases", icon: PackagePlus, needs: "manage_purchases" },
   { href: "/suppliers", label: "nav.suppliers", icon: Truck, needs: "manage_purchases" },
   { href: "/expenses", label: "nav.expenses", icon: Wallet, needs: "manage_expenses" },
@@ -61,11 +61,11 @@ function Frame({ children }: { children: ReactNode }) {
   useOfflineKeeper(place, shop, useCallback((count: number) => toast(t("offline.synced", { count })), [toast, t]));
   const news = useQuery({ queryKey: ["notices"], queryFn: loadNotices, staleTime: 120_000, retry: false }).data?.meta.new ?? 0;
   const allowed = items.filter((item) => !item.needs || can(item.needs));
-  const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const active = ({ href, also = [] }: Item) => (href === "/" ? path === "/" : [href, ...also].some((start) => path.startsWith(start)));
 
   const link = (item: Item, onClick?: () => void) => (
-    <Link key={item.href} href={item.href} onClick={onClick} aria-current={active(item.href) ? "page" : undefined}
-      className={clsx("flex min-h-11 items-center gap-3 rounded-md px-3", active(item.href) ? "bg-green-soft font-semibold text-green-deep" : "text-ink-2 hover:bg-sunk hover:text-ink")}>
+    <Link key={item.href} href={item.href} onClick={onClick} aria-current={active(item) ? "page" : undefined}
+      className={clsx("flex min-h-11 items-center gap-3 rounded-md px-3", active(item) ? "bg-green-soft font-semibold text-green-deep" : "text-ink-2 hover:bg-sunk hover:text-ink")}>
       <item.icon size={19} strokeWidth={1.9} aria-hidden /> {t(item.label)}
     </Link>
   );
@@ -107,9 +107,9 @@ function Frame({ children }: { children: ReactNode }) {
 
       <nav className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-sheet pb-[env(safe-area-inset-bottom)] lg:hidden">
         {tabs.filter((item) => !item.needs || can(item.needs)).map((item) => (
-          <Link key={item.href} href={item.href} aria-current={active(item.href) ? "page" : undefined}
-            className={clsx(tab, active(item.href) ? "font-semibold text-green-deep" : "text-ink-2")}>
-            <item.icon size={21} strokeWidth={active(item.href) ? 2.3 : 1.8} aria-hidden /> {t(item.label)}
+          <Link key={item.href} href={item.href} aria-current={active(item) ? "page" : undefined}
+            className={clsx(tab, active(item) ? "font-semibold text-green-deep" : "text-ink-2")}>
+            <item.icon size={21} strokeWidth={active(item) ? 2.3 : 1.8} aria-hidden /> {t(item.label)}
           </Link>
         ))}
         <button type="button" className={clsx(tab, "text-ink-2")} onClick={() => setMore(true)}>

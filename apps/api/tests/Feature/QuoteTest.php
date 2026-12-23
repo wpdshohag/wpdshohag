@@ -62,5 +62,9 @@ test('QUOTE-3 a cashier has a discount limit and sees only their own quotations'
     $cashier->get('quotes')->assertJsonPath('meta.total', 0);
     quote($cashier, $rice, '1')->assertCreated();
     $shop->get('quotes?search=karim')->assertJsonPath('meta.total', 2);
-    quote($shop, ['id' => $rice['id'], 'sale_price' => '99'], '1')->assertConflict()->assertJsonPath('code', 'price_changed');
+    // Only someone who may give any discount can offer another price, and it holds at the till for everyone.
+    $special = ['id' => $rice['id'], 'sale_price' => '92'];
+    quote($cashier, $special, '1')->assertConflict()->assertJsonPath('code', 'price_changed');
+    $offer = quote($shop, $special, '2')->assertCreated()->json('data');
+    $cashier->sell($special, '2', ['quote_id' => $offer['id'], 'payments' => [['method' => 'cash', 'amount' => '184']]])->assertCreated()->assertJsonPath('data.total', '184.00');
 });

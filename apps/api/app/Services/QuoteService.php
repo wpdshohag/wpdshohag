@@ -35,7 +35,8 @@ final class QuoteService
                     if (! $variant || ! $variant->product->is_active) {
                         throw new DomainRuleException('product_unavailable', 'A product in this list is no longer sold.', 409, ['variant_id' => $id]);
                     }
-                    if (! $price->isEqualTo($variant->sale_price)) {
+                    // A special price is a discount under another name, so it takes the same right.
+                    if (! $price->isEqualTo($variant->sale_price) && ! $this->context->can(Permission::DiscountFreely)) {
                         throw new DomainRuleException('price_changed', "The price of {$variant->product->name} has changed.", 409, ['variant_id' => $id, 'name' => $variant->product->name, 'price' => $variant->sale_price]);
                     }
                 }

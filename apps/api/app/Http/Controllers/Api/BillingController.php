@@ -27,6 +27,8 @@ class BillingController extends Controller
             'usage' => $this->plan->usage(),
             'plans' => Plan::orderBy('position')->get()->map(fn (Plan $p) => $p->only('id', 'name_bn', 'name_en', 'monthly_price', 'max_products', 'max_staff', 'monthly_sms', 'max_branches', 'monthly_questions', 'features')),
             'months' => config('dokanos.billing.months'),
+            // Questions are part of a plan only where the assistant can answer them.
+            'assistant' => (bool) config('dokanos.assistant.key'),
             'gateways' => (object) array_map(fn ($gateway) => $gateway->describe(), $this->billing->openGateways()),
             'invoices' => $this->invoices()->with(['payments' => fn ($q) => $q->latest()])->latest()->limit(24)->get()->map($this->invoice(...)),
         ]);

@@ -42,6 +42,8 @@ return new class extends Migration
             $table->uuid('branch_id')->nullable();
             $this->belongsTo($table, 'branch_id', 'branches');
         });
+        // Until now nobody saw this name.
+        $this->eachShop(fn (string $id) => DB::table('branches')->where('tenant_id', $id)->where('is_main', true)->where('name', 'Main')->update(['name' => 'মূল দোকান']));
         $this->eachShop(fn (string $id) => DB::table('serials')->where('tenant_id', $id)
             ->update(['branch_id' => DB::table('branches')->where('tenant_id', $id)->where('is_main', true)->value('id')]));
         DB::statement('ALTER TABLE serials ALTER COLUMN branch_id SET NOT NULL');

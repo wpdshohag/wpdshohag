@@ -7,6 +7,7 @@ Many shops share one installation, and each shop sees only its own records.
 |---|---|
 | `api` | Laravel 13 REST API (`/api/v1`) on PostgreSQL. It also serves the built interface. |
 | `web` | Next.js 16 interface, exported as static files into `api/public/app`. Installable, and sells without internet. |
+| `android` | [Android app](android/README.md): opens the installed interface full screen. Built in CI. |
 | `docs` | [Offline sales: the sync protocol](docs/offline-sync.md) |
 
 ## Run it locally
@@ -38,9 +39,9 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 
 | Command | Covers | Needs |
 |---|---|---|
-| `apps/api: vendor/bin/pest` | Accounting, tenant isolation, permissions, idempotency, parallel sales, returns, cash book, staff, offline sales, import and export, sizes, expiry, serial numbers, instalments, purchase returns, plans and payments, platform panel, SMS, notices, VAT | database `dokanos_test` |
+| `apps/api: vendor/bin/pest` | Accounting, tenant isolation, permissions, idempotency, parallel sales, returns, cash book, staff, offline sales, import and export, sizes, expiry, serial numbers, instalments, purchase returns, plans and payments, platform panel, SMS, notices, VAT, branches and transfers, quotations, deliveries, wages, the assistant | database `dokanos_test` |
 | `apps/web: npm test` | Exact money arithmetic, pasted tables, offline stock and sync rules | |
-| `apps/web: npm run e2e` | A shopkeeper's first day, staff, returns, cash count, sizes, expiry, IMEI, instalments, buying a plan, support, VAT and selling without internet, in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
+| `apps/web: npm run e2e` | A shopkeeper's first day, staff, returns, cash count, sizes, expiry, IMEI, instalments, buying a plan, support, VAT, a second branch, quotation to courier settlement, wages, ready-made questions and selling without internet, in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
 
 ## How the money stays right
 
@@ -53,6 +54,10 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 - **Instalments** split the credit part of one sale into dated parts. They change when money is due, never how much.
 - **Goods sent back to a supplier** leave at the landed cost of that purchase and reduce what is owed first.
 - **VAT** is inside the selling price. It is posted to its own account as money owed, so it never counts as sales or profit. Each sale line keeps the rate it was sold at.
+- **A transfer between branches** leaves one stock and enters the other at the same cost. It is never profit or loss.
+- **Money with a courier** (cash on delivery) moves from the customer's Baki to its own account when the parcel is delivered, and to cash or bank when the courier pays. The courier's charge is an expense.
+- **Wages** become a cost when they are earned, not when they are paid. An advance is money the employee owes until it is earned.
+- **A quotation** changes no stock and no money until it is turned into a sale.
 - **No duplicates.** Each sale, purchase, payment and expense carries a client ID. Sending it again returns the first record, and the same ID with other content is refused.
 
 ## How shops are kept apart
@@ -61,6 +66,7 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 2. Queries are scoped to the verified shop.
 3. PostgreSQL row-level security (`FORCE`) blocks other shops' rows even if a query forgets its scope.
 4. Foreign keys include the shop, so a record cannot point into another shop.
+5. `X-Branch-Id` selects a branch in the same way. A person tied to one branch cannot select, or read reports of, another. Products, prices, customers and suppliers are shared by all branches; stock, the cash box, sales and expenses belong to one.
 
 The platform panel at `/admin` has its own accounts, sign-in and guard. A shop account cannot open it. Its requests can read bills,
 support questions, SMS counts and notices of every shop, and row-level security still hides all sales, stock and Baki from them.
@@ -75,6 +81,15 @@ What staff do there is written to an append-only log. There is no two-factor sig
 - Prices, limits, numbers and the support phone are changed in the panel, not in code.
 - **SMS** are counted against the plan. When a provider gives no clear answer, the message is shown as "not sure" and is not sent again by itself.
 - Automatic reminders go out once on the promised day, when the owner has switched them on and the plan includes them.
+
+## Questions about the shop (the assistant)
+
+- **Ready-made questions** are answered by this server from the shop's own records. They use no AI, cost nothing and need no key.
+- **Free questions in Bangla** go to Claude through Anthropic's API, and work only when `ANTHROPIC_API_KEY` is set and the owner has switched them on for the shop. The model may only call the read-only lookups in `ShopFacts`, each checked against the permissions of the person who asks. It has no way to write anything.
+- The loop runs in this application rather than on a hosted agent service, so shop records leave the server only as the answers to those lookups. Customers' names and amounts due are among them; phone numbers are not looked up.
+- Every free question counts against the plan and costs the platform money. Check the limits in the panel against real use before launch.
+- The default model, Claude Opus 5.6, needs 30-day data retention at Anthropic. Say so in the privacy terms. A question the model declines is retried on Anthropic's fallback model.
+- It has not been tried with a real key yet; the tests use recorded forms of the documented answers.
 
 ## Decisions that differ from the first plan
 
@@ -105,7 +120,10 @@ What staff do there is written to an append-only log. There is no two-factor sig
 | `OTP_DRIVER=sms` | Sign-up codes by that provider |
 | `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `SSLCOMMERZ_SANDBOX`, `BILLING_EMAIL` | Online payment. Sandbox is on until set to `false`. Give SSLCommerz the address `/api/v1/billing/sslcommerz/ipn` |
 
-Neither provider has been tried with a real account yet; the tests use recorded forms of their documented answers.
+| `ANTHROPIC_API_KEY`, `ASSISTANT_MODEL` | Free questions to the assistant |
+| `ANDROID_APP_ID`, `ANDROID_FINGERPRINTS` | Lets the Android app open without an address bar. See `android/README.md` |
+
+None of these has been tried with a real account yet; the tests use recorded forms of their documented answers.
 
 On a cPanel test host, `deploy/cpanel.sh hostname` does steps 2 to 7. cPanel's Git Version Control runs it through `.cpanel.yml`.
 It creates the database and `.env` once, on the server. Shared hosts have too little memory for the Next.js build,
@@ -123,8 +141,8 @@ The app role is subject to row-level security, so dump with a role that can bypa
 
 ## Not built yet
 
-Cancelling a purchase (goods can be returned to the supplier), a register of warranty claims, quotations and
-delivery notes, several branches in the interface, product images, PDF files (receipts print from the browser),
+Cancelling a purchase (goods can be returned to the supplier), a register of warranty claims, booking parcels
+through a courier's API (the courier and tracking number are typed), attendance, product images, PDF files (receipts print from the browser),
 native `.xlsx` files (CSV and pasting from Excel work), automatic WhatsApp (reminders open the phone's own app with the text ready),
 Mushak VAT forms and VAT paid on purchases, a direct bKash gateway, automatic renewal, notices pushed to a closed phone,
-two-factor sign-in for the panel, and the AI assistant.
+and two-factor sign-in for the panel.

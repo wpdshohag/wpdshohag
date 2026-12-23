@@ -5,14 +5,18 @@ namespace App\Console\Commands;
 use App\Enums\Role;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\PartyController;
+use App\Http\Controllers\Api\PayrollController;
+use App\Http\Controllers\Api\QuoteController;
 use App\Http\Controllers\Api\ShopController;
 use App\Models\Customer;
 use App\Models\Membership;
 use App\Models\Supplier;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Worker;
 use App\Services\Ledger;
 use App\Services\MoneyService;
+use App\Services\PayrollService;
 use App\Services\PurchaseService;
 use App\Services\SaleService;
 use App\Support\Phone;
@@ -121,14 +125,14 @@ class DemoShop extends Command
         TenantContext::identify($user->id);
 
         try {
-            $this->trade($user, $context, app(SaleService::class), app(PurchaseService::class), app(MoneyService::class));
+            $this->trade($user, $context, app(SaleService::class), app(PurchaseService::class), app(MoneyService::class), app(PayrollService::class));
         } finally {
             Carbon::setTestNow();
             $context->leave();
         }
     }
 
-    private function trade(User $user, TenantContext $context, SaleService $sales, PurchaseService $purchases, MoneyService $money): void
+    private function trade(User $user, TenantContext $context, SaleService $sales, PurchaseService $purchases, MoneyService $money, PayrollService $wages): void
     {
         $present = Carbon::now('Asia/Dhaka');
         $start = $present->copy()->subDays(self::DAYS)->setTime(8, 30);
@@ -161,12 +165,19 @@ class DemoShop extends Command
             'name' => $s[0], 'opening_balance' => $s[1],
         ])['id'], [['মেসার্স করিম ট্রেডার্স', '12500'], ['নিউ বাজার আড়ত', '0']]);
 
+        $helper = $post(PayrollController::class, 'store', ['name' => 'রাসেল', 'job' => 'দোকান সহকারী', 'monthly_salary' => '4000'])['id'];
+
         for ($day = 0; $day <= self::DAYS; $day++) {
             $date = $start->copy()->addDays($day);
             // Money first: rent early in the period, small costs now and then.
-            foreach ([['rent', '6000', $day === 4], ['electricity', '1350', $day === 11], ['salary', '4000', $day === 9], ['transport', '180', $day % 6 === 3], ['food', '120', $day % 3 === 1]] as [$category, $amount, $due]) {
+            foreach ([['rent', '6000', $day === 4], ['electricity', '1350', $day === 11], ['transport', '180', $day % 6 === 3], ['food', '120', $day % 3 === 1]] as [$category, $amount, $due]) {
                 if ($due && $this->at($date->copy()->setTime(9, 10), $present)) {
                     $money->expense(['client_id' => (string) Str::uuid(), 'category' => $category, 'amount' => $amount, 'method' => 'cash']);
+                }
+            }
+            if ($day === 9 && $this->at($date->copy()->setTime(9, 20), $present)) {
+                foreach ([['kind' => 'salary', 'month' => $date->copy()->subMonthNoOverflow()->format('Y-m')], ['kind' => 'payment', 'method' => 'cash']] as $entry) {
+                    $wages->write(Worker::findOrFail($helper), $entry + ['client_id' => (string) Str::uuid(), 'amount' => '4000']);
                 }
             }
             // Restock what is low, except lately, so the alert has something to show.
@@ -223,6 +234,12 @@ class DemoShop extends Command
             }
             if ($day === 15) {
                 $money->paySupplier(Supplier::findOrFail($suppliers[0]), ['client_id' => (string) Str::uuid(), 'amount' => '7000', 'method' => 'bkash']);
+            }
+            if ($day === self::DAYS - 2) {
+                $post(QuoteController::class, 'store', [
+                    'client_id' => (string) Str::uuid(), 'customer_id' => $customers[4], 'valid_until' => $date->copy()->addDays(7)->toDateString(), 'note' => 'সাপ্তাহিক বাজার',
+                    'items' => array_map(fn (int $i, string $quantity) => ['variant_id' => $products[$i]['id'], 'quantity' => $quantity, 'unit_price' => self::PRODUCTS[$i][5]], [0, 2, 3], ['50', '5', '10']),
+                ]);
             }
         }
     }

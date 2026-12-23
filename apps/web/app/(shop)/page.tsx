@@ -65,7 +65,7 @@ export default function TodayPage() {
                 {(["bkash", "nagad", "bank"] as const).filter((m) => !isZero(data.position!.money[m])).map((m) => <Line key={m} label={t(`method.${m}` as StringKey)} value={data.position!.money[m]} />)}
                 <Line href="/products" label={t("home.stock_value")} value={data.position.stock_value} />
                 {!isZero(data.position.with_couriers) && <Line href="/deliveries" label={t("home.with_couriers")} value={data.position.with_couriers} />}
-                {!isZero(data.position.wages_owed) && <Line href="/payroll" label={t("home.wages_owed")} value={data.position.wages_owed} />}
+                {!isZero(data.position.wages_owed) && <Line href="/payroll" label={t(data.position.wages_owed.startsWith("-") ? "home.wages_ahead" : "home.wages_owed")} value={data.position.wages_owed.replace("-", "")} />}
               </dl>
             </Section>
             {data.money_flow.some((f) => !isZero(f.received)) && (

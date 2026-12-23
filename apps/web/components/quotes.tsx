@@ -10,7 +10,7 @@ import { dhakaDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { fromPaisa, isZero, lineTotal, paisa, parseNumber } from "@/lib/money";
 import { normalizePhone } from "@/lib/phone";
-import { newClientId, useSave } from "@/lib/session";
+import { newClientId, useSave, useSession } from "@/lib/session";
 import { Paper, paperCell } from "./paper";
 import { useToast } from "./providers";
 import { Button, buttonClass, Choice, DateField, Dialog, Empty, ErrorNote, inputClass, Loading, LoadError, PageHead, Pager, SearchBox, Tag, TextArea, TextField } from "./ui";
@@ -114,7 +114,7 @@ export function QuoteView() {
       {longer !== null && (
         <Dialog title={t("quote.longer")} onClose={() => setLonger(null)}>
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); change.mutate({ valid_until: longer }); }}>
-            <DateField label={t("quote.valid")} value={longer} onChange={setLonger} days={[7, 15, 30]} />
+            <DateField required label={t("quote.valid")} value={longer} onChange={setLonger} days={[7, 15, 30]} />
             <ErrorNote error={change.error} />
             <Button type="submit" look="primary" className="w-full" busy={change.isPending} disabled={!longer}>{t("common.save")}</Button>
           </form>
@@ -129,6 +129,7 @@ type Line = { product: Product; quantity: string; typed?: boolean };
 export function QuoteForm({ lines, discount, customer, onClose, onSaved }: { lines: Line[]; discount: string; customer: Party | null; onClose: () => void; onSaved: () => void }) {
   const { t, money, quantity, unit } = useI18n();
   const router = useRouter();
+  const { can } = useSession();
   const [clientId] = useState(newClientId);
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [form, setForm] = useState({ name: "", phone: "", until: dhakaDate(7), note: "" });
@@ -145,12 +146,12 @@ export function QuoteForm({ lines, discount, customer, onClose, onSaved }: { lin
   return (
     <Dialog title={t("quote.make")} onClose={onClose}>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-        <p className="text-ink-2">{t("quote.lead")}</p>
+        <p className="text-ink-2">{t("quote.lead")}{can("discount_freely") && ` ${t("quote.lead.price")}`}</p>
         <ul className="divide-y divide-line border-y border-line">
           {lines.map((line) => (
             <li key={line.product.id} className="flex items-center gap-3 py-2">
               <span className="min-w-0 flex-1"><span className="block leading-snug font-medium">{line.product.name}</span><span className="num text-sm text-ink-2">{quantity(parseNumber(line.quantity, 3) ?? "0")} {unit(line.product.unit)}</span></span>
-              <input inputMode="decimal" aria-label={`${t("quote.price")}: ${line.product.name}`} className={clsx(inputClass, "num w-28 text-right")} value={price(line)} aria-invalid={!parseNumber(price(line))} onChange={(e) => { setPrices((all) => ({ ...all, [line.product.id]: e.target.value })); save.reset(); }} />
+              {can("discount_freely") && !line.typed ? <div className="w-28"><input inputMode="decimal" aria-label={`${t("quote.price")}: ${line.product.name}`} className={clsx(inputClass, "num text-right")} value={price(line)} aria-invalid={!parseNumber(price(line))} onChange={(e) => { setPrices((all) => ({ ...all, [line.product.id]: e.target.value })); save.reset(); }} /></div> : <span className="num font-medium">{money(line.product.sale_price)}</span>}
             </li>
           ))}
         </ul>
@@ -161,7 +162,7 @@ export function QuoteForm({ lines, discount, customer, onClose, onSaved }: { lin
             <TextField optional type="tel" label={t("common.phone")} value={form.phone} onChange={set("phone")} error={form.phone !== "" && !normalizePhone(form.phone) ? t("error.field") : undefined} />
           </div>
         )}
-        <DateField label={t("quote.valid")} value={form.until} onChange={set("until")} days={[3, 7, 15]} />
+        <DateField required label={t("quote.valid")} value={form.until} onChange={set("until")} days={[3, 7, 15]} />
         <TextArea optional rows={2} label={t("common.note")} placeholder={t("quote.note.example")} value={form.note} onChange={set("note")} />
         <ErrorNote error={save.error} />
         <Button type="submit" look="primary" className="w-full text-lg" busy={save.isPending} disabled={bad || !form.until}>{t("quote.save")}</Button>

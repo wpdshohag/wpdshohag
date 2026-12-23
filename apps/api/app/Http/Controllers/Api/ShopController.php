@@ -37,7 +37,7 @@ class ShopController extends Controller
             // One trial per person, not one per shop.
             $first = Tenant::where('owner_id', $request->user()->id)->count() === 1;
             Subscription::create(['tenant_id' => $tenant->id, 'trial_ends_at' => $first ? now()->addDays(config('dokanos.billing.trial_days')) : null]);
-            Branch::create(['name' => 'Main', 'is_main' => true]);
+            Branch::create(['name' => 'মূল দোকান', 'is_main' => true]);
             Membership::create(['tenant_id' => $tenant->id, 'user_id' => $request->user()->id, 'role' => Role::Owner, 'is_active' => true]);
             $money->openingCash($data['opening_cash'] ?? '0');
             $audit->record('shop.created', $tenant);
