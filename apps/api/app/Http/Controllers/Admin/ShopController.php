@@ -24,7 +24,7 @@ class ShopController extends Controller
     {
         $filters = $request->validate(['search' => ['nullable', 'string', 'max:100'], 'filter' => ['nullable', 'in:trial,paid,ended,blocked']]);
         $now = now();
-        $page = Tenant::query()->with('owner:id,name,phone')->leftJoin('subscriptions as s', 's.tenant_id', '=', 'tenants.id')->select('tenants.*')
+        $page = Tenant::query()->open()->with('owner:id,name,phone')->leftJoin('subscriptions as s', 's.tenant_id', '=', 'tenants.id')->select('tenants.*')
             ->when($filters['search'] ?? null, function ($q, $search) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
                 $digits = Phone::latinDigits($like);
@@ -51,7 +51,7 @@ class ShopController extends Controller
             'plans' => Plan::where('id', '<>', Plan::FREE)->orderBy('position')->get(['id', 'name_bn', 'name_en'])->map->only('id', 'name_bn', 'name_en'),
             'invoices' => SubscriptionInvoice::where('tenant_id', $shop)->latest()->limit(24)->get()->map->only('id', 'number', 'plan_id', 'months', 'amount', 'status', 'paid_at', 'period_until', 'created_at'),
             'tickets' => SupportTicket::where('tenant_id', $shop)->latest('last_message_at')->limit(10)->get()->map->only('id', 'subject', 'status', 'last_message_at'),
-            'events' => PlatformEvent::with('admin:id,name')->where('tenant_id', $shop)->latest('created_at')->limit(20)->get()->map(fn (PlatformEvent $e) => $e->only('id', 'action', 'data', 'created_at') + ['admin' => $e->admin?->name]),
+            'events' => PlatformEvent::with('admin:id,name')->whereIn('tenant_id', $tenant->allBooks())->latest('created_at')->limit(20)->get()->map(fn (PlatformEvent $e) => $e->only('id', 'action', 'data', 'created_at') + ['admin' => $e->admin?->name]),
         ]);
     }
 

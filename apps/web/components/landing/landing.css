@@ -1,0 +1,81 @@
+/* The front page. It sets its own colours, so dark mode in the shop does not change it. */
+.landing {
+  --color-page: #f4f6f4; --color-sheet: #ffffff; --color-sunk: #ecefec; --color-line: #dce2dd; --color-line-strong: #b4beb6;
+  --color-ink: #14201a; --color-ink-2: #4b5a51; --color-ink-3: #66746b;
+  --color-green: #0b6343; --color-green-deep: #084a32; --color-green-soft: #e3f0e9;
+  --color-khata: #ab2a1f; --color-khata-soft: #faebe8; --color-amber: #855300; --color-amber-soft: #fbf0d9;
+  color-scheme: light;
+}
+
+.landing .wrap { width: 100%; max-width: 82rem; margin-inline: auto; padding-inline: clamp(1.25rem, 4vw, 3.5rem); }
+.landing .headline { font-size: min(10vw, 2.875rem); line-height: 1.16; font-weight: 800; letter-spacing: -0.015em; text-wrap: balance; }
+@media (min-width: 40rem) { .landing .headline { font-size: clamp(2.875rem, 7.1vw, 6.75rem); } }
+.landing .title { font-size: clamp(2.125rem, 4.4vw, 4rem); line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; }
+.landing .lead { max-width: 40rem; font-size: clamp(1.125rem, 1.5vw, 1.375rem); line-height: 1.6; color: var(--color-ink-2); }
+.landing .cloth { background: #0b6343; color: #fff; }
+.landing .cloth :focus-visible { outline-color: #fff; }
+
+/* The light of the day. Only the paper changes, the ink keeps its contrast. */
+.landing .sky-morning { --color-page: #e8f0f0; }
+.landing .sky-noon { --color-page: #ffffff; --color-green-soft: #e3f0e9; }
+.landing .sky-afternoon { --color-page: #f8f3e3; }
+.landing .sky-dusk { --color-page: #efd9bd; --color-line: #d9c1a2; --color-ink-2: #55483a; }
+.landing .sky-dusk .bg-sheet { --color-line: #dce2dd; --color-ink-2: #4b5a51; }
+
+.landing .day-margin { padding-block: 2.5rem 0; }
+.landing .day-entry { display: grid; gap: 2rem; padding-block: 1.75rem 4rem; }
+@media (min-width: 64rem) {
+  .landing .day-grid { display: grid; grid-template-columns: 13rem minmax(0, 1fr); }
+  .landing .day-margin { padding-block: 6rem; }
+  /* The double red margin rule of a khata runs through the whole day. */
+  .landing .day-entry {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: start; gap: 4rem; padding: 7.5rem 0 7rem 3.5rem;
+    background: linear-gradient(to right, var(--color-khata) 1px, transparent 1px 4px, var(--color-khata) 4px 5px, transparent 5px) no-repeat;
+  }
+}
+
+/* The open khata: cloth cover, two pages, a stitched spine. */
+.landing .khata { position: relative; scroll-margin-top: 5rem; perspective: 2200px; }
+.landing .khata-page { position: relative; background: var(--color-sheet); border: 1px solid var(--color-line-strong); }
+.landing .khata-cover { display: none; }
+.landing .ink-in { animation: ink-in 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes ink-in { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% 0 -10% 0); } }
+
+@media (max-width: 63.99rem) {
+  .landing .khata { padding: 7px; background: #084a32; border-radius: 5px; margin-inline: -0.5rem; }
+  .landing .khata-page { border: 0; }
+  .landing .khata-right { border-top: 2px dashed #084a32; }
+}
+@media (min-width: 64rem) {
+  .landing .khata { display: grid; grid-template-columns: 1fr 1fr; }
+  .landing .khata-leaf, .landing .khata-right { min-height: 33rem; }
+  .landing .khata-leaf { position: relative; z-index: 1; display: grid; transform-style: preserve-3d; transform-origin: right center; }
+  .landing .khata-left, .landing .khata-cover { grid-area: 1 / 1; backface-visibility: hidden; }
+  .landing .khata-left { border-right: 0; box-shadow: 0 0 0 9px #084a32; clip-path: inset(-9px 0 -9px -9px); }
+  .landing .khata-right { border-left: 0; box-shadow: 0 0 0 9px #084a32; clip-path: inset(-9px -9px -9px 0); }
+  /* Paper falls into the spine, and a thread holds it. */
+  .landing .khata-left::after, .landing .khata-right::before { content: ""; position: absolute; inset-block: 0; width: 2.5rem; pointer-events: none; }
+  .landing .khata-left::after { right: 0; background: linear-gradient(to left, rgb(20 32 26 / 0.17), rgb(20 32 26 / 0.04) 35%, transparent); }
+  .landing .khata-right::before { left: 0; background: repeating-linear-gradient(to bottom, #b4beb6 0 14px, transparent 14px 26px) 0 0 / 2px 100% no-repeat, linear-gradient(to right, rgb(20 32 26 / 0.13), rgb(20 32 26 / 0.03) 35%, transparent); }
+  .landing .khata-cover {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotateY(180deg);
+    background: #0b6343; color: #fff; border: 9px solid #084a32; margin: -9px 0 -9px -9px;
+    --color-green: #fff; --color-sheet: #0b6343;
+  }
+}
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+  .landing .khata-leaf { animation: khata-open 1300ms 250ms cubic-bezier(0.6, 0.05, 0.2, 1) both; }
+  @keyframes khata-open { from { transform: rotateY(180deg); } to { transform: rotateY(0deg); } }
+}
+
+.landing .screens { position: relative; padding-bottom: 12%; }
+.landing .screen-computer { width: 88%; height: auto; border: 1px solid var(--color-line-strong); border-radius: 8px; }
+.landing .screen-phone { position: absolute; right: 0; bottom: 0; width: 25%; height: auto; border: 6px solid #2b3731; border-radius: 22px; }
+@media (max-width: 47.99rem) {
+  .landing .screens { padding-bottom: 38%; }
+  .landing .screen-computer { width: 100%; }
+  .landing .screen-phone { width: 44%; border-width: 4px; border-radius: 16px; }
+}
+
+@media (prefers-reduced-motion: no-preference) { html:has(.landing) { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: reduce) { .landing .ink-in { animation: none; } }

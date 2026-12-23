@@ -78,6 +78,26 @@ final class TenantContext
         }
     }
 
+    /**
+     * Opens the records of other books for plain queries, such as the closed books of the same shop. The caller has
+     * already checked that they belong together. Models still look at the selected shop.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $work
+     * @return T
+     */
+    public static function within(string $tenantId, callable $work): mixed
+    {
+        $before = DB::selectOne("SELECT current_setting('app.tenant_id', true) AS value")->value ?? '';
+        self::setting('app.tenant_id', $tenantId);
+        try {
+            return $work();
+        } finally {
+            rescue(fn () => self::setting('app.tenant_id', $before), report: false);
+        }
+    }
+
     public static function identify(string $userId): void
     {
         self::setting('app.user_id', $userId);

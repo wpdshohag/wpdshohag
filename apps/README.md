@@ -8,7 +8,7 @@ Many shops share one installation, and each shop sees only its own records.
 | `api` | Laravel 13 REST API (`/api/v1`) on PostgreSQL. It also serves the built interface. |
 | `web` | Next.js 16 interface, exported as static files into `api/public/app`. Installable, and sells without internet. |
 | `android` | [Android app](android/README.md): opens the installed interface full screen. Built in CI. |
-| `docs` | [Offline sales: the sync protocol](docs/offline-sync.md) |
+| `docs` | [Offline sales: the sync protocol](docs/offline-sync.md), [backup, restore and starting again](docs/backup.md) |
 
 ## Run it locally
 
@@ -39,14 +39,15 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 
 | Command | Covers | Needs |
 |---|---|---|
-| `apps/api: vendor/bin/pest` | Accounting, tenant isolation, permissions, idempotency, parallel sales, returns, cash book, staff, offline sales, import and export, sizes, expiry, serial numbers, instalments, purchase returns, plans and payments, platform panel, SMS, notices, VAT and its forms, branches and transfers, quotations, deliveries, wages, attendance, commission, the assistant | database `dokanos_test` |
+| `apps/api: vendor/bin/pest` | Accounting, tenant isolation, permissions, idempotency, parallel sales, returns, cash book, staff, offline sales, import and export, backup, restore and reset, sizes, expiry, serial numbers, instalments, purchase returns, plans and payments, platform panel, SMS, notices, VAT and its forms, branches and transfers, quotations, deliveries, wages, attendance, commission, the assistant | database `dokanos_test` |
 | `apps/web: npm test` | Exact money arithmetic, pasted tables, offline stock and sync rules | |
-| `apps/web: npm run e2e` | A shopkeeper's first day, staff, returns, cash count, sizes, expiry, IMEI, instalments, buying a plan, support, VAT, VAT forms, a second branch, quotation to courier settlement, wages, attendance, commission, ready-made questions and selling without internet, in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
+| `apps/web: npm run e2e` | A shopkeeper's first day, staff, returns, cash count, sizes, expiry, IMEI, instalments, buying a plan, support, VAT, VAT forms, a second branch, quotation to courier settlement, wages, attendance, commission, backup and reset, ready-made questions, selling without internet and the front page, in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
 
 ## How the money stays right
 
 - **One writer.** Only `Ledger` posts journal entries and only `Stock` moves stock. A database trigger refuses an unbalanced entry.
 - **Nothing is erased.** Journal, stock, payment and sale lines are append-only in the database. Cancelling posts a reversal.
+- **A reset erases nothing.** It opens new books and closes the old ones, which can be opened again. See `docs/backup.md`.
 - **Exact numbers.** `numeric` columns, `brick/math` on the server and `BigInt` paisa in the browser. No floats.
 - **Cost** is moving weighted average, with purchase discounts spread over the items bought.
 - **Profit** = net sales − cost of goods − expenses − stock losses. Collecting Baki or buying stock does not change it.
@@ -98,6 +99,14 @@ What staff do there is written to an append-only log. There is no two-factor sig
 - The default model, Claude Opus 5.6, needs 30-day data retention at Anthropic. Say so in the privacy terms. A question the model declines is retried on Anthropic's fallback model.
 - It has not been tried with a real key yet; the tests use recorded forms of the documented answers.
 
+## The front page
+
+- `/` shows the front page to a visitor and the shop to its people (`web/components/home-gate.tsx`). The installed app and a browser that had a shop open skip it. `/welcome` always shows it.
+- Its words, in Bangla and English, are in `web/components/landing/copy.ts`. Prices, limits, trial days and the support phone come from `GET /api/v1/plans`, so a change in the panel shows there at once.
+- The figures of "one day in the shop" add up. `day.tsx` says how; change one and check the others.
+- Search engines may list it only when `APP_ENV=production`. Set `NEXT_PUBLIC_SITE_URL` when building for the final domain.
+- The two pictures in `web/public/landing` are real screens of the example shop.
+
 ## Decisions that differ from the first plan
 
 - **Static export served by Laravel, on one hostname.** One server process and first-party session cookies. No token is stored in the browser.
@@ -114,7 +123,7 @@ What staff do there is written to an append-only log. There is no two-factor sig
 2. `composer install --no-dev --optimize-autoloader`
 3. Copy the contents of `apps/web/out` to `apps/api/public/app`.
 4. Create `.env` on the server, never in Git: `APP_ENV`, `APP_DEBUG=false`, `APP_URL`, `DB_*`, `SANCTUM_STATEFUL_DOMAINS` (the hostname), `SESSION_SECURE_COOKIE=true`, `OTP_DRIVER`.
-5. `php artisan key:generate`, once only. Changing the key later signs everyone out.
+5. `php artisan key:generate`, once only. Changing the key later signs everyone out, and shops' backup files need the old one in `APP_PREVIOUS_KEYS`.
 6. **Back up the database**, then `php artisan migrate --force`.
 7. `php artisan config:cache && php artisan route:cache`
 8. Add one cron line for the morning round at 9:00 (reminders, plan notices, daily summary): `* * * * * cd /path/to/apps/api && php artisan schedule:run >/dev/null 2>&1`

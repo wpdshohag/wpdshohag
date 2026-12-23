@@ -28,9 +28,9 @@ class OverviewController extends Controller
         $paying = Subscription::where('paid_until', '>', now());
 
         return $this->data([
-            'shops' => Tenant::count(),
-            'new_this_month' => Tenant::where('created_at', '>=', $month->utc())->count(),
-            'used_this_week' => Tenant::where('last_used_on', '>=', CarbonImmutable::now(self::ZONE)->subDays(6)->toDateString())->count(),
+            'shops' => Tenant::query()->open()->count(),
+            'new_this_month' => Tenant::whereNull('first_id')->where('created_at', '>=', $month->utc())->count(),
+            'used_this_week' => Tenant::query()->open()->where('last_used_on', '>=', CarbonImmutable::now(self::ZONE)->subDays(6)->toDateString())->count(),
             'on_trial' => Subscription::where('trial_ends_at', '>', now())->where(fn ($q) => $q->whereNull('paid_until')->orWhere('paid_until', '<=', now()))->count(),
             'paying' => (clone $paying)->where('monthly_price', '>', 0)->count(),
             // What the running plans bring in a month, at the price each shop paid. Days we gave count as nothing.

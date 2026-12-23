@@ -45,7 +45,9 @@ export function SessionGate({ children, fallback, before, failed }: { children: 
 
   const signedOut = me.error instanceof ApiError && me.error.status === 401;
   const shops = me.data?.shops;
-  const shop = shops?.find((s) => s.id === (shopId ?? currentShop())) ?? shops?.[0];
+  const wanted = shopId ?? currentShop() ?? "";
+  // A shop that started again on another device goes on under its new books.
+  const shop = shops?.find((s) => s.id === wanted) ?? shops?.find((s) => s.earlier?.includes(wanted)) ?? shops?.[0];
   if (shop && typeof window !== "undefined" && currentShop() !== shop.id) rememberShop(shop.id);
   const several = (shop?.branches?.length ?? 0) > 1;
   const branches = several ? shop!.branches! : [];

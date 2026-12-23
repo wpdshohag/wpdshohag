@@ -17,7 +17,7 @@ class PurchaseReturn extends TenantModel
 
     public function items(): HasMany
     {
-        return $this->hasMany(PurchaseReturnItem::class);
+        return $this->hasMany(PurchaseReturnItem::class)->orderBy('id');
     }
 
     public function user(): BelongsTo

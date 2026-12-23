@@ -29,6 +29,7 @@ export default function DataPage() {
             ))}
           </ul>
           <div className="mt-3"><ErrorNote error={get.error} /></div>
+          <p className="mt-3 max-w-prose text-ink-2">{t("books.from_data")} <Link href="/settings#backup" className="font-medium text-green underline underline-offset-4">{t("books.title")}</Link></p>
         </Part>
       </div>
     </>

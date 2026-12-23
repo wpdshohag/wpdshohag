@@ -13,6 +13,8 @@ const files = readdirSync(out, { recursive: true, withFileTypes: true })
   .filter((file) => !["sw.js", "_not-found.html", "404.html"].includes(file) && !file.startsWith("_not-found"))
   // The platform panel is for our own staff. Shops do not download it, and it never works without internet.
   .filter((file) => !/^admin[./]/.test(file))
+  // Nor do they need the pictures of the front page.
+  .filter((file) => !/^(landing\/|welcome[./])/.test(file))
   .sort();
 
 const hash = createHash("sha256");
