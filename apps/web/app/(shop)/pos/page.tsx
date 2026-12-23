@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Minus, Plus, ScanBarcode, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useDeferredValue, useRef, useState } from "react";
+import { Suspense, useDeferredValue, useEffect, useRef, useState } from "react";
 import { PartyForm } from "@/components/party";
 import { QuoteForm, type Quote } from "@/components/quotes";
 import { useToast } from "@/components/providers";
@@ -23,6 +23,7 @@ import type { SaleBody } from "@/lib/offline/store";
 import { enqueue } from "@/lib/offline/sync";
 import { tillCategories, tillCopy, tillCustomers, tillProducts, tillSellers } from "@/lib/offline/till";
 import { newClientId, useSave, useSession } from "@/lib/session";
+import { settle } from "@/lib/touched";
 
 /** A line typed as an amount has a product that exists only on this bill. */
 type CartLine = { product: Product; quantity: string; typed?: boolean; serials?: string[] };
@@ -94,6 +95,9 @@ function Till({ start }: { start?: Start }) {
     });
   };
   const reset = () => { if (quote) { setQuote(null); window.history.replaceState(null, "", "/pos"); } setCart([]); setDiscount(""); setCustomer(null); setClientId(newClientId()); setStage("pick"); };
+  // Between two bills nothing is lost if the app moves to a new version.
+  const between = cart.length === 0 && !done && !customer && discount === "" && stage === "pick";
+  useEffect(() => { if (between) settle(); }, [between]);
 
   const bill = (
     <Bill {...{ cart, setCart, discount, setDiscount, subtotal, total, ready }} quote={quote?.number} onClear={reset} onPay={() => setStage("pay")} onQuote={() => setStage("quote")} />
