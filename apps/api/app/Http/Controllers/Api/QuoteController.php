@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Quote;
 use App\Services\QuoteService;
 use App\Services\ReportService;
+use App\Support\Phone;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 
@@ -28,8 +29,9 @@ class QuoteController extends Controller
             })
             ->when($filters['search'] ?? null, function ($q, $search) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
-                $q->where(fn ($q) => $q->where('number', 'ilike', $like)->orWhere('customer_name', 'ilike', $like)->orWhere('customer_phone', 'like', $like)
-                    ->orWhereHas('customer', fn ($c) => $c->where('name', 'ilike', $like)->orWhere('phone', 'like', $like)));
+                $digits = Phone::latinDigits($like);
+                $q->where(fn ($q) => $q->where('number', 'ilike', $digits)->orWhere('customer_name', 'ilike', $like)->orWhere('customer_phone', 'like', $digits)
+                    ->orWhereHas('customer', fn ($c) => $c->where('name', 'ilike', $like)->orWhere('phone', 'like', $digits)));
             })
             ->latest('occurred_at')->orderByDesc('id')->paginate(30);
 

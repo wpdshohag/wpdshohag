@@ -12,6 +12,7 @@ use App\Services\InstalmentService;
 use App\Services\ReportService;
 use App\Services\SaleReturnService;
 use App\Services\SaleService;
+use App\Support\Phone;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -44,7 +45,8 @@ class SaleController extends Controller
             ->when(($filters['status'] ?? null) === 'returned', fn ($q) => $q->whereHas('returns'))
             ->when($filters['search'] ?? null, function ($q, $search) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
-                $q->where(fn ($q) => $q->where('number', 'ilike', $like)->orWhereHas('customer', fn ($c) => $c->where('name', 'ilike', $like)->orWhere('phone', 'like', $like)));
+                $digits = Phone::latinDigits($like);
+                $q->where(fn ($q) => $q->where('number', 'ilike', $digits)->orWhereHas('customer', fn ($c) => $c->where('name', 'ilike', $like)->orWhere('phone', 'like', $digits)));
             })
             ->latest('occurred_at')->orderByDesc('id')->paginate(30);
 

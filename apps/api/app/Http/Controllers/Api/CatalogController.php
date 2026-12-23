@@ -15,6 +15,7 @@ use App\Services\RecordService;
 use App\Services\ReportService;
 use App\Services\Serials;
 use App\Support\Decimal;
+use App\Support\Phone;
 use App\Support\TenantContext;
 use Brick\Math\RoundingMode;
 use Illuminate\Http\Request;
@@ -45,8 +46,9 @@ class CatalogController extends Controller
             ->when(($filters['filter'] ?? null) === 'low', fn ($q) => $q->whereIn('product_variants.id', $reports->lowStock()->select('v.id')))
             ->when($filters['search'] ?? null, function ($q, $search) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
+                $digits = Phone::latinDigits($like);
                 $q->where(fn ($q) => $q->where('products.name', 'ilike', $like)->orWhere('products.name_alt', 'ilike', $like)
-                    ->orWhere('product_variants.sku', 'ilike', $like)->orWhere('product_variants.barcode', $search)
+                    ->orWhere('product_variants.sku', 'ilike', $digits)->orWhere('product_variants.barcode', Phone::latinDigits($search))
                     ->orWhereRaw("products.name || ' ' || coalesce(product_variants.label, '') ilike ?", [$like])
                     ->orWhereExists(fn ($s) => $s->from('serials')->whereColumn('serials.variant_id', 'product_variants.id')->where('serials.serial', mb_strtoupper($search))->where('serials.status', Serials::IN_STOCK)));
             })

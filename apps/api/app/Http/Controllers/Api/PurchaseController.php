@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Purchase;
 use App\Services\PurchaseReturnService;
 use App\Services\PurchaseService;
+use App\Support\Phone;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -19,7 +20,8 @@ class PurchaseController extends Controller
         $page = Purchase::with('supplier:id,name')->where('branch_id', $context->branch()->id)
             ->when($filters['search'] ?? null, function ($q, $search) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
-                $q->where(fn ($q) => $q->where('number', 'ilike', $like)->orWhere('reference', 'ilike', $like)
+                $digits = Phone::latinDigits($like);
+                $q->where(fn ($q) => $q->where('number', 'ilike', $digits)->orWhere('reference', 'ilike', $digits)
                     ->orWhereHas('supplier', fn ($s) => $s->where('name', 'ilike', $like)));
             })
             ->latest('occurred_at')->orderByDesc('id')->paginate(30);

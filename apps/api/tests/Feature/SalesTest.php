@@ -160,3 +160,17 @@ test('a sale keeps its real time when the database server uses another time zone
     $user = User::create(['name' => 'Owner', 'phone' => '01710000998', 'password' => 'secret-pass']);
     expect(abs(DB::selectOne('SELECT extract(epoch FROM created_at - clock_timestamp()) AS gap FROM users WHERE id = ?', [$user->id])->gap))->toBeLessThan(5);
 });
+
+test('numbers typed with Bangla digits find customers, sales and products', function () {
+    $shop = shop();
+    $karim = $shop->customer(['phone' => '01711111112']);
+    $shop->customer(['name' => 'Rina', 'phone' => '01811111113']);
+    $rice = $shop->product(['barcode' => '8901234', 'name' => 'তেল ৫ লিটার']);
+    $sale = $shop->sell($rice, '1', ['customer_id' => $karim['id']])->json('data');
+    $find = fn (string $path, string $search) => array_column($shop->get("{$path}?".http_build_query(compact('search')))->assertOk()->json('data'), 'id');
+    expect($find('customers', '০১৭১১'))->toBe([$karim['id']])
+        ->and($find('sales', '০১৭১১'))->toBe([$sale['id']])
+        ->and($find('sales', strtr($sale['number'], array_combine(range('0', '9'), mb_str_split('০১২৩৪৫৬৭৮৯')))))->toBe([$sale['id']])
+        ->and($find('products', '৮৯০১২৩৪'))->toBe([$rice['id']])
+        ->and($find('products', '৫ লিটার'))->toBe([$rice['id']]);
+});
