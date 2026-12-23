@@ -26,6 +26,7 @@ export const strings = {
   "auth.your_name": ["আপনার নাম", "Your name"], "auth.send_code": ["কোড পাঠান", "Send code"], "auth.code": ["৬ সংখ্যার কোড", "6-digit code"],
   "auth.code.sent": ["{phone} নম্বরে পাঠানো কোডটি লিখুন।", "Enter the code sent to {phone}."],
   "auth.code.test": ["এটি টেস্ট সাইট, SMS এখনো যুক্ত হয়নি। আপনার কোড: {code}", "This is a test site without SMS. Your code: {code}"],
+  "auth.resend": ["কোড আসেনি? আবার পাঠান", "No code? Send again"], "auth.resend_in": ["{seconds} সেকেন্ড পর আবার পাঠানো যাবে", "Send again in {seconds} seconds"],
   "auth.change_phone": ["নম্বর বদলান", "Change number"], "auth.finish": ["অ্যাকাউন্ট খুলুন", "Create account"], "auth.logout": ["লগআউট", "Log out"],
   "auth.phone.hint": ["যেমন 01712 345678", "Like 01712 345678"],
 
@@ -45,7 +46,7 @@ export const strings = {
   "home.step.customer": ["পুরোনো বাকির ক্রেতা যোগ করুন", "Add a customer who owes you"], "home.step.sale": ["প্রথম বিক্রি করুন", "Make your first sale"], "home.view_all": ["সব দেখুন", "View all"],
   "home.position": ["এই মুহূর্তে", "Right now"], "home.table": ["টেবিলে দেখুন", "View as table"],
 
-  "pos.search": ["পণ্যের নাম লিখুন বা বারকোড স্ক্যান করুন", "Type a name or scan a barcode"], "pos.cart": ["বিল", "Bill"], "pos.empty": ["পণ্যে চাপ দিলে এখানে যোগ হবে", "Tap a product to add it here"],
+  "pos.search": ["পণ্য বা বারকোড", "Name or barcode"], "pos.cart": ["বিল", "Bill"], "pos.empty": ["পণ্যে চাপ দিলে এখানে যোগ হবে", "Tap a product to add it here"],
   "pos.out": ["স্টক নেই", "Out of stock"], "pos.left": ["{stock} {unit} আছে", "{stock} {unit} left"], "pos.discount": ["ছাড়", "Discount"], "pos.payable": ["দিতে হবে", "To pay"],
   "pos.pay": ["টাকা নিন", "Take payment"], "pos.received": ["ক্রেতা দিলেন", "Customer gave"], "pos.change": ["ফেরত দিন", "Give back"], "pos.due": ["বাকি থাকবে", "Left as Baki"],
   "pos.customer": ["ক্রেতা", "Customer"], "pos.customer.pick": ["ক্রেতা বাছুন", "Choose customer"], "pos.customer.need": ["বাকিতে দিতে হলে ক্রেতা বাছুন", "Choose a customer to sell on Baki"],
@@ -174,6 +175,7 @@ export const strings = {
 
   "report.returns": ["ফেরত", "Returns"], "report.cash_difference": ["ক্যাশ গণনায় কমবেশি", "Cash differences"], "report.uncosted": ["এর মধ্যে {amount} টাকার বিক্রিতে পণ্যের নাম ছিল না। কেনা দাম জানা নেই, তাই আসল লাভ এর চেয়ে কম।", "{amount} of this was sold without naming a product. Its cost is unknown, so the real profit is lower."], "report.staff": ["কে কত বিক্রি করেছেন", "Sales by staff"], "report.staff.count": ["বিক্রি", "Sales"],
 
+  "error.setup_invalid": ["এই লিংক আর কাজ করে না। সার্ভার থেকে নতুন লিংক নিন।", "This link does not work any more. Take a new one from the server."],
   "error.password_wrong": ["এখনকার পাসওয়ার্ড ভুল।", "The current password is wrong."], "error.password_change_required": ["আগে নিজের পাসওয়ার্ড বসান।", "Choose your own password first."], "error.employee_exists": ["এই নম্বরের কর্মচারী আগে থেকেই আছেন।", "This number is already on your staff."], "error.not_managed": ["তিনি নিজের পাসওয়ার্ড নিজেই দেখেন।", "This person looks after their own password."], "error.invitation_gone": ["এই আমন্ত্রণ আর নেই।", "This invitation is no longer open."], "error.cash_changed": ["গোনার সময় টাকা আসা-যাওয়া হয়েছে। এখন থাকার কথা {balance}। আবার মিলিয়ে নিন।", "Money moved while you counted. It should now be {balance}. Check again."], "error.has_returns": ["এই বিক্রি থেকে পণ্য ফেরত নেওয়া হয়েছে, তাই পুরোটা বাতিল করা যাবে না। বাকি পণ্যও ফেরত নিন।", "Goods were already returned, so this cannot be cancelled. Return the rest instead."], "error.return_too_many": ["{name}: আর {available} ফেরত নেওয়া যাবে।", "{name}: only {available} can still be returned."], "error.offline_customer": ["ইন্টারনেট ছাড়া নতুন ক্রেতা যোগ করতে সঠিক মোবাইল নম্বর দিন। আগের বাকি বা সীমা পরে লিখবেন।", "Without internet, a new customer needs a valid mobile number. Add old Baki or a limit later."], "error.customer_not_found": ["ক্রেতাকে খুঁজে পাওয়া যায়নি।", "The customer was not found."], "error.signed_out": ["আবার লগইন করুন।", "Log in again."],
 
   "size.pick": ["কোনটি?", "Which one?"], "size.many": ["সাইজ বা রং বাছুন", "Choose size or colour"], "size.names": ["সাইজ বা রং", "Sizes or colours"], "size.names.hint": ["কমা দিয়ে লিখুন, যেমন: M, L, XL। একটিই হলে খালি রাখুন।", "Separate with commas, like M, L, XL. Leave empty if there is only one."],
@@ -234,7 +236,7 @@ export const strings = {
   "error.plan_limit": ["আপনার প্ল্যানে {limit}টির বেশি {what} হয় না।", "Your plan allows {limit} {what}."],
   "error.gateway_unreachable": ["পেমেন্ট সেবা সাড়া দেয়নি। একটু পরে আবার চেষ্টা করুন।", "The payment service did not answer. Try again shortly."], "error.gateway_not_ready": ["এভাবে টাকা দেওয়া এখন বন্ধ।", "This way of paying is closed now."],
   "error.transaction_used": ["এই Transaction ID আগেই দেওয়া হয়েছে।", "This transaction ID was already given."], "error.shop_blocked": ["দোকানটি DokanOS বন্ধ রেখেছে। আমাদের সাথে যোগাযোগ করুন।", "DokanOS has closed this shop. Contact us."],
-  "error.sms_failed": ["SMS যায়নি। WhatsApp বা ফোনের SMS দিয়ে পাঠান।", "The SMS was not sent. Use WhatsApp or your phone."], "error.nothing_to_remind": ["বাকি বা মোবাইল নম্বর নেই।", "There is no due or no number."],
+  "error.sms_failed": ["SMS যায়নি। WhatsApp বা ফোনের SMS দিয়ে পাঠান।", "The SMS was not sent. Use WhatsApp or your phone."], "error.code_not_sent": ["কোডের SMS যায়নি। নম্বরটা দেখে একটু পরে আবার চেষ্টা করুন।", "The code could not be sent. Check the number and try again in a while."], "error.nothing_to_remind": ["বাকি বা মোবাইল নম্বর নেই।", "There is no due or no number."],
 
   "notice.empty": ["নতুন কোনো খবর নেই", "Nothing new"], "notice.empty.hint": ["স্টক কমলে, মেয়াদ শেষ হলে বা কারও বাকি দেওয়ার দিন এলে এখানে দেখাবে।", "Low stock, expiring goods and promised payments show up here."], "notice.new": ["নতুন", "New"],
   "notice.day_summary": ["{date}: {sales}টি বিক্রি, মোট {net_sales}, লাভ {net_profit}", "{date}: {sales} sales worth {net_sales}, profit {net_profit}"], "notice.day_summary.loss": ["{date}: {sales}টি বিক্রি, মোট {net_sales}, লোকসান {net_profit}", "{date}: {sales} sales worth {net_sales}, loss {net_profit}"],

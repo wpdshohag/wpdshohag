@@ -41,7 +41,7 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 |---|---|---|
 | `apps/api: vendor/bin/pest` | Accounting, tenant isolation, permissions, idempotency, parallel sales, returns, cash book, staff, offline sales, import and export, backup, restore and reset, sizes, expiry, serial numbers, instalments, purchase returns, plans and payments, platform panel, SMS, notices, VAT and its forms, branches and transfers, quotations, deliveries, wages, attendance, commission, the assistant | database `dokanos_test` |
 | `apps/web: npm test` | Exact money arithmetic, pasted tables, offline stock and sync rules | |
-| `apps/web: npm run e2e` | A shopkeeper's first day, staff, returns, cash count, sizes, expiry, IMEI, instalments, buying a plan, support, VAT, VAT forms, a second branch, quotation to courier settlement, wages, attendance, commission, backup and reset, ready-made questions and selling without internet, in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
+| `apps/web: npm run e2e` | A shopkeeper's first day, staff, returns, cash count, sizes, expiry, IMEI, instalments, buying a plan, support, VAT, VAT forms, a second branch, quotation to courier settlement, wages, attendance, commission, backup and reset, ready-made questions, selling without internet and the front page, in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
 
 ## How the money stays right
 
@@ -86,6 +86,8 @@ What staff do there is written to an append-only log. There is no two-factor sig
   Without a gateway, the shop sends money to the bKash or Nagad number from the panel's settings and types the transaction ID, and staff confirm it. One ID pays once.
 - Prices, limits, numbers and the support phone are changed in the panel, not in code.
 - **SMS** are counted against the plan. When a provider gives no clear answer, the message is shown as "not sure" and is not sent again by itself.
+- **The SMS account** (BulkSMSBD or sms.net.bd) is typed in the panel under settings. The key is stored encrypted, is never shown again and is not logged. From then on sign-up and
+  password codes go by SMS, also with `OTP_DRIVER=screen`. The panel shows the balance, sends a test message and explains the provider's refusal. BulkSMSBD refuses servers that are not on its IP white list (code 1032) and wants codes worded as "Your DokanOS OTP is …".
 - Automatic reminders go out once on the promised day, when the owner has switched them on and the plan includes them.
 
 ## Questions about the shop (the assistant)
@@ -96,6 +98,14 @@ What staff do there is written to an append-only log. There is no two-factor sig
 - Every free question counts against the plan and costs the platform money. Check the limits in the panel against real use before launch.
 - The default model, Claude Opus 5.6, needs 30-day data retention at Anthropic. Say so in the privacy terms. A question the model declines is retried on Anthropic's fallback model.
 - It has not been tried with a real key yet; the tests use recorded forms of the documented answers.
+
+## The front page
+
+- `/` shows the front page to a visitor and the shop to its people (`web/components/home-gate.tsx`). The installed app and a browser that had a shop open skip it. `/welcome` always shows it.
+- Its words, in Bangla and English, are in `web/components/landing/copy.ts`. Prices, limits, trial days and the support phone come from `GET /api/v1/plans`, so a change in the panel shows there at once.
+- The figures of "one day in the shop" add up. `day.tsx` says how; change one and check the others.
+- Search engines may list it only when `APP_ENV=production`. Set `NEXT_PUBLIC_SITE_URL` when building for the final domain.
+- The two pictures in `web/public/landing` are real screens of the example shop.
 
 ## Decisions that differ from the first plan
 
@@ -118,11 +128,13 @@ What staff do there is written to an append-only log. There is no two-factor sig
 7. `php artisan config:cache && php artisan route:cache`
 8. Add one cron line for the morning round at 9:00 (reminders, plan notices, daily summary): `* * * * * cd /path/to/apps/api && php artisan schedule:run >/dev/null 2>&1`
 9. `php artisan dokanos:admin you@example.com` makes an account for the panel at `/admin`. It asks for the password. `--off` switches an account off.
+   Without a terminal, `php artisan dokanos:admin-link FILE` writes a one-time link for the first account into a private file. `deploy/cpanel.sh` does this in `~/dokanos-admin-link.txt` until there is an account.
 10. Check `/up`, sign in, and make and cancel one small sale. The panel's first page shows what is not connected.
 
 | `.env` | For |
 |---|---|
-| `SMS_DRIVER=smsnetbd`, `SMSNETBD_API_KEY`, `SMSNETBD_SENDER_ID` | SMS through sms.net.bd. `SMS_DRIVER=log` only writes to the log, for local work |
+| `SMS_DRIVER=bulksmsbd` with `BULKSMSBD_API_KEY`, `BULKSMSBD_SENDER_ID`, or `smsnetbd` with `SMSNETBD_API_KEY`, `SMSNETBD_SENDER_ID` | SMS, when the account is not typed in the panel's settings. `SMS_DRIVER=log` only writes to the log, for local work |
+| `OTP_DAILY_TOTAL` | All codes together in a day (1000), so nobody can empty the SMS account |
 | `OTP_DRIVER=sms` | Sign-up codes by that provider |
 | `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `SSLCOMMERZ_SANDBOX`, `BILLING_EMAIL` | Online payment. Sandbox is on until set to `false`. Give SSLCommerz the address `/api/v1/billing/sslcommerz/ipn` |
 

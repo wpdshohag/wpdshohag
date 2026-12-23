@@ -164,7 +164,7 @@ function PartyPage({ kind, id }: { kind: PartyKind; id: string }) {
                 <td className="num py-3 pl-4 text-ink-2 lg:pl-8">{day(entry.occurred_at)}</td>
                 <td className="py-3 pl-4">
                   {entry.document
-                    ? <Link className="font-medium text-green underline underline-offset-2" href={`/${kind === "customer" ? "sales" : "purchases"}/view?id=${entry.document.id}`}>{t(`entry.${entry.type}` as StringKey)} {entry.document.number}</Link>
+                    ? <Link className="font-medium text-green underline underline-offset-2" href={`/${kind === "customer" ? "sales" : "purchases"}/view?id=${entry.document.id}`}>{t(`entry.${entry.type}` as StringKey)} <span className="whitespace-nowrap">{entry.document.number}</span></Link>
                     : <span className="font-medium">{t(`entry.${entry.type}` as StringKey)}</span>}
                   {entry.memo && <span className="block text-sm text-ink-2">{entry.memo}</span>}
                 </td>

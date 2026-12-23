@@ -10,6 +10,23 @@ final class SmsNetBd implements SmsGateway
 {
     public function __construct(private string $key, private ?string $sender) {}
 
+    public function name(): string
+    {
+        return 'smsnetbd';
+    }
+
+    public function balance(): ?string
+    {
+        try {
+            $response = Http::connectTimeout(4)->timeout(8)->asForm()->post('https://api.sms.net.bd/user/balance/', ['api_key' => $this->key]);
+        } catch (ConnectionException) {
+            return null;
+        }
+        $balance = $response->json('data.balance');
+
+        return $response->json('error') === 0 && is_numeric($balance) ? (string) $balance : null;
+    }
+
     public function send(string $phone, string $text): string
     {
         try {

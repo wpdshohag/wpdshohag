@@ -8,6 +8,16 @@ use Illuminate\Support\Str;
 /** Writes messages to the server log. For local work and tests only. */
 final class LogSms implements SmsGateway
 {
+    public function name(): string
+    {
+        return 'log';
+    }
+
+    public function balance(): ?string
+    {
+        return null;
+    }
+
     public function send(string $phone, string $text): string
     {
         Log::info('SMS', compact('phone', 'text'));

@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\TicketController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('login', [AuthController::class, 'login'])->middleware('throttle:admin-login');
+Route::post('setup', [AuthController::class, 'setup'])->middleware('throttle:admin-login');
 
 Route::middleware(['auth:platform', 'platform'])->group(function () {
     Route::get('me', [AuthController::class, 'me']);
@@ -35,5 +36,9 @@ Route::middleware(['auth:platform', 'platform'])->group(function () {
 
     Route::get('settings', [SettingController::class, 'show']);
     Route::patch('settings', [SettingController::class, 'update']);
+    Route::put('settings/sms', [SettingController::class, 'sms']);
+    Route::delete('settings/sms', [SettingController::class, 'forgetSms']);
+    Route::get('settings/sms/balance', [SettingController::class, 'smsBalance'])->middleware('throttle:20,1');
+    Route::post('settings/sms/test', [SettingController::class, 'testSms'])->middleware('throttle:5,1');
     Route::patch('plans/{plan}', [SettingController::class, 'plan']);
 });

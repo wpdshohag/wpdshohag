@@ -33,7 +33,7 @@
   --radius-lg: 8px;
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"], .landing .night {
   --color-page: #101613;
   --color-sheet: #171f1b;
   --color-sunk: #202a25;
@@ -54,6 +54,8 @@
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
+  /* In the installed app, pulling down past the top must not reload a half-made bill. */
+  @media (display-mode: standalone), (display-mode: fullscreen) { html { overscroll-behavior-y: none; } }
   body { background: var(--color-page); color: var(--color-ink); font-size: 16px; line-height: 1.5; }
   button, a, label, select { touch-action: manipulation; }
   button:not(:disabled), select, summary { cursor: pointer; }
@@ -77,6 +79,9 @@
   background-position: var(--rule-x, 6.5rem) 0;
 }
 
+/* The front page at "/" is not for someone whose shop is about to open. See HomeGate. */
+html[data-member] .visitor-only { visibility: hidden; }
+
 @media (prefers-reduced-motion: no-preference) {
   dialog[open] { animation: rise 140ms ease-out; }
   @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
@@ -90,6 +95,8 @@
   .labels-sheet { display: flex; flex-wrap: wrap; width: 210mm; }
   .label { break-inside: avoid; }
   .labels:not(.labels-sheet) .label + .label { break-before: page; }
+  /* In the installed app, pulling down past the top must not reload a half-made bill. */
+  @media (display-mode: standalone), (display-mode: fullscreen) { html { overscroll-behavior-y: none; } }
   body { background: #fff; }
   .no-print { display: none !important; }
   .paper { page: paper; border: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
