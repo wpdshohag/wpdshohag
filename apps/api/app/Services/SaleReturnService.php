@@ -27,6 +27,7 @@ final class SaleReturnService
         private Audit $audit,
         private Lots $lots,
         private Serials $serials,
+        private VatForms $forms,
     ) {}
 
     /**
@@ -100,6 +101,7 @@ final class SaleReturnService
                 'refunded' => (string) $plan['refunded'],
                 'cost' => (string) $plan['cost'],
                 'vat' => (string) $plan['vat'],
+                'credit_note_number' => $sale->vat_invoice_number ? $this->forms->nextCreditNote($now) : null,
                 'method' => $method,
                 'restocked' => $restock,
                 'reason' => $data['reason'],

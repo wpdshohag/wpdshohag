@@ -63,7 +63,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 function ShopForm({ details }: { details: ShopDetails }) {
   const { t } = useI18n();
   const toast = useToast();
-  const [form, setForm] = useState({ name: details.name, business_type: details.business_type, phone: details.phone ?? "", address: details.address ?? "", limit: trimQuantity(details.cashier_discount_limit), vat_rate: details.vat_rate ? trimQuantity(details.vat_rate) : "", vat_number: details.vat_number ?? "" });
+  const [form, setForm] = useState({ name: details.name, business_type: details.business_type, phone: details.phone ?? "", address: details.address ?? "", limit: trimQuantity(details.cashier_discount_limit), vat_rate: details.vat_rate ? trimQuantity(details.vat_rate) : "", vat_number: details.vat_number ?? "", signer: details.vat_signer_name ?? "", signer_title: details.vat_signer_title ?? "" });
   const [charges, setCharges] = useState(details.vat_rate !== null);
   const [auto, setAuto] = useState(details.auto_reminders);
   const [negative, setNegative] = useState(details.allow_negative_stock);
@@ -74,6 +74,7 @@ function ShopForm({ details }: { details: ShopDetails }) {
   const save = useSave(() => api("PATCH", "shop", {
     name: form.name.trim(), business_type: form.business_type, phone: form.phone.trim() || null, address: form.address.trim() || null, allow_negative_stock: negative, cashier_discount_limit: limit,
     auto_reminders: auto, vat_rate: charges ? rate : null, vat_number: form.vat_number.trim() || null,
+    vat_signer_name: form.signer.trim() || null, vat_signer_title: form.signer_title.trim() || null,
   }), { onSuccess: () => toast(t("common.saved")) });
   const fieldError = useFieldError(save.error);
   return (
@@ -98,6 +99,8 @@ function ShopForm({ details }: { details: ShopDetails }) {
           <label className="flex cursor-pointer gap-3"><input type="checkbox" className={check} checked={charges} onChange={(e) => setCharges(e.target.checked)} /><span className="font-medium">{t("vat.charge")}</span></label>
           {charges && <NumberField required label={t("vat.rate")} hint={t("vat.rate.hint")} value={form.vat_rate} onChange={set("vat_rate")} error={fieldError("vat_rate")} className="max-w-28" />}
           {charges && <TextField optional label={t("vat.number")} value={form.vat_number} onChange={set("vat_number")} maxLength={20} />}
+          {charges && <TextField optional label={t("mushak.signer")} hint={t("mushak.signer.hint")} value={form.signer} onChange={set("signer")} maxLength={120} />}
+          {charges && <TextField optional label={t("mushak.signer_title")} value={form.signer_title} onChange={set("signer_title")} maxLength={80} />}
           <ErrorNote error={save.error} />
           <Button type="submit" look="primary" busy={save.isPending} disabled={!form.name.trim() || !limit || (charges && !rate)}>{t("common.save")}</Button>
         </div>

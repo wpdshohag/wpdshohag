@@ -168,7 +168,7 @@ class PartyController extends Controller
                 isset($returns[$row->source_id]) => ['id' => $returns[$row->source_id]->document_id, 'number' => $returns[$row->source_id]->number],
                 default => null,
             },
-        ], ['party' => $this->present($party, (string) $balance)]);
+        ], ['party' => $this->present($party, (string) $balance) + $party->only('national_id')]);
     }
 
     private function store(Request $request, string $model)
@@ -209,6 +209,8 @@ class PartyController extends Controller
             'phone' => ['nullable', self::phoneRule()],
             'address' => ['nullable', 'string', 'max:255'],
             'note' => ['nullable', 'string', 'max:1000'],
+            'vat_number' => ['nullable', 'string', 'max:20'],
+            'national_id' => ['nullable', 'string', 'max:20'],
         ] + ($model === Customer::class ? ['credit_limit' => ['nullable', ...self::MONEY], 'due_date' => ['nullable', 'date_format:Y-m-d']] : []);
     }
 
@@ -234,7 +236,7 @@ class PartyController extends Controller
 
     private function present(TenantModel $party, string $balance): array
     {
-        return $party->only('id', 'name', 'phone', 'address', 'note')
+        return $party->only('id', 'name', 'phone', 'address', 'note', 'vat_number')
             + ($party instanceof Customer ? ['credit_limit' => $party->credit_limit, 'due_date' => $party->due_date?->toDateString(), 'last_reminded_at' => $party->last_reminded_at] : [])
             + ['balance' => (string) Decimal::money($balance)];
     }

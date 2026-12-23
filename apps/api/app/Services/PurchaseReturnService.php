@@ -62,6 +62,7 @@ final class PurchaseReturnService
                 $credited = BigDecimal::min(BigDecimal::max($this->ledger->supplierBalance($supplier->id), $credited), $total);
             }
             $refunded = $total->minus($credited);
+            $vat = Decimal::sum(array_column($lines, 'vat'));
             $cost = Decimal::sum($costs);
             $method = PaymentMethod::from($data['method']);
             $now = now();
@@ -77,6 +78,7 @@ final class PurchaseReturnService
                 'credited' => (string) $credited,
                 'refunded' => (string) $refunded,
                 'cost' => (string) $cost,
+                'vat_credit' => (string) $vat,
                 'method' => $method,
                 'reason' => $data['reason'],
                 'occurred_at' => $now,
@@ -85,7 +87,7 @@ final class PurchaseReturnService
             foreach ($lines as $line) {
                 PurchaseReturnItem::create([
                     'purchase_return_id' => $return->id, 'purchase_item_id' => $line['item']->id,
-                    'quantity' => (string) $line['quantity'], 'amount' => (string) $line['amount'], 'serials' => $line['serials'] ?: null,
+                    'quantity' => (string) $line['quantity'], 'amount' => (string) $line['amount'], 'vat_credit' => (string) $line['vat'], 'serials' => $line['serials'] ?: null,
                 ]);
                 $this->serials->sendBack($line['item'], $line['serials']);
                 if ($line['item']->expires_on) {
@@ -97,7 +99,9 @@ final class PurchaseReturnService
                 Ledger::debit($method->account(), $refunded),
                 // Goods leave at their average cost. What the supplier gives above or below that is part of the cost of goods.
                 Ledger::credit(Account::Inventory, $cost),
-                Ledger::credit(Account::CostOfGoods, $total->minus($cost)),
+                Ledger::credit(Account::CostOfGoods, $total->minus($vat)->minus($cost)),
+                // The credit taken with the bill goes back with the goods.
+                Ledger::credit(Account::Vat, $vat),
             ];
             if ($supplier) {
                 $entries[] = Ledger::debit(Account::Payable, $total, supplierId: $supplier->id);
@@ -119,14 +123,14 @@ final class PurchaseReturnService
         });
     }
 
-    /** @return array<string, object> quantity and amount already sent back, by purchase item */
+    /** @return array<string, object> quantity, amount and VAT credit already sent back, by purchase item */
     public function returned(array $itemIds): array
     {
         return PurchaseReturnItem::whereIn('purchase_item_id', $itemIds)->groupBy('purchase_item_id')
-            ->selectRaw('purchase_item_id, sum(quantity)::text AS quantity, sum(amount)::text AS amount')->toBase()->get()->keyBy('purchase_item_id')->all();
+            ->selectRaw('purchase_item_id, sum(quantity)::text AS quantity, sum(amount)::text AS amount, sum(vat_credit)::text AS vat')->toBase()->get()->keyBy('purchase_item_id')->all();
     }
 
-    /** @return list<array{item: PurchaseItem, quantity: BigDecimal, amount: BigDecimal, serials: list<string>}> */
+    /** @return list<array{item: PurchaseItem, quantity: BigDecimal, amount: BigDecimal, vat: BigDecimal, serials: list<string>}> */
     private function lines(Purchase $purchase, array $wanted): array
     {
         $items = $purchase->items()->get()->keyBy('id');
@@ -147,9 +151,11 @@ final class PurchaseReturnService
                 Serials::assertCount($serials, $quantity, $item->name);
             }
             // The share of what was really paid, taken from the running total so that small returns add up exactly.
-            $amount = Decimal::of($item->landed_value)->multipliedBy($after)->dividedBy($item->quantity, 2, RoundingMode::HalfUp)->minus(Decimal::of($past?->amount));
+            $share = fn (string $whole, ?string $taken) => Decimal::of($whole)->multipliedBy($after)->dividedBy($item->quantity, 2, RoundingMode::HalfUp)->minus(Decimal::of($taken));
+            $amount = $share($item->landed_value, $past?->amount);
+            $vat = $share($item->vat_credit, $past?->vat);
 
-            return compact('item', 'quantity', 'amount', 'serials');
+            return compact('item', 'quantity', 'amount', 'vat', 'serials');
         }, $wanted);
     }
 }

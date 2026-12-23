@@ -38,6 +38,7 @@ final class SaleService
         private Serials $serials,
         private QuoteService $quotes,
         private CommissionService $commission,
+        private VatForms $forms,
     ) {}
 
     /**
@@ -129,7 +130,7 @@ final class SaleService
             $this->checkDiscountLimit($discount, $subtotal, $refuse);
         }
 
-        $vats = $this->vatOf($lines, $total);
+        [$rates, $nets, $vats] = $this->vatOf($lines, $total);
         $vat = Decimal::sum($vats);
 
         [$payments, $paid, $change] = $this->settle($data['payments'] ?? [], $total);
@@ -208,6 +209,8 @@ final class SaleService
             'change' => (string) $change,
             'cost' => (string) $cost,
             'vat' => (string) $vat,
+            'vat_invoice_number' => $this->forms->nextInvoice($soldAt),
+            'vat_buyer' => $this->forms->buyer($customer),
             'status' => 'posted',
             'occurred_at' => $soldAt,
             'synced_at' => $offline ? $now : null,
@@ -227,7 +230,9 @@ final class SaleService
                 'discount' => (string) $line['discount'],
                 'line_total' => (string) $line['gross']->minus($line['discount']),
                 'cost' => (string) ($lineCosts[$index] ?? Decimal::money(0)),
+                'net' => (string) $nets[$index],
                 'vat' => (string) $vats[$index],
+                'vat_rate' => $rates[$index],
                 'serials' => $line['serials'] ?: null,
                 'warranty_until' => $months ? CarbonImmutable::parse($day)->addMonthsNoOverflow($months)->toDateString() : null,
             ]);
@@ -329,7 +334,7 @@ final class SaleService
                 ]);
             }
 
-            $sale->update(['status' => 'reversed']);
+            $sale->update(['status' => 'reversed', 'credit_note_number' => $sale->vat_invoice_number ? $this->forms->nextCreditNote($journal->occurred_at) : null]);
             Quote::where('sale_id', $sale->id)->update(['status' => 'open', 'sale_id' => null]);
             Delivery::where('sale_id', $sale->id)->whereIn('status', ['packed', 'sent'])->update(['status' => 'cancelled', 'closed_at' => now()]);
             $this->audit->record('sale.reversed', $sale, ['number' => $sale->number, 'total' => $sale->total, 'reason' => $reason]);
@@ -339,23 +344,18 @@ final class SaleService
     }
 
     /**
-     * The VAT inside each line, after its share of the invoice discount.
+     * Each line's VAT rate, its amount after its share of the invoice discount, and the VAT inside that amount.
      *
-     * @return list<BigDecimal>
+     * @return array{list<?string>, list<BigDecimal>, list<BigDecimal>}
      */
     private function vatOf(array $lines, BigDecimal $total): array
     {
         $shopRate = $this->context->tenant()->vat_rate;
-        if ($shopRate === null) {
-            return array_map(fn () => Decimal::money(0), $lines);
-        }
         $net = Decimal::allocate($total, array_map(fn ($line) => $line['gross']->minus($line['discount']), $lines));
+        $rates = array_map(fn ($line) => $shopRate === null ? null : $line['variant']?->product->vat_rate ?? $shopRate, $lines);
+        $vats = array_map(fn ($rate, $amount) => $amount->multipliedBy($rate ?? 0)->dividedBy(Decimal::of($rate)->plus(100), 2, RoundingMode::HalfUp), $rates, $net);
 
-        return array_map(function ($line, $amount) use ($shopRate) {
-            $rate = Decimal::of($line['variant']?->product->vat_rate ?? $shopRate);
-
-            return $amount->multipliedBy($rate)->dividedBy($rate->plus(100), 2, RoundingMode::HalfUp);
-        }, $lines, $net);
+        return [$rates, $net, $vats];
     }
 
     /** The parts must add up to what is owed, in the order they fall due. */

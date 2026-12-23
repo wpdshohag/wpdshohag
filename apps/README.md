@@ -39,9 +39,9 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 
 | Command | Covers | Needs |
 |---|---|---|
-| `apps/api: vendor/bin/pest` | Accounting, tenant isolation, permissions, idempotency, parallel sales, returns, cash book, staff, offline sales, import and export, sizes, expiry, serial numbers, instalments, purchase returns, plans and payments, platform panel, SMS, notices, VAT, branches and transfers, quotations, deliveries, wages, attendance, commission, the assistant | database `dokanos_test` |
+| `apps/api: vendor/bin/pest` | Accounting, tenant isolation, permissions, idempotency, parallel sales, returns, cash book, staff, offline sales, import and export, sizes, expiry, serial numbers, instalments, purchase returns, plans and payments, platform panel, SMS, notices, VAT and its forms, branches and transfers, quotations, deliveries, wages, attendance, commission, the assistant | database `dokanos_test` |
 | `apps/web: npm test` | Exact money arithmetic, pasted tables, offline stock and sync rules | |
-| `apps/web: npm run e2e` | A shopkeeper's first day, staff, returns, cash count, sizes, expiry, IMEI, instalments, buying a plan, support, VAT, a second branch, quotation to courier settlement, wages, attendance, commission, ready-made questions and selling without internet, in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
+| `apps/web: npm run e2e` | A shopkeeper's first day, staff, returns, cash count, sizes, expiry, IMEI, instalments, buying a plan, support, VAT, VAT forms, a second branch, quotation to courier settlement, wages, attendance, commission, ready-made questions and selling without internet, in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
 
 ## How the money stays right
 
@@ -57,6 +57,9 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 - **A transfer between branches** leaves one stock and enters the other at the same cost. It is never profit or loss.
 - **Money with a courier** (cash on delivery) moves from the customer's Baki to its own account when the parcel is delivered, and to cash or bank when the courier pays. The courier's charge is an expense.
 - **Wages** become a cost when they are earned, not when they are paid. An advance is money the employee owes until it is earned.
+- **VAT forms** follow the National Board of Revenue's own: every sale of a VAT shop gets a 6.3 invoice, every return or cancelled sale a 6.7 credit note, each product a page in the 6.2.1 register, and bills above two lakh are listed for 6.10. Numbers restart every July, with a series for each branch. The figures for the 9.1 return come from the same records and agree with the VAT account; a test checks this.
+  A sale cancelled in the period it was made in is left out of the return, and one cancelled later is a credit note. Stock in the register is valued at book cost, not at the form's own subtraction of sales value, which would mix selling prices with cost. **Let a VAT adviser check the forms before a real shop files with them.**
+- **VAT on a purchase** is taken back only for goods the shop sells at 15%, with the supplier's BIN and invoice number, and only if the owner says so. That part is then no cost of the goods. Any other VAT stays in the cost.
 - **Commission** is a share of the sale after discounts, returns and VAT, at the rate the seller had on that day. What is due is everything earned so far minus everything written, so a later return or a cancelled sale lowers the next commission by itself.
 - **Attendance** never changes a salary on its own. Days marked absent suggest a cut (monthly salary / days in the month, in whole taka) and the owner decides. Unmarked days and leave cost nothing.
 - **A quotation** changes no stock and no money until it is turned into a sale.
@@ -146,5 +149,5 @@ The app role is subject to row-level security, so dump with a role that can bypa
 Cancelling a purchase (goods can be returned to the supplier), a register of warranty claims, booking parcels
 through a courier's API (the courier and tracking number are typed), product images, PDF files (receipts print from the browser),
 native `.xlsx` files (CSV and pasting from Excel work), automatic WhatsApp (reminders open the phone's own app with the text ready),
-Mushak VAT forms and VAT paid on purchases, a direct bKash gateway, automatic renewal, notices pushed to a closed phone,
+VAT for turnover-tax shops (6.9), supplementary duty, transfer (6.5) and withholding (6.6) papers, filing the return online, a direct bKash gateway, automatic renewal, notices pushed to a closed phone,
 and two-factor sign-in for the panel.

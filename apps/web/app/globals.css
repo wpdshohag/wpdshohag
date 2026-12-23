@@ -94,6 +94,9 @@
   .no-print { display: none !important; }
   .paper { page: paper; border: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
   @page paper { size: A4; margin: 14mm; }
+  .print-a4 { page: paper; }
+  .paper-wide { page: wide; border: 0 !important; margin: 0 !important; padding: 0 !important; }
+  @page wide { size: A4 landscape; margin: 7mm; }
   .receipt { border: 0 !important; width: 72mm !important; margin: 0 !important; padding: 0 !important; }
   @page { margin: 4mm; }
 }

@@ -17,6 +17,7 @@ function build(language: Language) {
   const exact = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const day = new Intl.DateTimeFormat(locale, { timeZone: ZONE, day: "numeric", month: "short", ...(language === "bn" && { numberingSystem: "beng" }) });
   const fullDay = new Intl.DateTimeFormat(locale, { timeZone: ZONE, day: "numeric", month: "short", year: "numeric" });
+  const shortDay = new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-GB", { timeZone: ZONE, day: "2-digit", month: "2-digit", year: "numeric" });
   const longDay = new Intl.DateTimeFormat(locale, { timeZone: ZONE, weekday: "long", day: "numeric", month: "long" });
   const month = new Intl.DateTimeFormat(locale, { timeZone: ZONE, month: "long", year: "numeric" });
   const time = new Intl.DateTimeFormat(locale, { timeZone: ZONE, hour: "numeric", minute: "2-digit" });
@@ -42,10 +43,14 @@ function build(language: Language) {
 
   return {
     language, t, money, count,
+    /** For columns that already say "in taka": always two decimals and no sign. */
+    amount: (value: string) => exact.format(value as Intl.StringNumericLiteral),
     quantity: (value: string) => count(trimQuantity(value)),
     day: (iso: string) => day.format(new Date(iso.length === 10 ? `${iso}T12:00:00+06:00` : iso)),
     /** With the year, for dates that may be far away. */
     fullDay: (date: string) => fullDay.format(new Date(date.length === 10 ? `${date}T12:00:00+06:00` : date)),
+    /** 23/12/2026, for narrow columns on paper. */
+    shortDay: (date: string) => shortDay.format(new Date(date.length === 10 ? `${date}T12:00:00+06:00` : date)),
     /** From "2026-12". */
     month: (value: string) => month.format(new Date(`${value}-15T12:00:00+06:00`)),
     longDay: (iso: string) => longDay.format(new Date(iso.length === 10 ? `${iso}T12:00:00+06:00` : iso)),
@@ -74,10 +79,13 @@ function build(language: Language) {
   function spell(details: Record<string, string>): Values {
     return Object.fromEntries(Object.entries(details).map(([name, value]) => [
       name,
-      name === "limit" && "what" in details ? count(value) : ["price", "sold_price", "limit", "balance", "due", "allowed", "given", "owed", "gross"].includes(name) ? money(value) : ["available", "sold", "limit_percent", "expired", "needed"].includes(name) ? count(trimQuantity(value)) : name === "what" && `limit.${value}` in strings ? t(`limit.${value}` as StringKey) : name === "status" && `serial.${value}` in strings ? t(`serial.${value}` as StringKey) : value,
+      name === "limit" && "what" in details ? count(value) : ["price", "sold_price", "limit", "balance", "due", "allowed", "given", "owed", "gross", "most"].includes(name) ? money(value) : ["available", "sold", "limit_percent", "expired", "needed"].includes(name) ? count(trimQuantity(value)) : name === "what" && `limit.${value}` in strings ? t(`limit.${value}` as StringKey) : name === "status" && `serial.${value}` in strings ? t(`serial.${value}` as StringKey) : value,
     ]));
   }
 }
+
+/** Government forms are in Bangla whatever language the person works in. */
+export const bangla = build("bn");
 
 export type I18n = ReturnType<typeof build> & { setLanguage: (language: Language) => void };
 const Context = createContext<I18n | null>(null);

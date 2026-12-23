@@ -25,6 +25,20 @@ export function parseTable(input: string): string[][] {
   return rows;
 }
 
+/** Saves rows as a file that Excel opens. Text that starts like a formula would run there, so it gets a quote in front. */
+export function saveTable(name: string, rows: readonly (readonly string[])[]) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([`\uFEFF${toCsv(rows)}`], { type: "text/csv;charset=utf-8" }));
+  link.download = `${name}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}
+
+export const toCsv = (rows: readonly (readonly string[])[]) => rows.map((row) => row.map((cell) => {
+  const safe = /^[=+\-@\t\r]/.test(cell) && !/^-?\d+(\.\d+)?$/.test(cell) ? `'${cell}` : cell;
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}).join(",")).join("\r\n");
+
 export type ImportKind = "products" | "customers" | "suppliers";
 export const FIELDS: Record<ImportKind, readonly string[]> = {
   products: ["name", "sale_price", "unit", "opening_stock", "purchase_cost", "category", "barcode", "min_stock", "name_alt"],

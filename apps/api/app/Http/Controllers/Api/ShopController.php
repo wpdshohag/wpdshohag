@@ -56,7 +56,7 @@ class ShopController extends Controller
         $tenant = $this->context->tenant();
         $plan = $this->plan->current();
 
-        return $this->data($tenant->only('id', 'name', 'business_type', 'phone', 'address', 'currency', 'timezone', 'allow_negative_stock', 'cashier_discount_limit', 'auto_reminders', 'assistant_enabled', 'vat_rate', 'vat_number') + [
+        return $this->data($tenant->only('id', 'name', 'business_type', 'phone', 'address', 'currency', 'timezone', 'allow_negative_stock', 'cashier_discount_limit', 'auto_reminders', 'assistant_enabled', 'vat_rate', 'vat_number', 'vat_signer_name', 'vat_signer_title') + [
             'plan' => $plan['plan']->only('id', 'name_bn', 'name_en', 'features') + ['status' => $plan['status'], 'ends_at' => $plan['ends_at']],
             // What a receipt of the open branch says, for receipts written without internet.
             'letterhead' => $this->letterhead($this->context->branch()),
@@ -79,6 +79,8 @@ class ShopController extends Controller
             'assistant_enabled' => ['sometimes', 'boolean'],
             'vat_rate' => ['sometimes', 'nullable', ...self::VAT_RATE],
             'vat_number' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'vat_signer_name' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'vat_signer_title' => ['sometimes', 'nullable', 'string', 'max:80'],
             'cashier_discount_limit' => ['sometimes', 'numeric', 'min:0', 'max:100', 'regex:/^\d+(\.\d{1,2})?$/'],
         ]);
         $tenant = $this->context->tenant();

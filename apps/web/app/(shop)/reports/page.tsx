@@ -2,13 +2,15 @@
 
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { ScopeChoice, type Scope } from "@/components/branches";
 import { DailyChart } from "@/components/daily-chart";
-import { Choice, Loading, LoadError, PageHead, TextField } from "@/components/ui";
+import { buttonClass, Choice, Loading, LoadError, PageHead, TextField } from "@/components/ui";
 import { api, type Daily, type Flow, type ProfitLoss, type TopProduct } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { isZero } from "@/lib/money";
+import { useShopDetails } from "@/lib/session";
 import type { StringKey } from "@/lib/strings";
 
 type Period = "today" | "week" | "month" | "last_month" | "custom";
@@ -44,8 +46,9 @@ export default function ReportsPage() {
   });
   const vat = useQuery({
     queryKey: ["report", "vat", range.from, range.to], enabled: valid, placeholderData: (previous) => previous,
-    queryFn: () => api<{ data: { owed: string; months: { month: string; collected: string; returned: string; paid: string }[] } }>("GET", `reports/vat?from=${range.from}&to=${range.to}`).then((r) => r.data),
+    queryFn: () => api<{ data: { owed: string; months: { month: string; collected: string; returned: string; credited: string; paid: string }[] } }>("GET", `reports/vat?from=${range.from}&to=${range.to}`).then((r) => r.data),
   });
+  const shop = useShopDetails();
   const s = report.data?.summary;
   const line = (label: StringKey, value: string, kind: "plain" | "minus" | "sum" = "plain") => (
     <div className={clsx("flex items-baseline justify-between gap-4 px-4 py-2.5 lg:px-6", kind === "sum" ? "border-y border-line-strong text-lg font-semibold" : "text-ink-2")}>
@@ -56,7 +59,7 @@ export default function ReportsPage() {
 
   return (
     <>
-      <PageHead title={t("nav.reports")} />
+      <PageHead title={t("nav.reports")}>{shop.data?.vat_rate != null && <Link href="/vat" className={buttonClass()}>{t("mushak.title")}</Link>}</PageHead>
       <div className="space-y-3 px-4 pb-5 lg:px-8">
         <ScopeChoice value={scope} onChange={setScope} />
         <Choice<Period> hideLabel label={t("common.date")} value={period} onChange={(p) => { if (p === "custom" && period !== "custom") setCustom(rangeFor(period)); setPeriod(p); }}
@@ -99,7 +102,7 @@ export default function ReportsPage() {
             {report.data.top_products.length > 0 && <Table title={t("report.top")} head={["", t("purchase.quantity"), t("common.amount")]} rows={report.data.top_products.map((p) => [p.name, `${quantity(p.quantity)} ${unit(p.unit)}`, money(p.amount)])} />}
             {!!vat.data?.months.length && (
               <div>
-                <Table title={t("vat.title")} head={[t("vat.month"), t("vat.collected"), t("vat.returned"), t("vat.paid")]} rows={vat.data.months.map((m) => [month(m.month), money(m.collected), money(m.returned), money(m.paid)])} />
+                <Table title={t("vat.title")} head={[t("vat.month"), t("vat.collected"), t("vat.returned"), t("vat.credited"), t("vat.paid")]} rows={vat.data.months.map((m) => [month(m.month), money(m.collected), money(m.returned), money(m.credited), money(m.paid)])} />
                 <p className="flex justify-between border-t border-line-strong py-2 font-semibold"><span>{t("vat.owed")}</span><span className="num">{money(vat.data.owed)}</span></p>
               </div>
             )}

@@ -73,7 +73,7 @@ class CheckHost extends Command
         return self::SUCCESS;
     }
 
-    /** What the example shop leaves out: a second branch and goods sent by courier. */
+    /** What the example shop leaves out: a second branch, goods sent by courier and VAT. */
     private function tradeMore(User $user, string $shop, callable $send): void
     {
         // The trial of a shop that opened a month ago is over, and the free plan has one branch.
@@ -97,6 +97,17 @@ class CheckHost extends Command
             $send('POST', "deliveries/{$delivery}/move", $shop, ['to' => $step]);
         }
         $send('POST', 'settlements', $shop, ['client_id' => $id(), 'deliveries' => [$delivery], 'charge' => '10', 'method' => 'cash']);
+
+        $send('PATCH', 'shop', $shop, ['vat_rate' => '15']);
+        $supplier = $send('POST', 'suppliers', $shop, ['name' => 'Host check', 'vat_number' => '000000000-0000'])['data']['id'];
+        $send('POST', 'purchases', $shop, ['client_id' => $id(), 'supplier_id' => $supplier, 'vat' => '15', 'vat_claim' => true, 'vat_invoice_number' => '1',
+            'items' => [['variant_id' => $product['id'], 'quantity' => '1', 'unit_cost' => '115']]]);
+        $sale = $send('POST', 'sales', $shop, ['client_id' => $id(), 'customer_id' => $customer, 'items' => [['variant_id' => $product['id'], 'quantity' => '1', 'unit_price' => $product['sale_price']]]])['data'];
+        $send('GET', "sales/{$sale['id']}/vat", $shop);
+        $today = now('Asia/Dhaka')->toDateString();
+        foreach (['return', 'large-bills', 'register', "register/{$product['id']}"] as $form) {
+            $send('GET', "vat/{$form}?from={$today}&to={$today}", $shop);
+        }
         // The balance of each entry is checked at commit, which never comes here.
         DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
     }
