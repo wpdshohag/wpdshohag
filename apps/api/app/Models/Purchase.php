@@ -17,6 +17,11 @@ class Purchase extends TenantModel
         return $this->hasMany(PurchaseItem::class);
     }
 
+    public function returns(): HasMany
+    {
+        return $this->hasMany(PurchaseReturn::class);
+    }
+
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class)->withTrashed();

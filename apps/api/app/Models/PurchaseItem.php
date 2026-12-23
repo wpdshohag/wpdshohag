@@ -8,6 +8,6 @@ class PurchaseItem extends TenantModel
 
     protected function casts(): array
     {
-        return ['quantity' => 'decimal:3', 'unit_cost' => 'decimal:2', 'line_total' => 'decimal:2', 'landed_value' => 'decimal:2'];
+        return ['quantity' => 'decimal:3', 'unit_cost' => 'decimal:2', 'line_total' => 'decimal:2', 'landed_value' => 'decimal:2', 'serials' => 'array', 'expires_on' => 'date:Y-m-d'];
     }
 }

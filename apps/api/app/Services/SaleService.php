@@ -8,6 +8,7 @@ use App\Enums\Permission;
 use App\Exceptions\DomainRuleException;
 use App\Models\CashCount;
 use App\Models\Customer;
+use App\Models\Instalment;
 use App\Models\JournalEntry;
 use App\Models\Payment;
 use App\Models\ProductVariant;
@@ -30,6 +31,8 @@ final class SaleService
         private Stock $stock,
         private Ledger $ledger,
         private Audit $audit,
+        private Lots $lots,
+        private Serials $serials,
     ) {}
 
     /**
@@ -37,7 +40,8 @@ final class SaleService
      *
      * @param  array{client_id: string, customer_id?: ?string, new_customer?: ?array{name: string, phone: string}, invoice_discount?: string,
      *     offline?: bool, sold_at?: string, due_date?: ?string,
-     *     items: list<array{variant_id?: ?string, name?: ?string, quantity: string, unit_price: string, discount?: string}>,
+     *     items: list<array{variant_id?: ?string, name?: ?string, quantity: string, unit_price: string, discount?: string, serials?: list<string>}>,
+     *     instalments?: list<array{due_on: string, amount: string}>,
      *     payments?: list<array{method: string, amount: string, reference?: ?string}>}  $data
      */
     public function create(array $data): Sale
@@ -95,7 +99,15 @@ final class SaleService
                 throw new DomainRuleException('discount_too_large', 'A discount is larger than the price.');
             }
             $name = $variant ? trim($variant->product->name.' '.$variant->label) : $item['name'];
-            $lines[] = compact('variant', 'name', 'price', 'quantity', 'gross', 'discount');
+            $serials = $variant ? Serials::clean($item['serials'] ?? null) : [];
+            if ($variant?->product->tracks_serials || $serials) {
+                try {
+                    Serials::assertCount($serials, $quantity, $name);
+                } catch (DomainRuleException $problem) {
+                    $refuse($problem);
+                }
+            }
+            $lines[] = compact('variant', 'name', 'price', 'quantity', 'gross', 'discount', 'serials');
         }
 
         $subtotal = Decimal::sum(array_column($lines, 'gross'));
@@ -110,6 +122,7 @@ final class SaleService
         [$payments, $paid, $change] = $this->settle($data['payments'] ?? [], $total);
         $due = $total->minus($paid);
         $customer = $this->customerFor($data, $due, $refuse);
+        $this->checkInstalments($data['instalments'] ?? [], $due);
 
         $rows = $variants->isEmpty() ? [] : $this->stock->lock($variants->keys()->all());
         $wanted = [];
@@ -122,6 +135,24 @@ final class SaleService
             $name = $variants[$id]->product->name;
             if (! $this->context->tenant()->allow_negative_stock && $problem = $this->stock->shortage($rows[$id], $quantity, $name)) {
                 $refuse($problem, ['sold' => (string) $quantity]);
+            }
+        }
+
+        $day = $soldAt->copy()->setTimezone($this->context->tenant()->timezone)->toDateString();
+        $lots = array_map(fn ($row) => $this->lots->of($row), $rows);
+        $undated = array_map(fn ($row) => $this->lots->undated($row, $lots[$row->variant_id]), $rows);
+        $takes = [];
+        foreach ($lines as $index => $line) {
+            if (! $id = $line['variant']?->id) {
+                continue;
+            }
+            $choice = $this->lots->choose($lots[$id], $undated[$id], $line['quantity'], $day);
+            $takes[$index] = $choice['takes'];
+            if ($choice['expired']->isPositive()) {
+                $refuse(new DomainRuleException('only_expired_left', "The rest of {$line['name']} has expired.", 409, ['name' => $line['name'], 'expired' => (string) $choice['expired']]));
+            }
+            if ($line['serials'] && $problem = $this->serials->problem($id, $line['name'], $line['serials'])) {
+                $refuse($problem);
             }
         }
 
@@ -168,7 +199,8 @@ final class SaleService
 
         foreach ($lines as $index => $line) {
             $variant = $line['variant'];
-            SaleItem::create([
+            $months = $variant?->product->warranty_months;
+            $item = SaleItem::create([
                 'sale_id' => $sale->id,
                 'variant_id' => $variant?->id,
                 'name' => $line['name'],
@@ -178,7 +210,13 @@ final class SaleService
                 'discount' => (string) $line['discount'],
                 'line_total' => (string) $line['gross']->minus($line['discount']),
                 'cost' => (string) ($lineCosts[$index] ?? Decimal::money(0)),
+                'serials' => $line['serials'] ?: null,
+                'warranty_until' => $months ? CarbonImmutable::parse($day)->addMonthsNoOverflow($months)->toDateString() : null,
             ]);
+            if ($variant) {
+                $this->lots->sell($takes[$index], $item);
+                $this->serials->sell($variant->id, $line['serials'], $item);
+            }
         }
 
         $journalLines = [
@@ -213,8 +251,12 @@ final class SaleService
                 'occurred_at' => $soldAt,
             ]);
         }
-        if ($customer && $due->isPositive() && filled($data['due_date'] ?? null)) {
-            $customer->update(['due_date' => $data['due_date']]);
+        foreach ($data['instalments'] ?? [] as $index => $part) {
+            Instalment::create(['sale_id' => $sale->id, 'customer_id' => $customer->id, 'position' => $index + 1, 'due_on' => $part['due_on'], 'amount' => $part['amount']]);
+        }
+        $promised = $data['instalments'][0]['due_on'] ?? $data['due_date'] ?? null;
+        if ($customer && $due->isPositive() && filled($promised)) {
+            $customer->update(['due_date' => $promised]);
         }
 
         return $sale;
@@ -245,6 +287,13 @@ final class SaleService
                     Decimal::sum($group->pluck('cost')), $journal, $reason,
                 );
             }
+            foreach ($items as $item) {
+                $this->lots->putBack($item->id, Decimal::of($item->quantity), 'sale_reversal');
+                $this->serials->takeBack($item, null, Serials::IN_STOCK);
+            }
+            foreach ($rows as $row) {
+                $this->lots->fit($row);
+            }
             foreach ($sale->payments()->where('direction', 'in')->get() as $payment) {
                 Payment::create([
                     'journal_entry_id' => $journal->id,
@@ -263,6 +312,20 @@ final class SaleService
 
             return $sale;
         });
+    }
+
+    /** The parts must add up to what is owed, in the order they fall due. */
+    private function checkInstalments(array $parts, $due): void
+    {
+        if (! $parts) {
+            return;
+        }
+        $dates = array_column($parts, 'due_on');
+        $sorted = $dates;
+        sort($sorted);
+        if (! Decimal::sum(array_column($parts, 'amount'))->isEqualTo($due) || $sorted !== $dates) {
+            throw new DomainRuleException('instalments_do_not_add_up', 'The instalments do not add up to the due.', 422, ['due' => (string) $due]);
+        }
     }
 
     /** The till's clock is used within reason. A wrong clock must not move a sale into another month unnoticed. */

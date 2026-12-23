@@ -7,11 +7,14 @@ use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\Api\ExpenseController;
 use App\Http\Controllers\Api\ExportController;
 use App\Http\Controllers\Api\ImportController;
+use App\Http\Controllers\Api\InstalmentController;
 use App\Http\Controllers\Api\PartyController;
 use App\Http\Controllers\Api\PurchaseController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SaleController;
+use App\Http\Controllers\Api\SerialController;
 use App\Http\Controllers\Api\ShopController;
+use App\Http\Controllers\Api\StockLotController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
@@ -61,6 +64,18 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('products', [CatalogController::class, 'store']);
             Route::patch('products/{variant}', [CatalogController::class, 'update']);
         });
+        Route::middleware('can.shop:manage_products')->group(function () {
+            Route::post('products/{variant}/variants', [CatalogController::class, 'addVariant']);
+            Route::post('products/{variant}/barcode', [CatalogController::class, 'barcode']);
+        });
+        Route::get('products/{variant}/lots', [StockLotController::class, 'forProduct']);
+        Route::get('lots', [StockLotController::class, 'index']);
+        Route::middleware('can.shop:adjust_stock')->group(function () {
+            Route::post('products/{variant}/lots', [StockLotController::class, 'store']);
+            Route::post('lots/{lot}/undate', [StockLotController::class, 'undate']);
+            Route::post('lots/{lot}/discard', [StockLotController::class, 'discard']);
+        });
+        Route::get('serials', SerialController::class)->middleware('can.shop:sell');
         Route::post('products/{variant}/count', [CatalogController::class, 'count'])->middleware('can.shop:adjust_stock');
 
         Route::middleware('can.shop:sell')->group(function () {
@@ -81,6 +96,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('customers/{customer}', [PartyController::class, 'updateCustomer'])->middleware('can.shop:manage_customers');
         Route::post('customers/{customer}/payments', [PartyController::class, 'collect'])->middleware('can.shop:collect_due');
 
+        Route::get('instalments', [InstalmentController::class, 'index'])->middleware('can.shop:collect_due');
+        Route::post('instalments/{sale}/payments', [InstalmentController::class, 'collect'])->middleware('can.shop:collect_due');
+
         Route::post('customers/{customer}/reminders', [PartyController::class, 'remind'])->middleware('can.shop:collect_due');
 
         Route::middleware('can.shop:manage_purchases')->group(function () {
@@ -91,6 +109,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('purchases', [PurchaseController::class, 'index']);
             Route::get('purchases/{purchase}', [PurchaseController::class, 'show']);
             Route::post('purchases', [PurchaseController::class, 'store']);
+            Route::post('purchases/{purchase}/returns', [PurchaseController::class, 'return']);
         });
         Route::post('suppliers/{supplier}/payments', [PartyController::class, 'paySupplier'])->middleware('can.shop:pay_suppliers');
 

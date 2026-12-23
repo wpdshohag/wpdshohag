@@ -22,6 +22,11 @@ class Sale extends TenantModel
         return $this->hasMany(SaleReturn::class);
     }
 
+    public function instalments(): HasMany
+    {
+        return $this->hasMany(Instalment::class);
+    }
+
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);

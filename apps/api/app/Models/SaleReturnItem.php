@@ -8,6 +8,6 @@ class SaleReturnItem extends TenantModel
 
     protected function casts(): array
     {
-        return ['quantity' => 'decimal:3', 'amount' => 'decimal:2', 'cost' => 'decimal:2'];
+        return ['quantity' => 'decimal:3', 'amount' => 'decimal:2', 'cost' => 'decimal:2', 'serials' => 'array'];
     }
 }

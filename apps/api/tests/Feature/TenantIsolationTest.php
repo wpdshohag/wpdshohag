@@ -15,7 +15,8 @@ test('SEC-1: every endpoint with a record ID answers "not found" for another sho
     $purchase = $other->post('purchases', ['client_id' => (string) Str::uuid(), 'paid' => '50', 'items' => [['variant_id' => $product['id'], 'quantity' => '1', 'unit_cost' => '50']]])->assertCreated()->json('data');
     $expense = $other->post('expenses', ['client_id' => (string) Str::uuid(), 'category' => 'rent', 'amount' => '5', 'method' => 'cash'])->json('data');
     $employee = $other->post('employees', ['name' => 'Ali', 'phone' => '01911111111', 'role' => 'cashier', 'password' => 'first-pass'])->assertCreated()->json('data');
-    $ids = ['employee' => $employee['id'], 'variant' => $product['id'], 'customer' => $customer['id'], 'supplier' => $supplier['id'], 'sale' => $sale['id'], 'purchase' => $purchase['id'], 'expense' => $expense['id']];
+    $lot = $other->post("products/{$product['id']}/lots", ['quantity' => '1', 'expires_on' => '2030-01-01'])->assertCreated()->json('data');
+    $ids = ['lot' => $lot['id'], 'employee' => $employee['id'], 'variant' => $product['id'], 'customer' => $customer['id'], 'supplier' => $supplier['id'], 'sale' => $sale['id'], 'purchase' => $purchase['id'], 'expense' => $expense['id']];
 
     $checked = 0;
     foreach (Route::getRoutes() as $route) {
@@ -24,7 +25,7 @@ test('SEC-1: every endpoint with a record ID answers "not found" for another sho
         }
         $path = Str::after(str_replace($match[0], $ids[$match[1]], $route->uri()), 'api/v1/');
         $method = $route->methods()[0];
-        expect($mine->call($method, $path, ['reason' => 'x', 'quantity' => '1', 'name' => 'x', 'client_id' => (string) Str::uuid(), 'amount' => '1', 'method' => 'cash'])->status())
+        expect($mine->call($method, $path, ['reason' => 'x', 'quantity' => '1', 'name' => 'x', 'client_id' => (string) Str::uuid(), 'amount' => '1', 'method' => 'cash', 'label' => 'x', 'sale_price' => '1', 'expires_on' => '2030-01-01'])->status())
             ->toBe(404, "{$method} {$path}");
         $checked++;
     }
@@ -42,7 +43,7 @@ test('SEC-1: lists and totals never include another shop', function () {
     $other->product();
     $other->customer(['opening_balance' => '900']);
 
-    foreach (['products', 'customers', 'suppliers', 'sales', 'purchases', 'expenses'] as $path) {
+    foreach (['products', 'customers', 'suppliers', 'sales', 'purchases', 'expenses', 'lots?days=3650', 'instalments'] as $path) {
         $mine->get($path)->assertOk()->assertJsonPath('meta.total', 0);
     }
     expect($mine->position())->toMatchArray(['receivable' => '0.00', 'stock_value' => '0.00']);
