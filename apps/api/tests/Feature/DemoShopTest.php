@@ -23,3 +23,11 @@ test('the host check passes and keeps nothing', function () {
     $this->artisan('dokanos:check')->expectsOutputToContain('Check passed')->assertSuccessful();
     expect(User::count())->toBe(0)->and(DB::table('tenants')->count())->toBe(0);
 });
+
+test('the first account gets the example shop once', function () {
+    $this->artisan('dokanos:demo', ['--oldest' => true])->expectsOutputToContain('No example shop')->assertSuccessful();
+    $user = User::create(['name' => 'Owner', 'phone' => '01710000999', 'password' => 'secret-pass'])->fresh();
+    $this->artisan('dokanos:demo', ['--oldest' => true])->expectsOutputToContain('is ready')->assertSuccessful();
+    $this->artisan('dokanos:demo', ['--oldest' => true])->expectsOutputToContain('No example shop')->assertSuccessful();
+    expect($this->actingAs($user)->getJson('/api/v1/auth/me')->json('data.shops'))->toHaveCount(1);
+});

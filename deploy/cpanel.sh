@@ -96,4 +96,5 @@ cd "$api"
 php artisan config:cache
 php artisan route:cache
 php artisan dokanos:check --no-interaction
+php artisan dokanos:demo --oldest --no-interaction
 echo "== finished"

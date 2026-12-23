@@ -79,6 +79,7 @@ On a cPanel test host, `deploy/cpanel.sh hostname` does steps 2 to 7. cPanel's G
 It creates the database and `.env` once, on the server. Shared hosts have too little memory for the Next.js build,
 so run `deploy/build-web.sh` after a change in `apps/web` and commit `deploy/web.tar.gz`. The deploy stops if that archive is out of date.
 It ends with `php artisan dokanos:check`, which trades for a month in a temporary shop on the server's own database and rolls it all back.
+The first account of the site then gets the example shop, once.
 
 `OTP_DRIVER=screen` shows sign-up codes on the page. It is for test sites and is refused when `APP_ENV=production`.
 A real launch needs an SMS provider. None is connected yet, so production sign-up answers `sms_not_connected`.

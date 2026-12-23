@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\PartyController;
 use App\Http\Controllers\Api\ShopController;
 use App\Models\Customer;
+use App\Models\Membership;
 use App\Models\Supplier;
 use App\Models\Tenant;
 use App\Models\User;
@@ -28,11 +29,13 @@ use Random\Randomizer;
 /** Every record goes through the same services as real use, so the books balance. */
 class DemoShop extends Command
 {
-    protected $signature = 'dokanos:demo {phone : Phone number of an existing account}';
+    protected $signature = 'dokanos:demo {phone? : Phone number of an existing account} {--oldest : Use the first account of this site, and do nothing if it has the shop already}';
 
     protected $description = 'Add an example shop with a month of trade to an account (test sites only)';
 
     private const DAYS = 30;
+
+    private const NAME = 'ভাই ভাই স্টোর (নমুনা)';
 
     /** name, English name, category, unit, cost, price, opening stock, warn at, typical quantity, popularity */
     private const PRODUCTS = [
@@ -71,7 +74,15 @@ class DemoShop extends Command
 
             return self::FAILURE;
         }
-        $user = User::where('phone', Phone::normalize($this->argument('phone')))->first();
+        $oldest = $this->option('oldest');
+        $user = $oldest
+            ? User::orderBy('created_at')->first()
+            : User::where('phone', Phone::normalize($this->argument('phone')))->first();
+        if ($oldest && (! $user || $this->hasShop($user))) {
+            $this->info('No example shop was added.');
+
+            return self::SUCCESS;
+        }
         if (! $user) {
             $this->error('No account has this phone number. Sign up first.');
 
@@ -81,6 +92,16 @@ class DemoShop extends Command
         $this->info('The example shop is ready.');
 
         return self::SUCCESS;
+    }
+
+    private function hasShop(User $user): bool
+    {
+        TenantContext::identify($user->id);
+        try {
+            return Membership::with('tenant')->where('user_id', $user->id)->get()->contains(fn (Membership $m) => $m->tenant->name === self::NAME);
+        } finally {
+            app(TenantContext::class)->leave();
+        }
     }
 
     public function fill(User $user): void
@@ -110,7 +131,7 @@ class DemoShop extends Command
 
         Carbon::setTestNow($start);
         $shop = $post(ShopController::class, 'store', [
-            'name' => 'ভাই ভাই স্টোর (নমুনা)', 'business_type' => 'grocery', 'address' => 'স্টেশন রোড, ময়মনসিংহ', 'opening_cash' => '4500',
+            'name' => self::NAME, 'business_type' => 'grocery', 'address' => 'স্টেশন রোড, ময়মনসিংহ', 'opening_cash' => '4500',
         ]);
         $context->enter(Tenant::findOrFail($shop['id']), Role::Owner);
 
