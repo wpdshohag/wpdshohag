@@ -7,12 +7,28 @@ host="${1:?Usage: deploy/cpanel.sh hostname}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 api="$root/apps/api"
 web="$root/apps/web"
-composer="${COMPOSER_BIN:-/opt/cpanel/composer/bin/composer}"
 export COMPOSER_ALLOW_SUPERUSER=0 NEXT_TELEMETRY_DISABLED=1 CI=1
 for node in /opt/alt/alt-nodejs22/root/usr/bin; do [ -d "$node" ] && PATH="$node:$PATH"; done
 
 echo "== $(date -u +%FT%TZ) deploying $(git -C "$root" rev-parse --short HEAD 2>/dev/null || echo unknown) to $host"
 php -r 'exit(extension_loaded("pdo_pgsql") && PHP_VERSION_ID >= 80300 ? 0 : 1);' || { echo "PHP 8.3+ with pdo_pgsql is required."; exit 1; }
+
+for tool in openssl uapi node npm; do command -v "$tool" > /dev/null || { echo "$tool was not found."; exit 1; }; done
+echo "PHP $(php -r 'echo PHP_VERSION;'), Node $(node --version)"
+
+# Shared hosts often hide the panel's own Composer, so fetch a pinned one when there is none.
+composer="${COMPOSER_BIN:-$(command -v composer || true)}"
+if [ -z "$composer" ]; then
+    version=2.8.12
+    checksum=f446ea719708bb85fcbf4ef18def5d0515f1f9b4d703f6d820c9c1656e10a2f2
+    composer="$HOME/.cache/dokanos/composer-$version.phar"
+    mkdir -p "$(dirname "$composer")"
+    if ! sha256sum --check --status <<< "$checksum  $composer" 2> /dev/null; then
+        curl -fsSL "https://getcomposer.org/download/$version/composer.phar" -o "$composer.new"
+        sha256sum --check --quiet <<< "$checksum  $composer.new"
+        mv "$composer.new" "$composer"
+    fi
+fi
 
 cd "$api"
 php "$composer" install --no-dev --optimize-autoloader --no-interaction --no-progress
