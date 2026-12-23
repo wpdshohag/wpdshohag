@@ -1,15 +1,12 @@
-import { api, getConnection, isUnreachable, type Page, type Party, type Product } from "../api";
+import { api, failedJustNow, isUnreachable, type Page, type Party, type Product } from "../api";
 import { applyQueue, findLocalCustomers, findLocalProducts } from "./local";
 import { loadSnapshot, queuedSales } from "./store";
 
-/** Right after a failure the copied lists answer at once, instead of waiting for another timeout. */
-const RECENT = 15_000;
 const LIST_TIMEOUT = 8_000;
 
 /** Asks the server, and falls back to this device's copy when it cannot be reached. */
 async function withCopy<T>(ask: () => Promise<T>, local: () => Promise<T | null>): Promise<T> {
-  const { online, since } = getConnection();
-  if (!online && Date.now() - since < RECENT) {
+  if (failedJustNow()) {
     const copy = await local().catch(() => null);
     if (copy) return copy;
   }

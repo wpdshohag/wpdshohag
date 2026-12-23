@@ -59,6 +59,11 @@ class CatalogController extends Controller
         return $this->page($page, fn (ProductVariant $v) => $this->present($v, $stock[$v->id] ?? null));
     }
 
+    public function show(ProductVariant $variant)
+    {
+        return $this->data($this->one($variant->id));
+    }
+
     public function store(Request $request, RecordService $records)
     {
         $variant = $records->product($request->validate(self::createRules() + [

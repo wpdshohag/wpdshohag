@@ -6,13 +6,16 @@ import { useRouter } from "next/navigation";
 import { useDeferredValue, useState } from "react";
 import { PartyForm } from "@/components/party";
 import { useToast } from "@/components/providers";
+import { SerialEntry } from "@/components/serials";
 import { Button, Choice, ErrorNote, inputClass, NumberField, PageHead, SearchBox, SelectField, TextField, useMethodOptions } from "@/components/ui";
 import { api, type Method, type Page, type Party, type Product } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { fromPaisa, isZero, lineTotal, paisa, parseNumber } from "@/lib/money";
 import { newClientId, useSave } from "@/lib/session";
 
-type Line = { product: Product; quantity: string; cost: string };
+/** One product may be on the bill twice, once for each batch. */
+type Line = { key: string; product: Product; quantity: string; cost: string; batch: string; expires: string; serials: string[] };
+const emptyLine = (product: Product, cost: string): Line => ({ key: newClientId(), product, quantity: "", cost, batch: "", expires: "", serials: [] });
 
 export default function NewPurchasePage() {
   const { t, money, quantity: formatQuantity, unit } = useI18n();
@@ -36,18 +39,19 @@ export default function NewPurchasePage() {
   const money0 = (value: string) => (value === "" ? "0" : parseNumber(value));
   const total = subtotal - paisa(money0(discount) ?? "0");
   const due = total - paisa(money0(paid) ?? "0");
-  const linesOk = lines.length > 0 && lines.every((l) => { const q = parseNumber(l.quantity, 3); return q && !isZero(q) && parseNumber(l.cost); });
+  const linesOk = lines.length > 0 && lines.every((l) => { const q = parseNumber(l.quantity, 3); return q && !isZero(q) && parseNumber(l.cost) && (l.serials.length === 0 || Number(q) === l.serials.length); });
   const needsSupplier = due > 0n && !supplierId;
   const ok = linesOk && money0(discount) !== null && money0(paid) !== null && total >= 0n && due >= 0n && !needsSupplier;
 
   const add = (product: Product) => {
-    if (!lines.some((l) => l.product.id === product.id)) setLines([...lines, { product, quantity: "", cost: product.average_cost && !isZero(product.average_cost) ? product.average_cost.replace(/\.00$/, "") : "" }]);
+    if (!lines.some((l) => l.product.id === product.id)) setLines([...lines, emptyLine(product, product.average_cost && !isZero(product.average_cost) ? product.average_cost.replace(/\.00$/, "") : "")]);
     setSearch("");
   };
-  const change = (id: string, patch: Partial<Line>) => setLines(lines.map((l) => (l.product.id === id ? { ...l, ...patch } : l)));
+  const change = (key: string, patch: Partial<Line>) => setLines((all) => all.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+  const repeat = (line: Line) => setLines((all) => all.flatMap((l) => (l.key === line.key ? [l, emptyLine(l.product, l.cost)] : [l])));
   const save = useSave(() => api("POST", "purchases", {
     client_id: clientId, supplier_id: supplierId || null, reference: reference.trim() || null, discount: money0(discount), paid: money0(paid), method,
-    items: lines.map((l) => ({ variant_id: l.product.id, quantity: parseNumber(l.quantity, 3), unit_cost: parseNumber(l.cost) })),
+    items: lines.map((l) => ({ variant_id: l.product.id, ...(l.expires && { expires_on: l.expires, batch_no: l.batch.trim() || null }), ...(l.serials.length > 0 && { serials: l.serials }), quantity: parseNumber(l.quantity, 3), unit_cost: parseNumber(l.cost) })),
   }), { onSuccess: () => { toast(t("purchase.done")); router.push("/purchases"); } });
 
   return (
@@ -70,14 +74,28 @@ export default function NewPurchasePage() {
           <ul className="divide-y divide-line border-y border-line bg-sheet">
             {lines.length === 0 && <li className="px-4 py-10 text-ink-2 lg:px-8">{t("purchase.items.none")}</li>}
             {lines.map((line) => (
-              <li key={line.product.id} className="px-4 py-3 lg:px-8">
+              <li key={line.key} className="px-4 py-3 lg:px-8">
                 <div className="flex items-center justify-between"><span className="text-lg font-medium">{line.product.name}</span>
                   <button type="button" aria-label={`${t("pos.remove")}: ${line.product.name}`} onClick={() => setLines(lines.filter((l) => l !== line))} className="grid size-9 place-items-center rounded-md text-ink-3 hover:bg-khata-soft hover:text-khata"><X size={18} aria-hidden /></button></div>
                 <div className="mt-1 grid grid-cols-[1fr_1fr_auto] items-end gap-3">
-                  <label className="text-sm text-ink-2">{t("purchase.quantity")} ({unit(line.product.unit)})<input inputMode="decimal" required className={`${inputClass} num mt-0.5 text-base text-ink`} value={line.quantity} aria-invalid={line.quantity !== "" && !parseNumber(line.quantity, 3)} onChange={(e) => change(line.product.id, { quantity: e.target.value })} /></label>
-                  <label className="text-sm text-ink-2">{t("purchase.unit_cost")}<input inputMode="decimal" required className={`${inputClass} num mt-0.5 text-base text-ink`} value={line.cost} aria-invalid={line.cost !== "" && !parseNumber(line.cost)} onChange={(e) => change(line.product.id, { cost: e.target.value })} /></label>
+                  <label className="text-sm text-ink-2">{t("purchase.quantity")} ({unit(line.product.unit)})<input inputMode="decimal" required className={`${inputClass} num mt-0.5 text-base text-ink`} value={line.quantity} aria-invalid={line.quantity !== "" && !parseNumber(line.quantity, 3)} onChange={(e) => change(line.key, { quantity: e.target.value })} /></label>
+                  <label className="text-sm text-ink-2">{t("purchase.unit_cost")}<input inputMode="decimal" required className={`${inputClass} num mt-0.5 text-base text-ink`} value={line.cost} aria-invalid={line.cost !== "" && !parseNumber(line.cost)} onChange={(e) => change(line.key, { cost: e.target.value })} /></label>
                   <span className="num flex min-h-11 min-w-24 items-center justify-end text-lg font-semibold">{money(fromPaisa(lineTotal(parseNumber(line.cost) ?? "0", parseNumber(line.quantity, 3) ?? "0")))}</span>
                 </div>
+                {line.product.tracks_expiry && (
+                  <div className="mt-2 flex flex-wrap items-end gap-3">
+                    <label className="text-sm text-ink-2">{t("expiry.date")}<input type="date" className={`${inputClass} mt-0.5 text-base text-ink`} value={line.expires} onChange={(e) => change(line.key, { expires: e.target.value })} /></label>
+                    <label className="min-w-0 flex-1 text-sm text-ink-2">{t("expiry.batch")}<input className={`${inputClass} mt-0.5 text-base text-ink`} maxLength={60} value={line.batch} onChange={(e) => change(line.key, { batch: e.target.value })} /></label>
+                    <Button look="quiet" className="px-2" onClick={() => repeat(line)}>{t("expiry.another")}</Button>
+                  </div>
+                )}
+                {line.product.tracks_serials && (
+                  <>
+                    <SerialEntry name={line.product.name} value={line.serials} needed={line.serials.length ? Number(parseNumber(line.quantity, 3) ?? "0") : undefined}
+                      onChange={(serials) => change(line.key, { serials, ...(serials.length > Number(parseNumber(line.quantity, 3) ?? "0") && { quantity: String(serials.length) }) })} />
+                    {line.serials.length === 0 && <p className="mt-1 text-sm text-ink-2">{t("serial.optional")}</p>}
+                  </>
+                )}
               </li>
             ))}
           </ul>

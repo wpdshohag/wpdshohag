@@ -16,6 +16,7 @@ function build(language: Language) {
   const whole = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
   const exact = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const day = new Intl.DateTimeFormat(locale, { timeZone: ZONE, day: "numeric", month: "short", ...(language === "bn" && { numberingSystem: "beng" }) });
+  const fullDay = new Intl.DateTimeFormat(locale, { timeZone: ZONE, day: "numeric", month: "short", year: "numeric" });
   const longDay = new Intl.DateTimeFormat(locale, { timeZone: ZONE, weekday: "long", day: "numeric", month: "long" });
   const time = new Intl.DateTimeFormat(locale, { timeZone: ZONE, hour: "numeric", minute: "2-digit" });
   const hour = new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, hour: "2-digit", hourCycle: "h23" });
@@ -42,6 +43,8 @@ function build(language: Language) {
     language, t, money, count,
     quantity: (value: string) => count(trimQuantity(value)),
     day: (iso: string) => day.format(new Date(iso.length === 10 ? `${iso}T12:00:00+06:00` : iso)),
+    /** With the year, for dates that may be far away. */
+    fullDay: (date: string) => fullDay.format(new Date(`${date}T12:00:00+06:00`)),
     longDay: (iso: string) => longDay.format(new Date(iso.length === 10 ? `${iso}T12:00:00+06:00` : iso)),
     time: (iso: string) => {
       const date = new Date(iso);
@@ -68,7 +71,7 @@ function build(language: Language) {
   function spell(details: Record<string, string>): Values {
     return Object.fromEntries(Object.entries(details).map(([name, value]) => [
       name,
-      ["price", "sold_price", "limit", "balance", "due", "allowed", "given"].includes(name) ? money(value) : ["available", "sold", "limit_percent"].includes(name) ? count(trimQuantity(value)) : value,
+      ["price", "sold_price", "limit", "balance", "due", "allowed", "given"].includes(name) ? money(value) : ["available", "sold", "limit_percent", "expired", "needed"].includes(name) ? count(trimQuantity(value)) : name === "status" && `serial.${value}` in strings ? t(`serial.${value}` as StringKey) : value,
     ]));
   }
 }

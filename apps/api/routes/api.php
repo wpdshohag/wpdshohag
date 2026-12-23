@@ -75,7 +75,9 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('lots/{lot}/undate', [StockLotController::class, 'undate']);
             Route::post('lots/{lot}/discard', [StockLotController::class, 'discard']);
         });
-        Route::get('serials', SerialController::class)->middleware('can.shop:sell');
+        Route::get('serials', [SerialController::class, 'find'])->middleware('can.shop:sell');
+        Route::get('products/{variant}/serials', [SerialController::class, 'inStock']);
+        Route::get('products/{variant}', [CatalogController::class, 'show']);
         Route::post('products/{variant}/count', [CatalogController::class, 'count'])->middleware('can.shop:adjust_stock');
 
         Route::middleware('can.shop:sell')->group(function () {

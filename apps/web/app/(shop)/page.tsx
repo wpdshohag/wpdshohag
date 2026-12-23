@@ -14,7 +14,7 @@ import { useSession } from "@/lib/session";
 import type { StringKey } from "@/lib/strings";
 
 type Dashboard = {
-  date: string; low_stock: number; promised_today?: number; to_review?: number; sales_count?: number;
+  date: string; low_stock: number; expiring: number; promised_today?: number; to_review?: number; sales_count?: number;
   recent?: { id: string; number: string; status: string; total: string; due: string; occurred_at: string; customer: string | null; products: string[] }[];
   today?: ProfitLoss; daily?: Daily[]; money_flow?: Flow[]; top_products?: TopProduct[];
   position?: { money: Record<Method, string>; receivable: string; payable: string; stock_value: string };
@@ -36,7 +36,7 @@ export default function TodayPage() {
       </header>
       <SetupSteps />
       {data.today && <TodaySum today={data.today} salesCount={data.sales_count ?? 0} />}
-      {([["/customers?filter=promised", "home.promised", data.promised_today], ["/sales?status=review", "home.to_review", data.to_review], ["/products?filter=low", "home.low_stock", data.low_stock]] as const)
+      {([["/customers?filter=promised", "home.promised", data.promised_today], ["/sales?status=review", "home.to_review", data.to_review], ["/products/expiry", "home.expiring", data.expiring], ["/products?filter=low", "home.low_stock", data.low_stock]] as const)
         .map(([href, label, count]) => !!count && (
           <Link key={href} href={href} className="flex min-h-12 items-center justify-between border-b border-line bg-amber-soft px-4 font-medium text-amber lg:px-8">
             {t(label, { count })} <ChevronRight size={18} aria-hidden />

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
+use App\Models\ProductVariant;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\Serial;
@@ -14,7 +15,13 @@ use Illuminate\Http\Request;
 /** Finds one piece by its IMEI or serial number: where it is, who bought it, and until when the warranty runs. */
 class SerialController extends Controller
 {
-    public function __invoke(Request $request, TenantContext $context)
+    /** The pieces of one product that can be sold now. */
+    public function inStock(ProductVariant $variant)
+    {
+        return $this->data(Serial::where('variant_id', $variant->id)->where('status', Serials::IN_STOCK)->orderBy('created_at')->orderBy('serial')->limit(200)->pluck('serial'));
+    }
+
+    public function find(Request $request, TenantContext $context)
     {
         $data = $request->validate(['serial' => ['required', 'string', 'max:60']]);
         $number = Serials::clean([$data['serial']])[0] ?? '';

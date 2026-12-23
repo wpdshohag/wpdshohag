@@ -35,6 +35,9 @@ function report(online: boolean) {
   if (changed) watchers.forEach((watcher) => watcher());
 }
 
+/** Right after a failure nobody should wait for another timeout. */
+export const failedJustNow = () => !connection.online && Date.now() - connection.since < 15_000;
+
 type Options = { shop?: string; timeout?: number };
 
 export async function api<T>(method: string, path: string, body?: unknown, options: Options = {}, retried = false): Promise<T> {
@@ -92,7 +95,8 @@ export type Shop = { id: string; name: string; business_type: string; role: stri
 export type Me = { id: string; name: string; phone: string; language: "bn" | "en"; must_change_password: boolean; shops: Shop[]; invitations: { shop_id: string; name: string; role: string }[] };
 export type Page<T, M = object> = { data: T[]; meta: { page: number; pages: number; total: number } & M };
 export type Product = {
-  id: string; name: string; name_alt: string | null; unit: string; is_active: boolean; category: { id: string; name: string } | null;
+  id: string; product_id: string; base_name: string; label: string | null; tracks_expiry: boolean; tracks_serials: boolean; warranty_months: number | null;
+  name: string; name_alt: string | null; unit: string; is_active: boolean; category: { id: string; name: string } | null;
   sku: string | null; barcode: string | null; sale_price: string; wholesale_price: string | null; min_stock: string; stock: string;
   stock_value?: string; average_cost?: string;
 };
@@ -104,10 +108,16 @@ export type SaleRow = {
 export type Sale = SaleRow & {
   subtotal: string; item_discount: string; invoice_discount: string; change: string; cost?: string; customer_phone: string | null;
   shop: { name: string; phone: string | null; address: string | null };
-  items: { id: string; name: string; unit: string; quantity: string; unit_price: string; discount: string; line_total: string; returned: string }[];
+  items: { id: string; name: string; unit: string; quantity: string; unit_price: string; discount: string; line_total: string; returned: string; serials: string[]; warranty_until: string | null }[];
   payments: { method: Method; amount: string; reference: string | null }[];
-  returns: { id: string; number: string; total: string; credited: string; refunded: string; method: Method; restocked: boolean; reason: string; occurred_at: string; user: string }[];
+  returns: { id: string; number: string; total: string; credited: string; refunded: string; method: Method; restocked: boolean; reason: string; occurred_at: string; user: string; serials: string[] }[];
+  instalments: Instalment[];
   synced_at: string | null; flags: Flag[]; reviewed_at: string | null;
+};
+export type Instalment = { position: number; due_on: string; amount: string; paid: string };
+export type Plan = {
+  sale_id: string; number: string; occurred_at: string; customer_id: string; customer: string; phone: string | null; parts: number;
+  total: string; remaining: string; overdue: string; due_now: string; next: Instalment | null; schedule: Instalment[];
 };
 export type Flag = { code: string } & Record<string, string>;
 export type Method = "cash" | "bkash" | "nagad" | "bank";

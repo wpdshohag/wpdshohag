@@ -107,7 +107,10 @@ final class SaleReturnService
             $goods = [];
             foreach ($plan['lines'] as $line) {
                 if ($line['item']->serials) {
-                    Serials::assertCount($line['serials'], $line['quantity'], $line['item']->name);
+                    // An offline sale may lack some numbers. Then the pieces cannot all be told apart.
+                    if (Decimal::of($line['item']->quantity)->isEqualTo(count($line['item']->serials))) {
+                        Serials::assertCount($line['serials'], $line['quantity'], $line['item']->name);
+                    }
                     $this->serials->takeBack($line['item'], $line['serials'], $restock ? Serials::IN_STOCK : Serials::DAMAGED);
                 }
                 SaleReturnItem::create([

@@ -79,15 +79,17 @@ class PurchaseController extends Controller
 
     private function detail(Purchase $purchase): array
     {
-        $purchase->load(['supplier', 'items', 'returns.user']);
+        $purchase->load(['supplier', 'items', 'returns.user', 'returns.items']);
         $returned = app(PurchaseReturnService::class)->returned($purchase->items->pluck('id')->all());
 
         return $this->summary($purchase) + $purchase->only('subtotal', 'discount')
             + [
                 'items' => $purchase->items->map(fn ($i) => $i->only('id', 'name', 'unit', 'quantity', 'unit_cost', 'line_total', 'batch_no') + [
                     'serials' => $i->serials ?? [], 'expires_on' => $i->expires_on?->toDateString(), 'returned' => $returned[$i->id]->quantity ?? '0.000',
+                    // What was paid for the line after the bill's discount, and how much of it already came back.
+                    'landed_value' => $i->landed_value, 'returned_value' => $returned[$i->id]->amount ?? '0.00',
                 ])->all(),
-                'returns' => $purchase->returns->map(fn ($r) => $r->only('id', 'number', 'total', 'credited', 'refunded', 'method', 'reason', 'occurred_at') + ['user' => $r->user->name])->all(),
+                'returns' => $purchase->returns->map(fn ($r) => $r->only('id', 'number', 'total', 'credited', 'refunded', 'method', 'reason', 'occurred_at') + ['user' => $r->user->name, 'serials' => $r->items->flatMap(fn ($i) => $i->serials ?? [])->values()->all()])->all(),
             ];
     }
 }

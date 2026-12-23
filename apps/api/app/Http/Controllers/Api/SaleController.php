@@ -149,14 +149,14 @@ class SaleController extends Controller
 
     private function detail(Sale $sale): array
     {
-        $sale->load(['customer', 'user', 'items', 'payments', 'returns.user']);
+        $sale->load(['customer', 'user', 'items', 'payments', 'returns.user', 'returns.items']);
         $returned = app(SaleReturnService::class)->returned($sale->items->pluck('id')->all());
         $tenant = $this->context->tenant();
         $row = $this->summary($sale) + $sale->only('subtotal', 'item_discount', 'invoice_discount', 'change') + [
             'shop' => $tenant->only('name', 'phone', 'address'),
             'customer_phone' => $sale->customer?->phone,
             'items' => $sale->items->map(fn ($i) => $i->only('id', 'name', 'unit', 'quantity', 'unit_price', 'discount', 'line_total') + ['serials' => $i->serials ?? [], 'warranty_until' => $i->warranty_until?->toDateString()] + ['returned' => $returned[$i->id]->quantity ?? '0.000'])->all(),
-            'returns' => $sale->returns->map(fn ($r) => $r->only('id', 'number', 'total', 'credited', 'refunded', 'method', 'restocked', 'reason', 'occurred_at') + ['user' => $r->user->name])->all(),
+            'returns' => $sale->returns->map(fn ($r) => $r->only('id', 'number', 'total', 'credited', 'refunded', 'method', 'restocked', 'reason', 'occurred_at') + ['user' => $r->user->name, 'serials' => $r->items->flatMap(fn ($i) => $i->serials ?? [])->values()->all()])->all(),
             'instalments' => $sale->instalments()->exists() ? app(InstalmentService::class)->parts($sale->id) : [],
             'synced_at' => $sale->synced_at,
             'flags' => $this->context->can(Permission::ReverseSale) ? ($sale->flags ?? []) : [],

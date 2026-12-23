@@ -4,7 +4,8 @@ import type { Me, Party, Product, Sale } from "../api";
 /** The body of POST /sales. It is stored and sent again exactly as it was first tried. */
 export type SaleBody = {
   client_id: string; customer_id: string | null; new_customer?: { name: string; phone: string }; due_date?: string | null; invoice_discount: string;
-  items: { variant_id: string | null; name?: string; quantity: string; unit_price: string }[];
+  items: { variant_id: string | null; name?: string; quantity: string; unit_price: string; serials?: string[] }[];
+  instalments?: { due_on: string; amount: string }[];
   payments: { method: string; amount: string; reference?: string | null }[];
   offline?: true; sold_at?: string;
 };

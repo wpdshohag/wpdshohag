@@ -38,9 +38,9 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 
 | Command | Covers | Needs |
 |---|---|---|
-| `apps/api: vendor/bin/pest` | Accounting, tenant isolation, permissions, idempotency, parallel sales, returns, cash book, staff, offline sales, import and export | database `dokanos_test` |
+| `apps/api: vendor/bin/pest` | Accounting, tenant isolation, permissions, idempotency, parallel sales, returns, cash book, staff, offline sales, import and export, sizes, expiry, serial numbers, instalments, purchase returns | database `dokanos_test` |
 | `apps/web: npm test` | Exact money arithmetic, pasted tables, offline stock and sync rules | |
-| `apps/web: npm run e2e` | A shopkeeper's first day, staff, returns, cash count and selling without internet, in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
+| `apps/web: npm run e2e` | A shopkeeper's first day, staff, returns, cash count, sizes, expiry, IMEI, instalments and selling without internet, in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
 
 ## How the money stays right
 
@@ -49,6 +49,9 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 - **Exact numbers.** `numeric` columns, `brick/math` on the server and `BigInt` paisa in the browser. No floats.
 - **Cost** is moving weighted average, with purchase discounts spread over the items bought.
 - **Profit** = net sales − cost of goods − expenses − stock losses. Collecting Baki or buying stock does not change it.
+- **Expiry** is tracked per batch. A sale takes the batch that expires first; goods with no date written count as undated until someone writes it.
+- **Instalments** split the credit part of one sale into dated parts. They change when money is due, never how much.
+- **Goods sent back to a supplier** leave at the landed cost of that purchase and reduce what is owed first.
 - **No duplicates.** Each sale, purchase, payment and expense carries a client ID. Sending it again returns the first record, and the same ID with other content is refused.
 
 ## How shops are kept apart
@@ -95,7 +98,7 @@ The app role is subject to row-level security, so dump with a role that can bypa
 
 ## Not built yet
 
-Purchase returns and cancellation, product variants in the interface, batches and expiry, serial numbers and warranty, instalments, quotations and
-delivery notes, several branches in the interface, barcode labels, product images, PDF files (receipts print from the browser),
+Cancelling a purchase (goods can be returned to the supplier), a register of warranty claims, quotations and
+delivery notes, several branches in the interface, product images, PDF files (receipts print from the browser),
 native `.xlsx` files (CSV and pasting from Excel work), automatic SMS and WhatsApp (reminders open the phone's own app with the text ready),
 VAT forms, subscriptions and billing, notifications, platform administration, and the AI assistant.

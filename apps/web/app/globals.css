@@ -82,7 +82,14 @@
   @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
 }
 
+/* Labels are drawn for the printer only. The preview uses the same drawing. */
+.labels { display: none; }
+
 @media print {
+  .labels { display: block; }
+  .labels-sheet { display: flex; flex-wrap: wrap; width: 210mm; }
+  .label { break-inside: avoid; }
+  .labels:not(.labels-sheet) .label + .label { break-before: page; }
   body { background: #fff; }
   .no-print { display: none !important; }
   .receipt { border: 0 !important; width: 72mm !important; margin: 0 !important; padding: 0 !important; }

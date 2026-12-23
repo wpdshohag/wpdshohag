@@ -35,6 +35,8 @@ it('follows one piece from the bill to the customer, with its warranty', functio
 
 it('needs one number for each piece and never sells a piece twice', function () {
     ($this->buy)(['A', 'B', 'C'])->assertCreated();
+    expect($this->shop->get("products/{$this->phone['id']}/serials")->assertOk()->json('data'))->toBe(['A', 'B', 'C'])
+        ->and($this->shop->get("products/{$this->phone['id']}")->json('data.tracks_serials'))->toBeTrue();
     ($this->sale)([])->assertConflict()->assertJsonPath('code', 'serials_required');
     ($this->sale)(['A'])->assertCreated();
     ($this->sale)(['A'])->assertConflict()->assertJsonPath('code', 'serial_unavailable');
