@@ -5,34 +5,38 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useDeferredValue, useState } from "react";
-import { api, ApiError, type Method, type Page, type Party } from "@/lib/api";
+import { api, ApiError, isUnreachable, type Method, type Page, type Party } from "@/lib/api";
+import { dhakaDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
-import { isZero, parseNumber } from "@/lib/money";
+import { isZero, paisa, parseNumber } from "@/lib/money";
+import { draftCustomer } from "@/lib/offline/local";
+import { normalizePhone } from "@/lib/phone";
 import { newClientId, useSave, useSession } from "@/lib/session";
 import type { StringKey } from "@/lib/strings";
 import { useToast } from "./providers";
-import { Button, Choice, Dialog, Empty, ErrorNote, Loading, LoadError, NumberField, PageHead, Pager, SearchBox, TextField, useFieldError, useMethodOptions } from "./ui";
+import { Button, buttonClass, Choice, DateField, Dialog, Empty, ErrorNote, Loading, LoadError, NumberField, PageHead, Pager, SearchBox, TextArea, TextField, useFieldError, useMethodOptions } from "./ui";
 
 export type PartyKind = "customer" | "supplier";
 const text = (kind: PartyKind, key: string) => `${kind}.${key}` as StringKey;
 
 /** Customers and suppliers share one screen: who owes, how much, and the ledger behind it. */
 export function PartyList({ kind }: { kind: PartyKind }) {
-  const { t, money } = useI18n();
+  const { t, money, day } = useI18n();
   const { can } = useSession();
   const [search, setSearch] = useState("");
-  const [onlyDue, setOnlyDue] = useState(false);
+  const params = useSearchParams();
+  const [show, setShow] = useState<"all" | "due" | "promised">(kind === "customer" && params.get("filter") === "promised" ? "promised" : "all");
   const [page, setPage] = useState(1);
   const [adding, setAdding] = useState(false);
   const query = useDeferredValue(search.trim());
   const list = useQuery({
-    queryKey: [kind, "list", query, onlyDue, page],
-    queryFn: () => api<Page<Party, { total_due: string; due_count: number }>>("GET", `${kind}s?${new URLSearchParams({ search: query, filter: onlyDue ? "due" : "", page: String(page) })}`),
+    queryKey: [kind, "list", query, show, page],
+    queryFn: () => api<Page<Party, { total_due: string; due_count: number }>>("GET", `${kind}s?${new URLSearchParams({ search: query, filter: show === "all" ? "" : show, page: String(page) })}`),
     placeholderData: (previous) => previous,
   });
   const mayAdd = kind === "supplier" || can("manage_customers");
   const add = mayAdd && <Button look="primary" onClick={() => setAdding(true)}>{t(text(kind, "add"))}</Button>;
-  const blank = list.data?.meta.total === 0 && !query && !onlyDue;
+  const blank = list.data?.meta.total === 0 && !query && show === "all";
 
   return (
     <>
@@ -48,8 +52,8 @@ export function PartyList({ kind }: { kind: PartyKind }) {
             </p>
             <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:flex-nowrap sm:[&_input[type=search]]:w-72">
               <SearchBox value={search} placeholder={t("pos.customer.find")} onChange={(v) => { setSearch(v); setPage(1); }} />
-              <Choice hideLabel label={t("common.show")} value={onlyDue ? "due" : "all"} onChange={(v) => { setOnlyDue(v === "due"); setPage(1); }}
-                options={[{ value: "all", label: t("common.all") }, { value: "due", label: t(text(kind, "only_due")) }]} />
+              <Choice hideLabel label={t("common.show")} value={show} onChange={(v) => { setShow(v); setPage(1); }}
+                options={[{ value: "all", label: t("common.all") }, { value: "due", label: t(text(kind, "only_due")) }, ...(kind === "customer" ? [{ value: "promised" as const, label: t("customer.filter.promised") }] : [])]} />
             </div>
           </div>
           {list.data.data.length === 0 ? <Empty title={t("common.nothing")} hint={t("common.nothing.hint")} /> : (
@@ -60,6 +64,7 @@ export function PartyList({ kind }: { kind: PartyKind }) {
                     <span className="min-w-0">
                       <span className="block truncate text-lg leading-snug font-medium">{party.name}</span>
                       <span className="num text-ink-2">{party.phone ?? party.address}</span>
+                      {party.due_date && !party.balance.startsWith("-") && !isZero(party.balance) && <span className={clsx("block text-sm", isPast(party.due_date) ? "font-medium text-khata" : "text-ink-2")}>{t("customer.promised", { date: day(party.due_date) })}</span>}
                     </span>
                     <Balance kind={kind} balance={party.balance} />
                   </Link>
@@ -95,7 +100,7 @@ export function PartyView({ kind }: { kind: PartyKind }) {
   const { t, money, day } = useI18n();
   const { can } = useSession();
   const [page, setPage] = useState(1);
-  const [dialog, setDialog] = useState<"pay" | "edit" | null>(null);
+  const [dialog, setDialog] = useState<"pay" | "edit" | "remind" | null>(null);
   const view = useQuery({
     queryKey: [kind, id, page],
     queryFn: () => api<Page<Entry, { party: Party }>>("GET", `${kind}s/${id}?page=${page}`),
@@ -105,6 +110,7 @@ export function PartyView({ kind }: { kind: PartyKind }) {
   if (!view.data) return <Loading />;
   const { party } = view.data.meta;
   const mayPay = can(kind === "customer" ? "collect_due" : "pay_suppliers");
+  const owes = !isZero(party.balance) && !party.balance.startsWith("-");
   const given = kind === "customer" ? "debit" : "credit";
   const settled = kind === "customer" ? "credit" : "debit";
 
@@ -120,10 +126,15 @@ export function PartyView({ kind }: { kind: PartyKind }) {
             {party.phone && <a href={`tel:${party.phone}`} className="num underline underline-offset-2">{party.phone}</a>}
             {party.phone && party.address && ", "}{party.address}
           </p>
+          {owes && party.due_date && <p className={isPast(party.due_date) ? "font-medium text-khata" : "text-ink-2"}>{t("customer.promised", { date: day(party.due_date) })}</p>}
+          {party.last_reminded_at && <p className="text-ink-2">{t("customer.remind.last", { date: day(party.last_reminded_at) })}</p>}
           {party.credit_limit && <p className="text-ink-2">{t("customer.limit")}: {money(party.credit_limit)}</p>}
           {party.note && <p className="max-w-prose text-ink-2">{party.note}</p>}
         </div>
-        {mayPay && <Button look="primary" className="text-lg max-sm:w-full" onClick={() => setDialog("pay")}>{t(kind === "customer" ? "customer.collect" : "supplier.pay")}</Button>}
+        <div className="flex gap-2 max-sm:w-full">
+          {kind === "customer" && mayPay && owes && <Button className="text-lg max-sm:flex-1" onClick={() => setDialog("remind")}>{t("customer.remind")}</Button>}
+          {mayPay && <Button look="primary" className="text-lg max-sm:flex-1" onClick={() => setDialog("pay")}>{t(kind === "customer" ? "customer.collect" : "supplier.pay")}</Button>}
+        </div>
       </div>
 
       <div className="overflow-x-auto border-y border-line bg-sheet">
@@ -161,8 +172,37 @@ export function PartyView({ kind }: { kind: PartyKind }) {
       </div>
       <Pager {...view.data.meta} onChange={setPage} />
       {dialog === "pay" && <PaymentForm kind={kind} party={party} onClose={() => setDialog(null)} />}
+      {dialog === "remind" && <Reminder party={party} onClose={() => setDialog(null)} />}
       {dialog === "edit" && <PartyForm kind={kind} party={party} onClose={() => setDialog(null)} />}
     </>
+  );
+}
+
+const isPast = (date: string) => date <= dhakaDate();
+
+/** Opens WhatsApp or SMS with the text ready. The shopkeeper presses send, so nothing here says it was sent. */
+function Reminder({ party, onClose }: { party: Party; onClose: () => void }) {
+  const { t, money, day } = useI18n();
+  const { shop } = useSession();
+  const [message, setMessage] = useState(() => t("customer.remind.text", {
+    name: party.name, shop: shop.name, balance: money(party.balance), promise: party.due_date && isPast(party.due_date) ? t("customer.remind.promise", { date: day(party.due_date) }) : "",
+  }));
+  const log = useSave((channel: "whatsapp" | "sms") => api("POST", `customers/${party.id}/reminders`, { channel }));
+  const number = `88${party.phone}`;
+  const link = (channel: "whatsapp" | "sms") => ({ onClick: () => { log.mutate(channel); onClose(); } });
+  return (
+    <Dialog title={t("customer.remind")} onClose={onClose}>
+      {!party.phone ? <p>{t("customer.remind.no_phone")}</p> : (
+        <div className="space-y-4">
+          <p className="text-ink-2">{t("customer.remind.lead")}</p>
+          <TextArea label={t("customer.remind.message")} value={message} onChange={setMessage} rows={5} />
+          <div className="flex gap-2">
+            <a className={buttonClass("primary", "flex-1")} href={`https://wa.me/${number}?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer" {...link("whatsapp")}>WhatsApp</a>
+            <a className={buttonClass("plain", "flex-1")} href={`sms:+${number}?body=${encodeURIComponent(message)}`} {...link("sms")}>{t("customer.remind.sms")}</a>
+          </div>
+        </div>
+      )}
+    </Dialog>
   );
 }
 
@@ -174,9 +214,11 @@ function PaymentForm({ kind, party, onClose }: { kind: PartyKind; party: Party; 
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<Method>("cash");
   const [reference, setReference] = useState("");
+  const [dueDate, setDueDate] = useState(party.due_date ?? "");
   const parsed = parseNumber(amount);
+  const partial = kind === "customer" && !!parsed && !isZero(parsed) && paisa(parsed) < paisa(party.balance);
   const save = useSave((allowAdvance: boolean) => api<{ data: { balance: string } }>("POST", `${kind}s/${party.id}/payments`, {
-    client_id: clientId, amount: parsed, method, reference: reference || null, allow_advance: allowAdvance,
+    client_id: clientId, amount: parsed, method, reference: reference || null, allow_advance: allowAdvance, ...(partial && { due_date: dueDate || null }),
   }), { onSuccess: ({ data }) => { toast(t(kind === "customer" ? "customer.collected" : "supplier.paid", { balance: money(data.balance) })); onClose(); } });
   const over = save.error instanceof ApiError && save.error.code === "more_than_due";
 
@@ -191,6 +233,7 @@ function PaymentForm({ kind, party, onClose }: { kind: PartyKind; party: Party; 
         </div>
         <Choice label={t("method.label")} value={method} options={methods} onChange={setMethod} />
         {method !== "cash" && <TextField optional label={t("common.reference")} value={reference} onChange={setReference} maxLength={60} />}
+        {partial && <DateField label={t("customer.due_date")} value={dueDate} onChange={setDueDate} days={[7, 15, 30]} />}
         {over ? <p role="alert" className="rounded-md bg-amber-soft px-3 py-2 font-medium text-amber">{t("party.advance.confirm")}</p> : <ErrorNote error={save.error} />}
         {over
           ? <Button look="primary" className="w-full text-lg" busy={save.isPending} onClick={() => save.mutate(true)}>{t("party.advance.ok")}</Button>
@@ -207,14 +250,25 @@ export function PartyForm({ kind, party, name: initialName = "", onClose, onSave
   const toast = useToast();
   const [form, setForm] = useState({
     name: party?.name ?? initialName, phone: party?.phone ?? "", address: party?.address ?? "", note: party?.note ?? "",
-    credit_limit: party?.credit_limit?.replace(/\.00$/, "") ?? "", opening_balance: "",
+    credit_limit: party?.credit_limit?.replace(/\.00$/, "") ?? "", opening_balance: "", due_date: party?.due_date ?? "",
   });
   const set = (field: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [field]: value }));
-  const save = useSave(() => api<{ data: Party }>(party ? "PATCH" : "POST", party ? `${kind}s/${party.id}` : `${kind}s`, {
+  const send = () => api<{ data: Party }>(party ? "PATCH" : "POST", party ? `${kind}s/${party.id}` : `${kind}s`, {
     name: form.name.trim(), phone: form.phone.trim() || null, address: form.address.trim() || null, note: form.note.trim() || null,
-    ...(kind === "customer" && { credit_limit: form.credit_limit ? parseNumber(form.credit_limit) : null }),
+    ...(kind === "customer" && { credit_limit: form.credit_limit ? parseNumber(form.credit_limit) : null, due_date: form.due_date || null }),
     ...(!party && { opening_balance: form.opening_balance ? parseNumber(form.opening_balance) : null }),
-  }), { onSuccess: ({ data }) => { toast(t("common.saved")); onSaved?.(data); onClose(); } });
+  });
+  const save = useSave(async () => {
+    try {
+      return await send();
+    } catch (error) {
+      if (!isUnreachable(error) || !onSaved || party) throw error;
+      // At the till the sale itself can carry a new customer, known by the mobile number.
+      const phone = normalizePhone(form.phone);
+      if (!phone || form.opening_balance || form.credit_limit) throw new ApiError(0, "offline_customer", "");
+      return { data: draftCustomer({ name: form.name.trim(), phone }) };
+    }
+  }, { onSuccess: ({ data }) => { toast(t("common.saved")); onSaved?.(data); onClose(); } });
   const fieldError = useFieldError(save.error);
   const existing = save.error instanceof ApiError && save.error.code === "party_exists" ? save.error.details : null;
   const invalid = [form.credit_limit, form.opening_balance].some((v) => v !== "" && parseNumber(v) === null);
@@ -226,6 +280,7 @@ export function PartyForm({ kind, party, name: initialName = "", onClose, onSave
         <TextField optional type="tel" label={t("common.phone")} hint={t("auth.phone.hint")} value={form.phone} onChange={set("phone")} error={fieldError("phone")} />
         {!party && <NumberField optional label={t(text(kind, "opening"))} value={form.opening_balance} onChange={set("opening_balance")} error={fieldError("opening_balance")} />}
         {kind === "customer" && <NumberField optional label={t("customer.limit")} hint={t("customer.limit.hint")} value={form.credit_limit} onChange={set("credit_limit")} error={fieldError("credit_limit")} />}
+        {kind === "customer" && <DateField label={t("customer.due_date")} value={form.due_date} onChange={set("due_date")} days={[7, 15, 30]} />}
         <TextField optional label={t("common.address")} value={form.address} onChange={set("address")} maxLength={255} />
         <TextField optional label={t("common.note")} value={form.note} onChange={set("note")} maxLength={1000} />
         <ErrorNote error={save.error} />

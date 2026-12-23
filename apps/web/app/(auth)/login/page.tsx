@@ -8,6 +8,7 @@ import { PasswordField } from "@/components/password";
 import { Button, ErrorNote, TextField } from "@/components/ui";
 import { api, type Me } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { rememberMe } from "@/lib/offline/store";
 import { useSave } from "@/lib/session";
 
 export default function LoginPage() {
@@ -17,7 +18,7 @@ export default function LoginPage() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const login = useSave(() => api<{ data: Me }>("POST", "auth/login", { phone, password }), {
-    onSuccess: ({ data }) => { client.clear(); client.setQueryData(["me"], data); router.replace(data.shops.length ? "/" : "/setup"); },
+    onSuccess: ({ data }) => { client.clear(); client.setQueryData(["me"], data); void rememberMe(data).catch(() => {}); router.replace("/"); },
   });
 
   return (

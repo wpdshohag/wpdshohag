@@ -174,7 +174,7 @@ class PartyController extends Controller
         $changes = $party->getDirty();
         $party->save();
         if ($changes) {
-            $audit->record(strtolower(class_basename($party)).'.updated', $party, $changes);
+            $audit->record(strtolower(class_basename($party)).'.updated', $party, $changes + ['name' => $party->name]);
         }
         $balance = $party instanceof Customer ? $this->ledger->customerBalance($party->id) : $this->ledger->supplierBalance($party->id);
 

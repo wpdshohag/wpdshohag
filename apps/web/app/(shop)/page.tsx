@@ -14,7 +14,7 @@ import { useSession } from "@/lib/session";
 import type { StringKey } from "@/lib/strings";
 
 type Dashboard = {
-  date: string; low_stock: number; sales_count?: number;
+  date: string; low_stock: number; promised_today?: number; to_review?: number; sales_count?: number;
   recent?: { id: string; number: string; status: string; total: string; due: string; occurred_at: string; customer: string | null; products: string[] }[];
   today?: ProfitLoss; daily?: Daily[]; money_flow?: Flow[]; top_products?: TopProduct[];
   position?: { money: Record<Method, string>; receivable: string; payable: string; stock_value: string };
@@ -36,11 +36,12 @@ export default function TodayPage() {
       </header>
       <SetupSteps />
       {data.today && <TodaySum today={data.today} salesCount={data.sales_count ?? 0} />}
-      {data.low_stock > 0 && (
-        <Link href="/products?filter=low" className="flex min-h-12 items-center justify-between border-b border-line bg-amber-soft px-4 font-medium text-amber lg:px-8">
-          {t("home.low_stock", { count: data.low_stock })} <ChevronRight size={18} aria-hidden />
-        </Link>
-      )}
+      {([["/customers?filter=promised", "home.promised", data.promised_today], ["/sales?status=review", "home.to_review", data.to_review], ["/products?filter=low", "home.low_stock", data.low_stock]] as const)
+        .map(([href, label, count]) => !!count && (
+          <Link key={href} href={href} className="flex min-h-12 items-center justify-between border-b border-line bg-amber-soft px-4 font-medium text-amber lg:px-8">
+            {t(label, { count })} <ChevronRight size={18} aria-hidden />
+          </Link>
+        ))}
 
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start xl:gap-8 xl:pr-8">
         <div className="min-w-0">
@@ -57,7 +58,7 @@ export default function TodayPage() {
               <dl className="divide-y divide-line px-4 lg:px-8 xl:px-5">
                 <Line href="/customers" label={t("home.receivable")} value={data.position.receivable} tone="khata" />
                 <Line href="/suppliers" label={t("home.payable")} value={data.position.payable} />
-                <Line label={t("home.cash")} value={data.position.money.cash} />
+                <Line href="/cash" label={t("home.cash")} value={data.position.money.cash} />
                 {(["bkash", "nagad", "bank"] as const).filter((m) => !isZero(data.position!.money[m])).map((m) => <Line key={m} label={t(`method.${m}` as StringKey)} value={data.position!.money[m]} />)}
                 <Line href="/products" label={t("home.stock_value")} value={data.position.stock_value} />
               </dl>
@@ -80,7 +81,7 @@ export default function TodayPage() {
 /** The day written out as a sum, so sales are never mistaken for profit. */
 function TodaySum({ today, salesCount }: { today: ProfitLoss; salesCount: number }) {
   const { t, money } = useI18n();
-  const costs = fromPaisa(paisa(today.expenses) + paisa(today.stock_loss));
+  const costs = fromPaisa(paisa(today.expenses) + paisa(today.stock_loss) + paisa(today.cash_difference));
   const loss = today.net_profit.startsWith("-");
   const term = "px-4 py-3 lg:px-6 lg:py-5";
   const sign = "num w-4 text-xl text-ink-3 lg:absolute lg:top-1/2 lg:-left-2 lg:-translate-y-1/2 lg:bg-sheet lg:text-center";

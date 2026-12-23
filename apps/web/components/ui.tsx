@@ -1,8 +1,10 @@
 "use client";
 
 import clsx from "clsx";
+import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
-import { ApiError } from "@/lib/api";
+import { ApiError, isUnreachable } from "@/lib/api";
+import { dhakaDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { parseNumber } from "@/lib/money";
 import type { StringKey } from "@/lib/strings";
@@ -138,7 +140,10 @@ export function LoadError({ error, retry }: { error: unknown; retry: () => void 
   return (
     <div role="alert" className="border-y border-line bg-sheet px-5 py-10">
       <p className="mb-4 text-lg font-medium">{errorText(error)}</p>
-      <Button onClick={retry}>{t("common.retry")}</Button>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={retry}>{t("common.retry")}</Button>
+        {isUnreachable(error) && <Link href="/pos" className={buttonClass("primary")}>{t("offline.pos")}</Link>}
+      </div>
     </div>
   );
 }
@@ -212,6 +217,27 @@ export function ReasonDialog({ title, body, label, action, onClose, onConfirm, b
         <Button type="submit" look="danger" busy={busy} disabled={!reason.trim()} className="w-full">{action}</Button>
       </form>
     </Dialog>
+  );
+}
+
+/** A date with one-tap choices counted from today. */
+export function DateField({ label, value, onChange, days }: { label: string; value: string; onChange: (value: string) => void; days: number[] }) {
+  const { t, day } = useI18n();
+  return (
+    <div>
+      <TextField optional type="date" label={label} value={value} onChange={onChange} />
+      <div className="mt-2 flex flex-wrap gap-x-4">
+        {days.map((count) => <button key={count} type="button" className="num min-h-9 text-green underline underline-offset-4" onClick={() => onChange(dhakaDate(count))}>{t("common.in_days", { count })}, {day(dhakaDate(count))}</button>)}
+      </div>
+    </div>
+  );
+}
+
+export function TextArea({ label, hint, error, optional, onChange, rows = 4, ...rest }: { label: string; hint?: string; error?: string; optional?: boolean; value: string; rows?: number; placeholder?: string; onChange: (value: string) => void }) {
+  return (
+    <Field {...{ label, hint, error, optional }}>
+      {(props) => <textarea {...rest} {...props} rows={rows} className={clsx(inputClass, "py-2 leading-relaxed")} onChange={(e) => onChange(e.target.value)} />}
+    </Field>
   );
 }
 

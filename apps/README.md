@@ -6,7 +6,8 @@ Many shops share one installation, and each shop sees only its own records.
 | Folder | What it is |
 |---|---|
 | `api` | Laravel 13 REST API (`/api/v1`) on PostgreSQL. It also serves the built interface. |
-| `web` | Next.js 16 interface, exported as static files into `api/public/app`. |
+| `web` | Next.js 16 interface, exported as static files into `api/public/app`. Installable, and sells without internet. |
+| `docs` | [Offline sales: the sync protocol](docs/offline-sync.md) |
 
 ## Run it locally
 
@@ -37,9 +38,9 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 
 | Command | Covers | Needs |
 |---|---|---|
-| `apps/api: vendor/bin/pest` | Accounting, tenant isolation, permissions, idempotency, parallel sales | database `dokanos_test` |
-| `apps/web: npm test` | Exact money arithmetic | |
-| `apps/web: npm run e2e` | A shopkeeper's first day in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
+| `apps/api: vendor/bin/pest` | Accounting, tenant isolation, permissions, idempotency, parallel sales, returns, cash book, staff, offline sales, import and export | database `dokanos_test` |
+| `apps/web: npm test` | Exact money arithmetic, pasted tables, offline stock and sync rules | |
+| `apps/web: npm run e2e` | A shopkeeper's first day, staff, returns, cash count and selling without internet, in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
 
 ## How the money stays right
 
@@ -61,6 +62,9 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 
 - **Static export served by Laravel, on one hostname.** One server process and first-party session cookies. No token is stored in the browser.
 - **Own small interface kit on native elements** instead of shadcn/ui, React Hook Form, Zod, Zustand and Recharts. This keeps the download small for low-end phones. The server validates every field.
+- **Staff get an account from the owner** with a first password they must replace, because no SMS provider is connected. A person who already has an account gets an invitation to accept instead.
+- **A return is its own document.** It puts goods back at the cost they were sold at and shares the discount, so profit stays right.
+- **An offline sale is never refused for a broken rule.** It is recorded and flagged for the owner.
 - **Database queue, cache and sessions** instead of Redis, because the test host has none. Change `QUEUE_CONNECTION` and `CACHE_STORE` to move.
 - **PostgreSQL 10 compatible SQL**, because the test host runs 10.23. That version is past end of life, so use a supported version for real shops.
 
@@ -91,6 +95,7 @@ The app role is subject to row-level security, so dump with a role that can bypa
 
 ## Not built yet
 
-Employee invitations (roles are enforced, but there is no screen), returns of part of a sale, purchase cancellation, cash sessions,
-variants and batches, product images, offline selling, camera scanning, PDF and Excel export, SMS and WhatsApp reminders,
-subscriptions and billing, notifications, platform administration, and the AI assistant.
+Purchase returns and cancellation, product variants in the interface, batches and expiry, serial numbers and warranty, instalments, quotations and
+delivery notes, several branches in the interface, barcode labels, product images, PDF files (receipts print from the browser),
+native `.xlsx` files (CSV and pasting from Excel work), automatic SMS and WhatsApp (reminders open the phone's own app with the text ready),
+VAT forms, subscriptions and billing, notifications, platform administration, and the AI assistant.

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ApiError } from "./api";
+import { ApiError, type Flag } from "./api";
 import { trimQuantity } from "./money";
 import { strings, type StringKey } from "./strings";
 
@@ -56,14 +56,21 @@ function build(language: Language) {
     errorText: (error: unknown) => {
       if (!(error instanceof ApiError)) return t("error.server");
       const key = `error.${error.code}` as StringKey;
-      if (!(key in strings)) return t("error.server");
-      const values = Object.fromEntries(Object.entries(error.details).map(([name, value]) => [
-        name,
-        ["price", "limit", "balance", "due"].includes(name) ? money(value) : ["available", "limit_percent"].includes(name) ? count(trimQuantity(value)) : value,
-      ]));
-      return t(key, values);
+      return key in strings ? t(key, spell(error.details)) : t("error.server");
+    },
+    /** What an offline sale broke, as a sentence for the owner. */
+    flagText: ({ code, ...details }: Flag) => {
+      const key = `flag.${code}` as StringKey;
+      return key in strings ? t(key, spell(details)) : code;
     },
   };
+
+  function spell(details: Record<string, string>): Values {
+    return Object.fromEntries(Object.entries(details).map(([name, value]) => [
+      name,
+      ["price", "sold_price", "limit", "balance", "due", "allowed", "given"].includes(name) ? money(value) : ["available", "sold", "limit_percent"].includes(name) ? count(trimQuantity(value)) : value,
+    ]));
+  }
 }
 
 export type I18n = ReturnType<typeof build> & { setLanguage: (language: Language) => void };

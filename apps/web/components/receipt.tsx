@@ -3,37 +3,70 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { api, type Sale } from "@/lib/api";
+import { api, ApiError, type Sale } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import { fromPaisa, isZero, paisa } from "@/lib/money";
+import { fromPaisa, isZero, paisa, sumQuantity } from "@/lib/money";
+import { useQueue } from "@/lib/offline/hooks";
+import { queuedSale } from "@/lib/offline/store";
 import { useSave, useSession } from "@/lib/session";
 import type { StringKey } from "@/lib/strings";
 import { useToast } from "./providers";
-import { Button, Loading, LoadError, PageHead, ReasonDialog } from "./ui";
+import { ReturnForm } from "./return-form";
+import { Button, buttonClass, ErrorNote, Loading, LoadError, PageHead, ReasonDialog, Tag } from "./ui";
+
+/** A sale still on this device is read from its queue. Once sent, the server's record is shown. */
+async function loadSale(id: string): Promise<Sale> {
+  if (id.startsWith("local:")) {
+    const queued = await queuedSale(id.slice(6));
+    if (!queued) throw new ApiError(404, "not_found", "");
+    return queued.serverId ? loadSale(queued.serverId).catch(() => queued.view) : queued.view;
+  }
+  return (await api<{ data: Sale }>("GET", `sales/${id}`)).data;
+}
 
 export function Receipt() {
   const id = useSearchParams().get("id") ?? "";
-  const { t, money, quantity, unit, day, time } = useI18n();
+  const { t, money, quantity, unit, day, time, flagText } = useI18n();
+  const queue = useQueue();
+  const [returning, setReturning] = useState(false);
   const { can } = useSession();
   const toast = useToast();
   const [cancelling, setCancelling] = useState(false);
-  const view = useQuery({ queryKey: ["sale", id], queryFn: () => api<{ data: Sale }>("GET", `sales/${id}`).then((r) => r.data) });
+  const view = useQuery({ queryKey: ["sale", id, queue.length], queryFn: () => loadSale(id) });
+  const review = useSave(() => api("POST", `sales/${id}/review`));
   const reverse = useSave((reason: string) => api("POST", `sales/${id}/reverse`, { reason }), { onSuccess: () => { setCancelling(false); toast(t("sales.reversed.done")); } });
   if (view.error) return <LoadError error={view.error} retry={() => view.refetch()} />;
   if (!view.data) return <Loading />;
   const sale = view.data;
   const discount = fromPaisa(paisa(sale.item_discount) + paisa(sale.invoice_discount));
   const row = "flex justify-between gap-4";
+  const local = sale.id.startsWith("local:");
+  const message = t("receipt.message", {
+    shop: sale.shop.name, number: local ? "" : sale.number, total: money(sale.total), paid: money(sale.paid), due: money(sale.due),
+    items: sale.items.map((item) => `${item.name} ${quantity(item.quantity)} ${unit(item.unit)}: ${money(item.line_total)}`).join("\n"),
+  });
 
   return (
     <>
       <div className="no-print">
         <PageHead title={`${t("receipt.number")} ${sale.number}`}>
           <div className="flex flex-wrap gap-2">
-            {sale.status === "posted" && can("reverse_sale") && <Button className="text-khata" onClick={() => setCancelling(true)}>{t("sales.reverse")}</Button>}
+            {!local && sale.status === "posted" && can("reverse_sale") && sale.items.some((item) => !isZero(sumQuantity(item.quantity, `-${item.returned}`))) && <Button onClick={() => setReturning(true)}>{t("return.start")}</Button>}
+            {!local && sale.status === "posted" && can("reverse_sale") && sale.returns.length === 0 && <Button className="text-khata" onClick={() => setCancelling(true)}>{t("sales.reverse")}</Button>}
+            {sale.customer_phone && <a className={buttonClass()} href={`https://wa.me/88${sale.customer_phone}?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer">{t("receipt.whatsapp")}</a>}
             <Button look="primary" onClick={() => window.print()}>{t("receipt.print")}</Button>
           </div>
         </PageHead>
+        {local && <p className="mx-4 mb-4 max-w-sm text-ink-2 lg:mx-8"><Tag tone="amber">{t("offline.pending")}</Tag> {t("offline.number.hint")}</p>}
+        {sale.synced_at && sale.flags.length === 0 && <p className="mx-4 mb-4 lg:mx-8"><Tag>{t("offline.tag")}</Tag></p>}
+        {sale.flags.length > 0 && (
+          <section className="mb-5 border-y border-line bg-amber-soft px-4 py-3 lg:px-8">
+            <h2 className="font-semibold">{t("flag.title")}</h2>
+            <ul className="my-2 max-w-prose list-disc space-y-1 pl-5">{sale.flags.map((flag, index) => <li key={index}>{flagText(flag)}</li>)}</ul>
+            {sale.reviewed_at ? <p className="text-ink-2">{t("flag.reviewed")}, {day(sale.reviewed_at)}</p> : <Button busy={review.isPending} onClick={() => review.mutate()}>{t("flag.review")}</Button>}
+            <ErrorNote error={review.error} />
+          </section>
+        )}
       </div>
       <article className="receipt mx-4 max-w-sm border border-line-strong bg-white px-5 py-6 text-[#14201a] lg:mx-8">
         <header className="text-center">
@@ -62,9 +95,11 @@ export function Receipt() {
           {sale.payments.map((p, index) => <div key={index} className={row}><dt>{t(`method.${p.method}` as StringKey)}{p.reference && <span className="text-sm"> ({p.reference})</span>}</dt><dd className="num">{money(p.amount)}</dd></div>)}
           {!isZero(sale.due) && <div className={`${row} font-bold`}><dt>{t("receipt.due")}</dt><dd className="num">{money(sale.due)}</dd></div>}
           {!isZero(sale.change) && <div className={row}><dt>{t("pos.change")}</dt><dd className="num">{money(sale.change)}</dd></div>}
+          {sale.returns.map((back) => <div key={back.id} className={row}><dt>{t("return.on_receipt")} {back.number}, {day(back.occurred_at)}</dt><dd className="num">−{money(back.total)}</dd></div>)}
         </dl>
         <p className="mt-4 text-center text-sm">{t("receipt.thanks")}</p>
       </article>
+      {returning && <ReturnForm sale={sale} onClose={() => setReturning(false)} />}
       {cancelling && <ReasonDialog title={t("sales.reverse")} body={t("sales.reverse.body")} label={t("sales.reverse.reason")} action={t("sales.reverse")}
         busy={reverse.isPending} error={reverse.error} onClose={() => setCancelling(false)} onConfirm={(reason) => reverse.mutate(reason)} />}
     </>
