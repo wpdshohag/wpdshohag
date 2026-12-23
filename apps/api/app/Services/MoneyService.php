@@ -103,6 +103,7 @@ final class MoneyService
             if ($expense->status !== 'posted') {
                 throw new DomainRuleException('already_reversed', 'This expense is already cancelled.', 409);
             }
+            $this->context->assertHere($expense->branch_id);
             $original = JournalEntry::where('source_type', 'Expense')->where('source_id', $expense->id)->firstOrFail();
             $journal = $this->ledger->reverse($original, 'expense_reversal', $reason);
             $this->payment($journal, 'in', $expense->method, Decimal::money($expense->amount), [], null, ['expense_id' => $expense->id]);
@@ -169,6 +170,7 @@ final class MoneyService
     /** The date was wrong. The goods stay, without a date. */
     public function undateLot(StockLot $lot): void
     {
+        $this->context->assertHere($lot->branch_id);
         DB::transaction(function () use ($lot) {
             $this->stock->lock([$lot->variant_id]);
             $lot->refresh();
@@ -179,6 +181,7 @@ final class MoneyService
     /** Expired or spoiled goods leave the shelf as a loss. */
     public function discardLot(StockLot $lot, string $quantity, string $reason): void
     {
+        $this->context->assertHere($lot->branch_id);
         DB::transaction(function () use ($lot, $quantity, $reason) {
             $row = $this->stock->lock([$lot->variant_id])[$lot->variant_id];
             $lot->refresh();

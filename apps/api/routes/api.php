@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillingController;
+use App\Http\Controllers\Api\BranchController;
 use App\Http\Controllers\Api\CashController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\EmployeeController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\Api\SaleController;
 use App\Http\Controllers\Api\SerialController;
 use App\Http\Controllers\Api\ShopController;
 use App\Http\Controllers\Api\StockLotController;
+use App\Http\Controllers\Api\StockTransferController;
 use App\Http\Controllers\Api\SupportController;
 use Illuminate\Support\Facades\Route;
 
@@ -64,6 +66,17 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('reports/vat', [ReportController::class, 'vat'])->middleware('can.shop:view_reports');
         Route::get('reports/employees', [ReportController::class, 'employees'])->middleware('can.shop:view_reports');
+        Route::name('branches.')->group(function () {
+            Route::get('branches', [BranchController::class, 'index'])->name('index');
+            Route::post('branches', [BranchController::class, 'store'])->middleware('can.shop:manage_shop')->name('store');
+            Route::patch('branches/{branch}', [BranchController::class, 'update'])->middleware('can.shop:manage_shop')->name('update');
+        });
+        Route::middleware('can.shop:adjust_stock')->group(function () {
+            Route::get('transfers', [StockTransferController::class, 'index']);
+            Route::post('transfers', [StockTransferController::class, 'store']);
+            Route::get('transfers/{transfer}', [StockTransferController::class, 'show']);
+        });
+
         Route::get('export', ExportController::class)->middleware(['can.shop:view_reports', 'throttle:30,1']);
 
         Route::middleware('can.shop:manage_shop')->group(function () {

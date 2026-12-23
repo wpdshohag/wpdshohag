@@ -26,8 +26,10 @@ class SaleController extends Controller
             'from' => ['nullable', 'date_format:Y-m-d', 'required_with:to'],
             'to' => ['nullable', 'date_format:Y-m-d', 'required_with:from', 'after_or_equal:from'],
             'status' => ['nullable', 'in:due,reversed,review,returned'],
+            'branches' => ['nullable', 'in:here,all'],
         ]);
         $page = Sale::with(['customer:id,name', 'user:id,name', 'items:id,sale_id,name'])
+            ->when(($filters['branches'] ?? null) !== 'all' || ! $this->context->everyBranch(), fn ($q) => $q->where('branch_id', $this->context->branch()->id))
             // A cashier sees their own sales only.
             ->when(! $this->context->can(Permission::ViewAllSales), fn ($q) => $q->where('user_id', $request->user()->id))
             ->when($filters['from'] ?? null, function ($q) use ($filters, $reports) {
@@ -149,11 +151,11 @@ class SaleController extends Controller
 
     private function detail(Sale $sale): array
     {
-        $sale->load(['customer', 'user', 'items', 'payments', 'returns.user', 'returns.items']);
+        $sale->load(['branch', 'customer', 'user', 'items', 'payments', 'returns.user', 'returns.items']);
         $returned = app(SaleReturnService::class)->returned($sale->items->pluck('id')->all());
-        $tenant = $this->context->tenant();
         $row = $this->summary($sale) + $sale->only('subtotal', 'item_discount', 'invoice_discount', 'change', 'vat') + [
-            'shop' => $tenant->only('name', 'phone', 'address', 'vat_number'),
+            'shop' => $this->letterhead($sale->branch),
+            'branch' => $sale->branch->only('id', 'name'),
             'customer_phone' => $sale->customer?->phone,
             'items' => $sale->items->map(fn ($i) => $i->only('id', 'name', 'unit', 'quantity', 'unit_price', 'discount', 'line_total') + ['serials' => $i->serials ?? [], 'warranty_until' => $i->warranty_until?->toDateString()] + ['returned' => $returned[$i->id]->quantity ?? '0.000'])->all(),
             'returns' => $sale->returns->map(fn ($r) => $r->only('id', 'number', 'total', 'credited', 'refunded', 'method', 'restocked', 'reason', 'occurred_at') + ['user' => $r->user->name, 'serials' => $r->items->flatMap(fn ($i) => $i->serials ?? [])->values()->all()])->all(),

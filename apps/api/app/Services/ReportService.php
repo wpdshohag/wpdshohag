@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\Account;
+use App\Exceptions\DomainRuleException;
 use App\Support\Decimal;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
@@ -14,9 +15,32 @@ final class ReportService
 {
     private const MONEY_ACCOUNTS = ['cash', 'bkash', 'nagad', 'bank'];
 
+    /** The money was already there, or only went to the shop's own other branch. */
+    private const NOT_FLOW = ['opening', 'cash_sent', 'cash_arrived'];
+
     public const EXPIRY_NOTICE_DAYS = 30;
 
+    private bool $together = false;
+
     public function __construct(private TenantContext $context) {}
+
+    /** The same reports for all branches together. Without it they show the open branch. */
+    public function together(bool $together = true): self
+    {
+        if ($together && ! $this->context->everyBranch()) {
+            throw new DomainRuleException('forbidden', 'You can see your own branch only.', 403);
+        }
+        $copy = clone $this;
+        $copy->together = $together;
+
+        return $copy;
+    }
+
+    /** The branch the figures are limited to, or null for the whole shop. */
+    private function branch(): ?string
+    {
+        return $this->together || ! $this->context->severalBranches() ? null : $this->context->branch()->id;
+    }
 
     /** @return array{CarbonImmutable, CarbonImmutable} business-day range, end exclusive */
     public function range(string $from, string $to): array
@@ -68,8 +92,10 @@ final class ReportService
     /** Current balances: what the shop holds, is owed and owes. */
     public function position(): array
     {
-        $sum = $this->accountTotals();
-        $money = array_map(fn ($account) => (string) Decimal::money($sum[$account] ?? 0), array_combine(self::MONEY_ACCOUNTS, self::MONEY_ACCOUNTS));
+        // Goods and the cash box are in a branch. Mobile and bank accounts, dues and debts belong to the whole shop.
+        $sum = $this->accountTotals(wholeShop: true);
+        $here = $this->accountTotals();
+        $money = array_map(fn ($account) => (string) Decimal::money(($account === 'cash' ? $here : $sum)[$account] ?? 0), array_combine(self::MONEY_ACCOUNTS, self::MONEY_ACCOUNTS));
 
         return [
             'money' => $money,
@@ -77,7 +103,9 @@ final class ReportService
             'receivable' => $this->partyTotal('customer_id', Account::Receivable, 'debit - credit'),
             'payable' => $this->partyTotal('supplier_id', Account::Payable, 'credit - debit'),
             'vat_owed' => (string) Decimal::money($sum[Account::Vat->value] ?? 0)->negated(),
-            'stock_value' => (string) Decimal::money($sum[Account::Inventory->value] ?? 0),
+            'with_couriers' => (string) Decimal::money($sum[Account::Courier->value] ?? 0),
+            'wages_owed' => (string) Decimal::money($sum[Account::Wages->value] ?? 0)->negated(),
+            'stock_value' => (string) Decimal::money($here[Account::Inventory->value] ?? 0),
         ];
     }
 
@@ -115,6 +143,7 @@ final class ReportService
         return DB::table('sale_items as i')->join('sales as s', 's.id', '=', 'i.sale_id')
             ->leftJoinSub($returned, 'r', 'r.sale_item_id', '=', 'i.id')
             ->where('i.tenant_id', $this->context->tenant()->id)->where('s.status', 'posted')->whereNotNull('i.variant_id')
+            ->when($this->branch(), fn ($q, $id) => $q->where('s.branch_id', $id))
             ->whereRaw('i.quantity > coalesce(r.quantity, 0)')
             ->where('s.occurred_at', '>=', $start)->where('s.occurred_at', '<', $end)
             ->groupBy('i.variant_id', 'i.unit')->orderByRaw('sum(i.line_total * (1 - coalesce(r.quantity, 0) / i.quantity)) DESC')->limit($limit)
@@ -136,7 +165,7 @@ final class ReportService
     public function moneyFlow(string $from, string $to): array
     {
         [$start, $end] = $this->range($from, $to);
-        $rows = $this->lines()->whereIn('l.account', self::MONEY_ACCOUNTS)->where('j.type', '<>', 'opening')
+        $rows = $this->lines()->whereIn('l.account', self::MONEY_ACCOUNTS)->whereNotIn('j.type', self::NOT_FLOW)
             ->where('j.occurred_at', '>=', $start)->where('j.occurred_at', '<', $end)
             ->groupBy('l.account')->selectRaw('l.account, sum(l.debit)::text AS received, sum(l.credit)::text AS paid')
             ->get()->keyBy('account');
@@ -153,7 +182,8 @@ final class ReportService
     {
         [$start, $end] = $this->range($from, $to);
 
-        return $this->lines()->where('l.account', Account::Vat->value)
+        // VAT is owed by the business, not by one branch.
+        return $this->lines(wholeShop: true)->where('l.account', Account::Vat->value)
             ->where('j.occurred_at', '>=', $start)->where('j.occurred_at', '<', $end)
             ->selectRaw("to_char(j.occurred_at AT TIME ZONE ?, 'YYYY-MM') AS month", [$this->context->tenant()->timezone])
             ->selectRaw("sum(CASE WHEN j.type = 'vat_paid' THEN 0 WHEN j.type IN ('sale_return', 'sale_reversal') THEN 0 ELSE l.credit - l.debit END)::text AS collected")
@@ -166,9 +196,15 @@ final class ReportService
     {
         [$start, $end] = $this->range($from, $to);
 
-        return DB::table('expenses')->where('tenant_id', $this->context->tenant()->id)->where('status', 'posted')
-            ->where('occurred_at', '>=', $start)->where('occurred_at', '<', $end)
-            ->groupBy('category')->orderByRaw('sum(amount) DESC')
+        $within = fn (string $table) => DB::table($table)->where('tenant_id', $this->context->tenant()->id)->where('status', 'posted')
+            ->when($this->branch(), fn ($q, $id) => $q->where('branch_id', $id))
+            ->where('occurred_at', '>=', $start)->where('occurred_at', '<', $end);
+        $paid = $within('expenses')->select('category', 'amount');
+        // Wages count when they are earned, not when they are handed over.
+        $earned = $within('pay_entries')->where('kind', '<>', 'payment')
+            ->selectRaw("'salary' AS category, CASE WHEN kind = 'deduction' THEN -amount ELSE amount END AS amount");
+
+        return DB::query()->fromSub($paid->unionAll($earned), 'spent')->groupBy('category')->orderByRaw('sum(amount) DESC')
             ->selectRaw('category, sum(amount)::text AS amount')->get()->all();
     }
 
@@ -177,6 +213,7 @@ final class ReportService
     {
         [$start, $end] = $this->range($from, $to);
         $within = fn ($query, string $table) => $query->where("{$table}.tenant_id", $this->context->tenant()->id)
+            ->when($this->branch(), fn ($q, $id) => $q->where("{$table}.branch_id", $id))
             ->where("{$table}.occurred_at", '>=', $start)->where("{$table}.occurred_at", '<', $end);
         $returned = $within(DB::table('sale_returns')->join('sales', 'sales.id', '=', 'sale_returns.sale_id'), 'sale_returns')
             ->groupBy('sales.user_id')->selectRaw('sales.user_id, sum(sale_returns.total) AS amount');
@@ -193,7 +230,7 @@ final class ReportService
     public function moneyDay(string $account, string $date): array
     {
         [$start, $end] = $this->range($date, $date);
-        $lines = fn () => $this->lines()->where('l.account', $account);
+        $lines = fn () => $this->lines(wholeShop: $account !== 'cash')->where('l.account', $account);
         $opening = Decimal::money($lines()->where('j.occurred_at', '<', $start)->selectRaw('coalesce(sum(l.debit - l.credit), 0)::text AS total')->value('total'));
         $rows = $lines()->where('j.occurred_at', '>=', $start)->where('j.occurred_at', '<', $end)
             ->join('users as u', 'u.id', '=', 'j.user_id')->leftJoin('sales as s', 's.id', '=', 'j.source_id')
@@ -219,10 +256,12 @@ final class ReportService
         $tenant = $this->context->tenant()->id;
         $sold = DB::table('sale_items as i')->join('sales as s', 's.id', '=', 'i.sale_id')
             ->where('i.tenant_id', $tenant)->where('s.status', 'posted')->whereNull('i.variant_id')
+            ->when($this->branch(), fn ($q, $id) => $q->where('s.branch_id', $id))
             ->where('s.occurred_at', '>=', $start)->where('s.occurred_at', '<', $end)
             ->selectRaw('coalesce(sum(i.line_total), 0)::text AS total')->value('total');
         $returned = DB::table('sale_return_items as r')->join('sale_items as i', 'i.id', '=', 'r.sale_item_id')
             ->join('sale_returns as d', 'd.id', '=', 'r.sale_return_id')->where('r.tenant_id', $tenant)->whereNull('i.variant_id')
+            ->when($this->branch(), fn ($q, $id) => $q->where('d.branch_id', $id))
             ->where('d.occurred_at', '>=', $start)->where('d.occurred_at', '<', $end)
             ->selectRaw('coalesce(sum(r.amount), 0)::text AS total')->value('total');
 
@@ -248,7 +287,7 @@ final class ReportService
     public function expiring(int $days): Builder
     {
         return DB::table('stock_lots as l')->join('product_variants as v', 'v.id', '=', 'l.variant_id')->join('products as p', 'p.id', '=', 'v.product_id')
-            ->where('l.tenant_id', $this->context->tenant()->id)->where('l.branch_id', $this->context->branch()->id)
+            ->where('l.tenant_id', $this->context->tenant()->id)->when($this->branch(), fn ($q, $id) => $q->where('l.branch_id', $id))
             ->where('l.quantity', '>', 0)->where('l.expires_on', '<=', CarbonImmutable::parse($this->today())->addDays($days)->toDateString());
     }
 
@@ -261,16 +300,17 @@ final class ReportService
     {
         return DB::table('product_variants as v')
             ->join('products as p', 'p.id', '=', 'v.product_id')
-            ->leftJoin('inventory as s', fn ($join) => $join->on('s.variant_id', '=', 'v.id')->where('s.branch_id', $this->context->branch()->id))
+            // A product nobody ever put in a branch is not missing there. In a shop with one place, it is.
+            ->join('inventory as s', fn ($join) => $join->on('s.variant_id', '=', 'v.id')->when($this->branch(), fn ($q, $id) => $q->where('s.branch_id', $id)), type: $this->context->severalBranches() ? 'inner' : 'left')
             ->where('v.tenant_id', $this->context->tenant()->id)
             ->whereNull('v.deleted_at')->whereNull('p.deleted_at')->where('p.is_active', true)
             ->where('v.min_stock', '>', 0)->whereRaw('coalesce(s.quantity, 0) <= v.min_stock');
     }
 
     /** @return array<string, string> debit minus credit per account */
-    private function accountTotals(?string $from = null, ?string $to = null): array
+    private function accountTotals(?string $from = null, ?string $to = null, bool $wholeShop = false): array
     {
-        $query = $this->lines();
+        $query = $this->lines($wholeShop);
         if ($from && $to) {
             [$start, $end] = $this->range($from, $to);
             $query->where('j.occurred_at', '>=', $start)->where('j.occurred_at', '<', $end);
@@ -287,9 +327,10 @@ final class ReportService
         return (string) Decimal::money(DB::query()->fromSub($balances, 'b')->where('balance', '>', 0)->sum('balance'));
     }
 
-    private function lines()
+    private function lines(bool $wholeShop = false): Builder
     {
         return DB::table('ledger_entries as l')->join('journal_entries as j', 'j.id', '=', 'l.journal_entry_id')
-            ->where('l.tenant_id', $this->context->tenant()->id);
+            ->where('l.tenant_id', $this->context->tenant()->id)
+            ->when($wholeShop ? null : $this->branch(), fn ($q, $id) => $q->where('j.branch_id', $id));
     }
 }

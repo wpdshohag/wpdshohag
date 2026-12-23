@@ -16,6 +16,7 @@ class ReportController extends Controller
 
     public function dashboard(Request $request)
     {
+        $here = $this->scope($request);
         $today = $this->reports->today();
         $data = ['date' => $today, 'low_stock' => $this->reports->lowStockCount(), 'expiring' => $this->reports->expiringCount()];
 
@@ -23,12 +24,12 @@ class ReportController extends Controller
             $data['promised_today'] = $this->reports->promisedCount();
         }
         if ($this->context->can(Permission::ReverseSale)) {
-            $data['to_review'] = Sale::whereNotNull('flags')->whereNull('reviewed_at')->count();
+            $data['to_review'] = Sale::whereNotNull('flags')->whereNull('reviewed_at')->when($here, fn ($q, $id) => $q->where('branch_id', $id))->count();
         }
         if ($this->context->can(Permission::Sell)) {
             [$start, $end] = $this->reports->range($today, $today);
             $mine = ! $this->context->can(Permission::ViewAllSales);
-            $sales = fn () => Sale::query()->when($mine, fn ($q) => $q->where('user_id', $request->user()->id));
+            $sales = fn () => Sale::query()->when($here, fn ($q, $id) => $q->where('branch_id', $id))->when($mine, fn ($q) => $q->where('user_id', $request->user()->id));
             $data['sales_count'] = $sales()->where('status', 'posted')->where('occurred_at', '>=', $start)->where('occurred_at', '<', $end)->count();
             $data['recent'] = $sales()->with(['customer:id,name', 'items:id,sale_id,name'])->latest('occurred_at')->limit(6)->get()
                 ->map(fn (Sale $s) => $s->only('id', 'number', 'status', 'total', 'due', 'occurred_at') + ['customer' => $s->customer?->name, 'products' => $s->items->pluck('name')->all()]);
@@ -73,9 +74,20 @@ class ReportController extends Controller
         ]);
     }
 
+    /** Switches the reports to all branches when asked. Returns the one branch to show, or null for all. */
+    private function scope(Request $request): ?string
+    {
+        $together = $request->validate(['branches' => ['nullable', 'in:here,all']])['branches'] ?? 'here';
+        $this->reports = $this->reports->together($together === 'all');
+
+        return $together === 'all' ? null : $this->context->branch()->id;
+    }
+
     /** @return array{from: string, to: string} */
     private function period(Request $request): array
     {
+        $this->scope($request);
+
         return $request->validate([
             'from' => ['required', 'date_format:Y-m-d'],
             'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from', function ($attribute, $value, $fail) use ($request) {

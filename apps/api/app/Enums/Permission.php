@@ -19,5 +19,6 @@ enum Permission: string
     case ManageExpenses = 'manage_expenses';
     case ManageCash = 'manage_cash';
     case ViewReports = 'view_reports';
+    case ManagePayroll = 'manage_payroll';
     case ManageShop = 'manage_shop';
 }

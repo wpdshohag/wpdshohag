@@ -25,7 +25,18 @@ function shop(array $data = [], ?User $user = null): Shop
 
 final class Shop
 {
-    public function __construct(public string $id, public User $user) {}
+    public function __construct(public string $id, public User $user, public ?string $branch = null) {}
+
+    /** The same person in another branch. */
+    public function at(string $branchId): self
+    {
+        return new self($this->id, $this->user, $branchId);
+    }
+
+    public function branch(string $name = 'Mirpur'): string
+    {
+        return $this->post('branches', ['name' => $name])->assertCreated()->json('data.id');
+    }
 
     /** The same shop used by a new employee with the given role. */
     public function as(string $role): self
@@ -44,7 +55,7 @@ final class Shop
         // Guards keep the last person between requests of one test. A real request starts clean.
         app('auth')->forgetGuards();
 
-        return test()->actingAs($this->user, 'web')->json($method, "/api/v1/{$path}", $data, ['X-Shop-Id' => $this->id]);
+        return test()->actingAs($this->user, 'web')->json($method, "/api/v1/{$path}", $data, ['X-Shop-Id' => $this->id] + ($this->branch ? ['X-Branch-Id' => $this->branch] : []));
     }
 
     public function get(string $path)
@@ -109,13 +120,18 @@ final class Shop
                 (SELECT coalesce(sum(debit - credit), 0) FROM ledger_entries) AS trial,
                 (SELECT coalesce(sum(debit - credit), 0) FROM ledger_entries WHERE account = 'inventory') AS ledger_stock,
                 (SELECT coalesce(sum(value), 0) FROM inventory) AS stock_value,
-                (SELECT count(*) FROM inventory i WHERE quantity <> (SELECT coalesce(sum(quantity), 0) FROM stock_movements m WHERE m.variant_id = i.variant_id)) AS mismatched,
+                (SELECT coalesce(sum(debit - credit), 0) FROM ledger_entries WHERE account = 'transit') AS on_the_way,
+                (SELECT count(*) FROM branches b WHERE (SELECT coalesce(sum(value), 0) FROM inventory WHERE branch_id = b.id) <>
+                    (SELECT coalesce(sum(debit - credit), 0) FROM ledger_entries JOIN journal_entries j ON j.id = journal_entry_id WHERE j.branch_id = b.id AND account = 'inventory')) AS wrong_branches,
+                (SELECT count(*) FROM inventory i WHERE quantity <> (SELECT coalesce(sum(quantity), 0) FROM stock_movements m WHERE m.variant_id = i.variant_id AND m.branch_id = i.branch_id)) AS mismatched,
                 (SELECT coalesce(sum(debit - credit), 0) FROM ledger_entries WHERE account IN ('cash', 'bkash', 'nagad', 'bank')
                     AND journal_entry_id NOT IN (SELECT id FROM journal_entries WHERE type = 'opening')) AS ledger_money,
                 (SELECT coalesce(sum(CASE direction WHEN 'in' THEN amount ELSE -amount END), 0) FROM payments) AS paid_money");
             expect((float) $row->trial)->toBe(0.0)
                 ->and($row->ledger_stock)->toEqual($row->stock_value)
                 ->and($row->mismatched)->toBe(0)
+                ->and($row->wrong_branches)->toBe(0)
+                ->and((float) $row->on_the_way)->toBe(0.0)
                 ->and($row->ledger_money)->toEqual($row->paid_money);
             DB::statement('SET CONSTRAINTS ALL DEFERRED');
         });

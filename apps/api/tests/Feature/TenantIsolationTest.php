@@ -16,11 +16,13 @@ test('SEC-1: every endpoint with a record ID answers "not found" for another sho
     $purchase = $other->post('purchases', ['client_id' => (string) Str::uuid(), 'paid' => '50', 'items' => [['variant_id' => $product['id'], 'quantity' => '1', 'unit_cost' => '50']]])->assertCreated()->json('data');
     $expense = $other->post('expenses', ['client_id' => (string) Str::uuid(), 'category' => 'rent', 'amount' => '5', 'method' => 'cash'])->json('data');
     $employee = $other->post('employees', ['name' => 'Ali', 'phone' => '01911111111', 'role' => 'cashier', 'password' => 'first-pass'])->assertCreated()->json('data');
+    $branch = $other->branch();
+    $transfer = $other->post('transfers', ['client_id' => (string) Str::uuid(), 'to_branch_id' => $branch, 'items' => [['variant_id' => $product['id'], 'quantity' => '1']]])->assertCreated()->json('data');
     $lot = $other->post("products/{$product['id']}/lots", ['quantity' => '1', 'expires_on' => '2030-01-01'])->assertCreated()->json('data');
     $ticket = $other->post('support', ['subject' => 'Help', 'body' => 'x'])->assertCreated()->json('data');
     PlatformSetting::write('transfer_numbers', ['bkash' => '01700000000']);
     $payment = $other->post('billing/pay', ['plan' => 'starter', 'months' => 1, 'gateway' => 'transfer', 'channel' => 'bkash', 'sender' => '01711111111', 'transaction_id' => 'ABC1234567'])->assertCreated()->json('data.payment');
-    $ids = ['ticket' => $ticket['id'], 'payment' => $payment['id'], 'lot' => $lot['id'], 'employee' => $employee['id'], 'variant' => $product['id'], 'customer' => $customer['id'], 'supplier' => $supplier['id'], 'sale' => $sale['id'], 'purchase' => $purchase['id'], 'expense' => $expense['id']];
+    $ids = ['branch' => $branch, 'transfer' => $transfer['id'], 'ticket' => $ticket['id'], 'payment' => $payment['id'], 'lot' => $lot['id'], 'employee' => $employee['id'], 'variant' => $product['id'], 'customer' => $customer['id'], 'supplier' => $supplier['id'], 'sale' => $sale['id'], 'purchase' => $purchase['id'], 'expense' => $expense['id']];
 
     $checked = 0;
     foreach (Route::getRoutes() as $route) {

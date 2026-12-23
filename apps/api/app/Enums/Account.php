@@ -23,4 +23,10 @@ enum Account: string
     case OwnerEquity = 'owner_equity';
     /** VAT taken from customers and not yet paid to the government. */
     case Vat = 'vat';
+    /** Goods and cash on the way from one branch to another. Zero after every transfer. */
+    case Transit = 'transit';
+    /** Money couriers took from customers and have not handed over. */
+    case Courier = 'courier';
+    /** Wages earned and not yet paid. An advance makes it negative. */
+    case Wages = 'wages';
 }

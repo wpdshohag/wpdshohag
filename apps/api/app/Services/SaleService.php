@@ -175,7 +175,7 @@ final class SaleService
         }
         $cost = Decimal::sum($costs);
         if ($offline && Decimal::sum(array_column(array_filter($payments, fn ($p) => $p['method'] === PaymentMethod::Cash), 'amount'))->isPositive()
-            && CashCount::where('occurred_at', '>', $soldAt)->exists()) {
+            && CashCount::where('branch_id', $this->context->branch()->id)->where('occurred_at', '>', $soldAt)->exists()) {
             // The box was counted with this money already in it.
             $flags[] = ['code' => 'cash_counted'];
         }
@@ -278,6 +278,7 @@ final class SaleService
             if ($sale->status !== 'posted') {
                 throw new DomainRuleException('already_reversed', 'This sale is already cancelled.', 409);
             }
+            $this->context->assertHere($sale->branch_id);
 
             if ($sale->returns()->exists()) {
                 throw new DomainRuleException('has_returns', 'Goods from this sale were already returned.', 409);

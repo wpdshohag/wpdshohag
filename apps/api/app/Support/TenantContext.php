@@ -8,6 +8,7 @@ use App\Exceptions\DomainRuleException;
 use App\Models\Branch;
 use App\Models\Tenant;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use LogicException;
 
 /** The verified shop, branch and role for the current request. Never filled from unchecked input. */
@@ -19,23 +20,37 @@ final class TenantContext
 
     private ?Role $role = null;
 
+    private ?bool $severalBranches = null;
+
+    private bool $everyBranch = true;
+
     /** @var list<Permission> */
     private array $permissions = [];
 
-    /** @param list<Permission>|null $permissions the member's own list, or null for what the role normally has */
-    public function enter(Tenant $tenant, Role $role, ?array $permissions = null): void
+    /**
+     * @param  list<Permission>|null  $permissions  the member's own list, or null for what the role normally has
+     * @param  ?string  $onlyBranch  the one branch this member works in, or null for every branch
+     */
+    public function enter(Tenant $tenant, Role $role, ?array $permissions = null, ?string $onlyBranch = null): void
     {
         $this->permissions = $permissions ?? $role->permissions();
         $this->tenant = $tenant;
         $this->role = $role;
         $this->branch = null;
+        $this->severalBranches = null;
+        $this->everyBranch = $onlyBranch === null;
         self::setting('app.tenant_id', $tenant->id);
+        if ($onlyBranch) {
+            $this->branch = Branch::findOrFail($onlyBranch);
+        }
     }
 
     public function leave(): void
     {
         $this->tenant = $this->branch = $this->role = null;
         $this->permissions = [];
+        $this->severalBranches = null;
+        $this->everyBranch = true;
         self::setting('app.tenant_id', '');
         self::setting('app.user_id', '');
         self::setting('app.platform', '');
@@ -81,6 +96,35 @@ final class TenantContext
     public function branch(): Branch
     {
         return $this->branch ??= Branch::query()->where('is_main', true)->firstOrFail();
+    }
+
+    /** Opens another branch, when the member may work there. */
+    public function useBranch(string $id): void
+    {
+        $branch = $this->branch?->id === $id ? $this->branch : ($this->everyBranch && Str::isUuid($id) ? Branch::find($id) : null);
+        if (! $branch) {
+            throw new DomainRuleException('branch_not_available', 'This branch is not available to you.', 403);
+        }
+        $this->branch = $branch;
+    }
+
+    /** True for a member who may open every branch and see them together. */
+    public function everyBranch(): bool
+    {
+        return $this->everyBranch;
+    }
+
+    public function severalBranches(): bool
+    {
+        return $this->severalBranches ??= Branch::count() > 1;
+    }
+
+    /** Goods and cash of a record belong to its own branch. Changing it needs that branch open. */
+    public function assertHere(string $branchId): void
+    {
+        if ($branchId !== $this->branch()->id) {
+            throw new DomainRuleException('other_branch', 'This belongs to another branch. Open that branch first.', 409, ['branch' => Branch::find($branchId)->name ?? '']);
+        }
     }
 
     public function role(): Role

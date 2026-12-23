@@ -3,6 +3,8 @@
 namespace App\Services\Billing;
 
 use App\Exceptions\DomainRuleException;
+use App\Models\AssistantQuestion;
+use App\Models\Branch;
 use App\Models\Membership;
 use App\Models\Plan;
 use App\Models\Product;
@@ -51,10 +53,10 @@ final class Entitlements
         return in_array($feature, $this->current()['plan']->features, true);
     }
 
-    /** @return array{products: int, staff: int, sms: int} */
+    /** @return array{products: int, staff: int, sms: int, branches: int, questions: int} */
     public function usage(): array
     {
-        return ['products' => $this->products(), 'staff' => $this->staff(), 'sms' => $this->smsThisMonth()];
+        return ['products' => $this->products(), 'staff' => $this->staff(), 'sms' => $this->smsThisMonth(), 'branches' => $this->branches(), 'questions' => $this->questionsThisMonth()];
     }
 
     public function assertRoomForProduct(): void
@@ -79,6 +81,34 @@ final class Entitlements
         if ($this->smsThisMonth() + $parts > $limit) {
             $this->refuse('sms', $limit);
         }
+    }
+
+    public function assertRoomForBranch(): void
+    {
+        $limit = $this->current()['plan']->max_branches;
+        if ($limit !== null && $this->branches() >= $limit) {
+            $this->refuse('branches', $limit);
+        }
+    }
+
+    public function assertRoomForQuestion(): void
+    {
+        $limit = $this->current()['plan']->monthly_questions;
+        if ($this->questionsThisMonth() >= $limit) {
+            $this->refuse('questions', $limit);
+        }
+    }
+
+    private function branches(): int
+    {
+        return Branch::where('is_active', true)->count();
+    }
+
+    /** Questions that got an answer, or may still get one. */
+    private function questionsThisMonth(): int
+    {
+        return AssistantQuestion::where('status', '<>', 'failed')
+            ->where('created_at', '>=', CarbonImmutable::now($this->context->tenant()->timezone)->startOfMonth()->utc())->count();
     }
 
     private function products(): int

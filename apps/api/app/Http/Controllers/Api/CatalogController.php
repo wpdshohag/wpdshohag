@@ -140,7 +140,7 @@ class CatalogController extends Controller
 
     public function movements(ProductVariant $variant)
     {
-        $page = StockMovement::with('user:id,name')->where('variant_id', $variant->id)->latest()->orderByDesc('id')->paginate(30);
+        $page = StockMovement::with('user:id,name')->where('variant_id', $variant->id)->where('branch_id', $this->context->branch()->id)->latest()->orderByDesc('id')->paginate(30);
 
         return $this->page($page, fn (StockMovement $m) => $m->only('id', 'type', 'quantity', 'value', 'balance_after', 'reason', 'occurred_at') + ['user' => $m->user->name]);
     }
@@ -180,11 +180,19 @@ class CatalogController extends Controller
         return Inventory::where('branch_id', $this->context->branch()->id)->whereIn('variant_id', $variantIds)->get()->keyBy('variant_id')->all();
     }
 
+    /** What the other open branches have of it. Everyone may know, so a customer can be sent there. */
+    private function elsewhere(string $variantId): array
+    {
+        return ! $this->context->severalBranches() ? [] : Inventory::join('branches as b', 'b.id', '=', 'inventory.branch_id')
+            ->where('inventory.variant_id', $variantId)->where('inventory.branch_id', '<>', $this->context->branch()->id)->where('inventory.quantity', '>', 0)
+            ->where('b.is_active', true)->orderBy('b.name')->toBase()->get(['b.id', 'b.name', 'inventory.quantity'])->all();
+    }
+
     private function one(string $id): array
     {
         $variant = ProductVariant::with('product.category')->findOrFail($id);
 
-        return $this->present($variant, $this->stockFor([$id])[$id] ?? null);
+        return $this->present($variant, $this->stockFor([$id])[$id] ?? null) + ['elsewhere' => $this->elsewhere($id)];
     }
 
     private function present(ProductVariant $variant, ?Inventory $stock): array

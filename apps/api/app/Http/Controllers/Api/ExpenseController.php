@@ -6,19 +6,20 @@ use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
 use App\Models\Expense;
 use App\Services\MoneyService;
+use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class ExpenseController extends Controller
 {
-    private const CATEGORIES = ['rent', 'electricity', 'salary', 'transport', 'food', 'repair', 'other'];
+    private const CATEGORIES = ['rent', 'electricity', 'salary', 'transport', 'food', 'repair', 'delivery', 'other'];
 
     public function __construct(private MoneyService $money) {}
 
-    public function index(Request $request)
+    public function index(Request $request, TenantContext $context)
     {
         $filters = $request->validate(['category' => ['nullable', Rule::in(self::CATEGORIES)]]);
-        $page = Expense::with('user:id,name')->when($filters['category'] ?? null, fn ($q, $c) => $q->where('category', $c))
+        $page = Expense::with('user:id,name')->where('branch_id', $context->branch()->id)->when($filters['category'] ?? null, fn ($q, $c) => $q->where('category', $c))
             ->latest('occurred_at')->orderByDesc('id')->paginate(30);
 
         return $this->page($page, $this->present(...));

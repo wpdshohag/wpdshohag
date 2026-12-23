@@ -78,6 +78,7 @@ final class SaleReturnService
         return $this->documents->once(SaleReturn::class, $data['client_id'], $data + ['sale' => $sale->id], function (string $hash) use ($sale, $data) {
             // Locked so two returns at once cannot take back more than was sold.
             $sale = Sale::whereKey($sale->id)->lockForUpdate()->firstOrFail();
+            $this->context->assertHere($sale->branch_id);
             if ($sale->customer_id) {
                 Customer::withTrashed()->whereKey($sale->customer_id)->lockForUpdate()->first();
             }

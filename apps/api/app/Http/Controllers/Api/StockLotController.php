@@ -7,6 +7,7 @@ use App\Models\ProductVariant;
 use App\Models\StockLot;
 use App\Services\MoneyService;
 use App\Services\ReportService;
+use App\Support\TenantContext;
 use Illuminate\Http\Request;
 
 /** Goods with an expiry date. */
@@ -22,9 +23,9 @@ class StockLotController extends Controller
         return $this->page($page, fn ($row) => (array) $row, ['today' => $reports->today()]);
     }
 
-    public function forProduct(ProductVariant $variant)
+    public function forProduct(ProductVariant $variant, TenantContext $context)
     {
-        return $this->data(StockLot::where('variant_id', $variant->id)->where('quantity', '>', 0)->orderBy('expires_on')->get()->map($this->present(...)));
+        return $this->data(StockLot::where('variant_id', $variant->id)->where('branch_id', $context->branch()->id)->where('quantity', '>', 0)->orderBy('expires_on')->get()->map($this->present(...)));
     }
 
     public function store(Request $request, ProductVariant $variant, MoneyService $money)

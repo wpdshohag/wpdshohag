@@ -25,7 +25,7 @@ class BillingController extends Controller
         return $this->data([
             'current' => ['plan' => $current['plan']->id, 'status' => $current['status'], 'ends_at' => $current['ends_at']],
             'usage' => $this->plan->usage(),
-            'plans' => Plan::orderBy('position')->get()->map(fn (Plan $p) => $p->only('id', 'name_bn', 'name_en', 'monthly_price', 'max_products', 'max_staff', 'monthly_sms', 'features')),
+            'plans' => Plan::orderBy('position')->get()->map(fn (Plan $p) => $p->only('id', 'name_bn', 'name_en', 'monthly_price', 'max_products', 'max_staff', 'monthly_sms', 'max_branches', 'monthly_questions', 'features')),
             'months' => config('dokanos.billing.months'),
             'gateways' => (object) array_map(fn ($gateway) => $gateway->describe(), $this->billing->openGateways()),
             'invoices' => $this->invoices()->with(['payments' => fn ($q) => $q->latest()])->latest()->limit(24)->get()->map($this->invoice(...)),

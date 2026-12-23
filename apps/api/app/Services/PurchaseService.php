@@ -12,7 +12,6 @@ use App\Models\PurchaseItem;
 use App\Models\Supplier;
 use App\Support\Decimal;
 use App\Support\TenantContext;
-use Brick\Math\RoundingMode;
 
 final class PurchaseService
 {
@@ -109,17 +108,7 @@ final class PurchaseService
                 ]);
                 $this->serials->receive($line['variant']->id, $line['name'], $line['serials'], $item);
                 $row = $rows[$line['variant']->id];
-                $shortValue = $this->shortageCorrection($row, $line['quantity'], $landed[$index]);
-                $this->stock->move($row, 'purchase', $line['quantity'], $landed[$index], $journal);
-                if (! $shortValue->isZero()) {
-                    $fix = $this->ledger->post('cost_correction', [
-                        Ledger::debit(Account::CostOfGoods, $shortValue),
-                        Ledger::credit(Account::Inventory, $shortValue),
-                    ], $now, $purchase, 'Cost difference on goods sold before they were received');
-                    $lastCost = $row->last_unit_cost;
-                    $this->stock->move($row, 'cost_correction', Decimal::of(0), $shortValue->negated(), $fix);
-                    $row->update(['last_unit_cost' => $lastCost]);
-                }
+                $this->stock->receive($row, 'purchase', $line['quantity'], $landed[$index], $journal, $purchase);
                 if ($line['expiresOn']) {
                     $this->lots->receive($row, $line['quantity'], $line['expiresOn'], $line['batchNo']);
                     // Some of it may already be owed to sales made below zero.
@@ -141,27 +130,5 @@ final class PurchaseService
 
             return $purchase;
         });
-    }
-
-    /**
-     * Goods sold below zero left at an estimated cost. When the real goods arrive, the difference
-     * between estimated and real cost of the short quantity belongs to cost of goods sold.
-     */
-    private function shortageCorrection($row, $quantity, $landed)
-    {
-        $onHand = Decimal::of($row->quantity);
-        if (! $onHand->isNegative()) {
-            return Decimal::money(0);
-        }
-        $short = $onHand->negated();
-        if ($quantity->isLessThan($short)) {
-            $covered = $quantity;
-            $estimated = Decimal::money(Decimal::of($row->value)->negated()->multipliedBy($covered)->dividedBy($short, 2, RoundingMode::HalfUp));
-
-            return $landed->minus($estimated);
-        }
-        $actual = $landed->multipliedBy($short)->dividedBy($quantity, 2, RoundingMode::HalfUp);
-
-        return $actual->minus(Decimal::of($row->value)->negated());
     }
 }

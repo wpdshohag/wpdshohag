@@ -18,7 +18,7 @@ class SettingController extends Controller
         return $this->data([
             ...array_fill_keys(['bkash', 'nagad'], null), ...PlatformSetting::read(ManualTransfer::SETTING, []),
             'support_phone' => PlatformSetting::read('support_phone'),
-            'plans' => Plan::orderBy('position')->get()->map(fn (Plan $p) => $p->only('id', 'name_bn', 'name_en', 'monthly_price', 'max_products', 'max_staff', 'monthly_sms')),
+            'plans' => Plan::orderBy('position')->get()->map(fn (Plan $p) => $p->only('id', 'name_bn', 'name_en', 'monthly_price', 'max_products', 'max_staff', 'monthly_sms', 'max_branches', 'monthly_questions')),
         ]);
     }
 
@@ -43,6 +43,8 @@ class SettingController extends Controller
             'max_products' => ['present', 'nullable', 'integer', 'min:1', 'max:1000000'],
             'max_staff' => ['present', 'nullable', 'integer', 'min:0', 'max:10000'],
             'monthly_sms' => ['required', 'integer', 'min:0', 'max:100000'],
+            'max_branches' => ['present', 'nullable', 'integer', 'min:1', 'max:1000'],
+            'monthly_questions' => ['required', 'integer', 'min:0', 'max:100000'],
         ]);
         $plan->fill($data);
         $changes = $plan->getDirty();

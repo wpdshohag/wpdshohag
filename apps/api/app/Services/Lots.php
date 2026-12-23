@@ -75,6 +75,22 @@ final class Lots
         }
     }
 
+    /**
+     * Goods with a date go to another branch together with their date.
+     *
+     * @param  list<array{lot: StockLot, quantity: BigDecimal}>  $takes
+     */
+    public function transfer(array $takes, Inventory $to): void
+    {
+        foreach ($takes as $take) {
+            $take['lot']->save();
+            LotMovement::create(['lot_id' => $take['lot']->id, 'type' => 'transfer_out', 'quantity' => (string) $take['quantity']->negated()]);
+            $this->receive($to, $take['quantity'], $take['lot']->expires_on->toDateString(), $take['lot']->batch_no, 'transfer_in');
+        }
+        // Some of it may already be owed to sales made below zero.
+        $this->fit($to);
+    }
+
     /** Goods of a sale come back to the lots they left, the freshest first. */
     public function putBack(string $saleItemId, BigDecimal $quantity, string $type): void
     {
