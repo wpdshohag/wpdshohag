@@ -171,7 +171,7 @@ function EraseForm({ shop, onClose }: { shop: Detail; onClose: () => void }) {
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); erase.mutate(); }}>
         <div className="space-y-2">
           <p>{w("বিক্রি, স্টক, বাকি, কেনা, খরচ, বেতন, ভ্যাটের কাগজ, আগের বন্ধ হিসাব আর আমাদের সাথে কথাবার্তা, সব মুছে যাবে। ফেরত আনার কোনো উপায় থাকবে না।", "Sales, stock, Baki, purchases, expenses, wages, VAT papers, earlier closed records and talks with us all go. There is no way back.")}</p>
-          <p className="text-ink-2">{w("থেকে যাবে: দোকান আমাদের যে টাকা দিয়েছে তার বিল, আর লোকজনের লগইন। হিসাবের কপি লাগলে মালিক যেন আগে নিজের সেটিংস থেকে ব্যাকআপ নামিয়ে রাখেন, তার জন্য দোকানটি একবার খুলে দিতে হবে।", "What stays: the bills this shop paid us, and people's logins. If the owner wants a copy, unblock the shop so they can download a backup from their settings first.")}</p>
+          <p className="text-ink-2">{w("থেকে যাবে: দোকান আমাদের যে টাকা দিয়েছে তার বিল, আর লোকজনের লগইন। হিসাবের কপি লাগলে মালিক যেন আগে নিজের \"ডেটা আনা-নেওয়া\" পাতা থেকে ব্যাকআপ নামিয়ে রাখেন, তার জন্য দোকানটি একবার খুলে দিতে হবে।", "What stays: the bills this shop paid us, and people's logins. If the owner wants a copy, unblock the shop so they can download a backup from their own Data page first.")}</p>
           {planRuns && <p className="font-medium text-khata">{w(`প্ল্যানের মেয়াদ এখনো ${fullDay(planRuns)} পর্যন্ত আছে।`, `The plan still runs until ${fullDay(planRuns)}.`)}</p>}
         </div>
         <TextField required autoComplete="off" label={w(`দোকানের নাম লিখুন: ${shop.name}`, `Type the shop's name: ${shop.name}`)} value={name} onChange={setName} />
