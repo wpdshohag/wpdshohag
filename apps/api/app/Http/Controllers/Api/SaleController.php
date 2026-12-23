@@ -6,6 +6,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Models\Sale;
+use App\Models\Worker;
 use App\Services\Audit;
 use App\Services\InstalmentService;
 use App\Services\ReportService;
@@ -63,6 +64,7 @@ class SaleController extends Controller
             'client_id' => ['required', 'uuid'],
             'customer_id' => ['nullable', 'uuid', 'prohibits:new_customer'],
             'quote_id' => ['nullable', 'uuid'],
+            'seller_id' => ['nullable', 'uuid'],
             'new_customer' => ['nullable', 'array:name,phone'],
             'new_customer.name' => ['required_with:new_customer', 'string', 'max:120'],
             'new_customer.phone' => ['required_with:new_customer', self::phoneRule()],
@@ -90,6 +92,15 @@ class SaleController extends Controller
         $sale = $this->sales->create($data);
 
         return $this->data($this->detail($sale), $sale->wasRecentlyCreated ? 201 : 200);
+    }
+
+    /** People of this branch who earn a share of their sales, for the till to choose from. Their wages stay private. */
+    public function sellers(Request $request)
+    {
+        $workers = Worker::where('is_active', true)->whereNotNull('commission_rate')
+            ->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', $this->context->branch()->id))->orderBy('name')->get();
+
+        return $this->data($workers->map(fn (Worker $w) => $w->only('id', 'name') + ['me' => $w->user_id === $request->user()->id])->all());
     }
 
     /** What the return is worth, so the shopkeeper sees the amount before handing over money. */
@@ -153,11 +164,12 @@ class SaleController extends Controller
 
     private function detail(Sale $sale): array
     {
-        $sale->load(['branch', 'customer', 'user', 'items', 'payments', 'returns.user', 'returns.items']);
+        $sale->load(['branch', 'worker:id,name', 'customer', 'user', 'items', 'payments', 'returns.user', 'returns.items']);
         $returned = app(SaleReturnService::class)->returned($sale->items->pluck('id')->all());
         $row = $this->summary($sale) + $sale->only('subtotal', 'item_discount', 'invoice_discount', 'change', 'vat') + [
             'shop' => $this->letterhead($sale->branch),
             'branch' => $sale->branch->only('id', 'name'),
+            'seller' => $sale->worker?->name,
             'customer_phone' => $sale->customer?->phone,
             'items' => $sale->items->map(fn ($i) => $i->only('id', 'name', 'unit', 'quantity', 'unit_price', 'discount', 'line_total') + ['serials' => $i->serials ?? [], 'warranty_until' => $i->warranty_until?->toDateString()] + ['returned' => $returned[$i->id]->quantity ?? '0.000'])->all(),
             'returns' => $sale->returns->map(fn ($r) => $r->only('id', 'number', 'total', 'credited', 'refunded', 'method', 'restocked', 'reason', 'occurred_at') + ['user' => $r->user->name, 'serials' => $r->items->flatMap(fn ($i) => $i->serials ?? [])->values()->all()])->all(),

@@ -120,7 +120,7 @@ export type SaleRow = {
 };
 export type Sale = SaleRow & {
   subtotal: string; item_discount: string; invoice_discount: string; change: string; vat?: string; cost?: string; customer_phone: string | null;
-  shop: Letterhead; delivery?: Delivery | null;
+  seller?: string | null; shop: Letterhead; delivery?: Delivery | null;
   items: { id: string; name: string; unit: string; quantity: string; unit_price: string; discount: string; line_total: string; returned: string; serials: string[]; warranty_until: string | null }[];
   payments: { method: Method; amount: string; reference: string | null }[];
   returns: { id: string; number: string; total: string; credited: string; refunded: string; method: Method; restocked: boolean; reason: string; occurred_at: string; user: string; serials: string[] }[];

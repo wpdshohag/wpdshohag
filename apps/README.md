@@ -39,9 +39,9 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 
 | Command | Covers | Needs |
 |---|---|---|
-| `apps/api: vendor/bin/pest` | Accounting, tenant isolation, permissions, idempotency, parallel sales, returns, cash book, staff, offline sales, import and export, sizes, expiry, serial numbers, instalments, purchase returns, plans and payments, platform panel, SMS, notices, VAT, branches and transfers, quotations, deliveries, wages, the assistant | database `dokanos_test` |
+| `apps/api: vendor/bin/pest` | Accounting, tenant isolation, permissions, idempotency, parallel sales, returns, cash book, staff, offline sales, import and export, sizes, expiry, serial numbers, instalments, purchase returns, plans and payments, platform panel, SMS, notices, VAT, branches and transfers, quotations, deliveries, wages, attendance, commission, the assistant | database `dokanos_test` |
 | `apps/web: npm test` | Exact money arithmetic, pasted tables, offline stock and sync rules | |
-| `apps/web: npm run e2e` | A shopkeeper's first day, staff, returns, cash count, sizes, expiry, IMEI, instalments, buying a plan, support, VAT, a second branch, quotation to courier settlement, wages, ready-made questions and selling without internet, in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
+| `apps/web: npm run e2e` | A shopkeeper's first day, staff, returns, cash count, sizes, expiry, IMEI, instalments, buying a plan, support, VAT, a second branch, quotation to courier settlement, wages, attendance, commission, ready-made questions and selling without internet, in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
 
 ## How the money stays right
 
@@ -57,6 +57,8 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 - **A transfer between branches** leaves one stock and enters the other at the same cost. It is never profit or loss.
 - **Money with a courier** (cash on delivery) moves from the customer's Baki to its own account when the parcel is delivered, and to cash or bank when the courier pays. The courier's charge is an expense.
 - **Wages** become a cost when they are earned, not when they are paid. An advance is money the employee owes until it is earned.
+- **Commission** is a share of the sale after discounts, returns and VAT, at the rate the seller had on that day. What is due is everything earned so far minus everything written, so a later return or a cancelled sale lowers the next commission by itself.
+- **Attendance** never changes a salary on its own. Days marked absent suggest a cut (monthly salary / days in the month, in whole taka) and the owner decides. Unmarked days and leave cost nothing.
 - **A quotation** changes no stock and no money until it is turned into a sale.
 - **No duplicates.** Each sale, purchase, payment and expense carries a client ID. Sending it again returns the first record, and the same ID with other content is refused.
 
@@ -142,7 +144,7 @@ The app role is subject to row-level security, so dump with a role that can bypa
 ## Not built yet
 
 Cancelling a purchase (goods can be returned to the supplier), a register of warranty claims, booking parcels
-through a courier's API (the courier and tracking number are typed), attendance, product images, PDF files (receipts print from the browser),
+through a courier's API (the courier and tracking number are typed), product images, PDF files (receipts print from the browser),
 native `.xlsx` files (CSV and pasting from Excel work), automatic WhatsApp (reminders open the phone's own app with the text ready),
 Mushak VAT forms and VAT paid on purchases, a direct bKash gateway, automatic renewal, notices pushed to a closed phone,
 and two-factor sign-in for the panel.

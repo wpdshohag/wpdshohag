@@ -47,7 +47,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('otp', fn (Request $request) => [
             Limit::perMinute(1)->by('otp|'.$phone($request)),
             Limit::perHour(5)->by('otp|'.$phone($request)),
-            Limit::perHour(20)->by('otp|'.$request->ip()),
+            Limit::perHour(config('dokanos.otp_hourly_per_address'))->by('otp|'.$request->ip()),
         ]);
     }
 }

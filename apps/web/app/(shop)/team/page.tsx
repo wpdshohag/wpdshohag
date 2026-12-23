@@ -162,6 +162,10 @@ function Activity() {
   const describe = ({ action, data }: Log) => {
     const key = `act.${action}` as StringKey;
     if (!(key in strings)) return action;
+    if (action === "attendance.changed") {
+      const mark = (value: unknown) => t(value ? (`time.${value}` as StringKey) : "time.erased");
+      return t(key, { name: String(data?.name), day: day(String(data?.day)), from: mark(data?.from), to: mark(data?.to) });
+    }
     return t(key, Object.fromEntries(Object.entries(data ?? {}).map(([name, value]) => [name, ["total", "expected", "counted", "amount"].includes(name) ? money(String(value)) : name === "kind" && `pay.${value}` in strings ? t(`pay.${value}` as StringKey) : String(value ?? "")])));
   };
   return (

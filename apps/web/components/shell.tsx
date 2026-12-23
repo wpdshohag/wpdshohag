@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowDownUp, BadgeCheck, Banknote, HandCoins, MessageCircleQuestion, Bell, BookUser, ChartNoAxesColumn, CircleHelp, House, Menu, Package, PackagePlus, ReceiptText, Settings, ShoppingBasket, Truck, Users, Wallet } from "lucide-react";
+import { ArrowDownUp, BadgeCheck, Banknote, CalendarCheck, HandCoins, MessageCircleQuestion, Bell, BookUser, ChartNoAxesColumn, CircleHelp, House, Menu, Package, PackagePlus, ReceiptText, Settings, ShoppingBasket, Truck, Users, Wallet } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -31,6 +31,7 @@ const items: Item[] = [
   { href: "/reports", label: "nav.reports", icon: ChartNoAxesColumn, needs: "view_reports" },
   { href: "/assistant", label: "nav.assistant", icon: MessageCircleQuestion },
   { href: "/team", label: "nav.team", icon: Users, needs: "manage_shop" },
+  { href: "/attendance", label: "nav.attendance", icon: CalendarCheck, needs: "mark_attendance" },
   { href: "/payroll", label: "nav.payroll", icon: HandCoins, needs: "manage_payroll" },
   { href: "/data", label: "nav.data", icon: ArrowDownUp, needs: "manage_shop" },
   { href: "/plan", label: "nav.subscription", icon: BadgeCheck, needs: "manage_shop" },

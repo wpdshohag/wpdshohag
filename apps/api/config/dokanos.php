@@ -3,6 +3,8 @@
 return [
     // log (local only), screen (test sites only), sms or none. See OtpService.
     'otp_driver' => env('OTP_DRIVER', 'none'),
+    // One internet address asks for at most this many codes an hour.
+    'otp_hourly_per_address' => (int) env('OTP_HOURLY_PER_ADDRESS', 20),
 
     'billing' => [
         'trial_plan' => 'business',

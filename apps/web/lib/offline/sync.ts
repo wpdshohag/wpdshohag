@@ -1,5 +1,5 @@
 import { api, ApiError, isUnreachable, type Me, type Page, type Party, type Product, type Sale } from "../api";
-import { loadSnapshot, putQueued, queuedSales, removeQueued, saveSnapshot, snapshotKey, type Place, type QueuedSale } from "./store";
+import { loadSnapshot, putQueued, queuedSales, removeQueued, saveSnapshot, snapshotKey, type Place, type QueuedSale, type Seller } from "./store";
 
 /** Protocol: apps/docs/offline-sync.md. */
 const KEEP_SENT = 24 * 3600_000;
@@ -76,13 +76,14 @@ export async function refreshSnapshot(place: Place, mayPickCustomers: boolean, f
   if (!force && old && Date.now() - old.at < REFRESH_AFTER) return;
   const at = Date.now();
   const from = { shop: place.shopId, branch: place.branchId };
-  const [products, customers, categories, shop] = await Promise.all([
+  const [products, customers, categories, shop, sellers] = await Promise.all([
     allPages<Product>("products?sort=popular", 500, from),
     mayPickCustomers ? allPages<Party>("customers", 200, from) : [],
     api<{ data: { id: string; name: string }[] }>("GET", "categories", undefined, from),
     api<{ data: { letterhead: Sale["shop"] } }>("GET", "shop", undefined, from),
+    api<{ data: Seller[] }>("GET", "sellers", undefined, from),
   ]);
   // Buying prices are not needed at the till, so they do not stay on the device.
   for (const product of products) { delete product.stock_value; delete product.average_cost; }
-  await saveSnapshot({ key: snapshotKey(place), at, products, customers, categories: categories.data, shop: shop.data.letterhead });
+  await saveSnapshot({ key: snapshotKey(place), at, products, customers, categories: categories.data, shop: shop.data.letterhead, sellers: sellers.data });
 }

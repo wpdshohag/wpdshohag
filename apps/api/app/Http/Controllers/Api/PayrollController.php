@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
+use App\Models\Membership;
 use App\Models\PayEntry;
 use App\Models\Worker;
+use App\Services\AttendanceService;
 use App\Services\Audit;
+use App\Services\CommissionService;
 use App\Services\PayrollService;
 use App\Services\ReportService;
 use App\Support\Decimal;
@@ -17,7 +20,7 @@ use Illuminate\Validation\Rule;
 /** The people a shop pays, their salaries, advances and what is still owed to them. */
 class PayrollController extends Controller
 {
-    public function __construct(private TenantContext $context, private PayrollService $payroll, private Audit $audit) {}
+    public function __construct(private TenantContext $context, private PayrollService $payroll, private AttendanceService $attendance, private CommissionService $commission, private Audit $audit) {}
 
     public function index(Request $request, ReportService $reports)
     {
@@ -28,20 +31,33 @@ class PayrollController extends Controller
         $balances = $entries()->selectRaw('worker_id, '.PayEntry::BALANCE.' AS balance')->pluck('balance', 'worker_id');
         $salaries = $entries()->where('kind', 'salary')->where('month', "{$month}-01")->selectRaw('worker_id, sum(amount)::text AS amount')->pluck('amount', 'worker_id');
 
+        $ids = $workers->pluck('id');
+        $days = $this->attendance->month($month, $ids);
+        $commissions = $this->commission->due($ids);
+
         return response()->json([
             'data' => $workers->map(fn (Worker $w) => $this->present($w) + [
                 'balance' => (string) Decimal::money($balances[$w->id] ?? 0), 'salary_written' => $salaries[$w->id] ?? null,
+                'commission_due' => (string) $commissions[$w->id], 'cut' => (string) $this->attendance->cut($w, $month, $days[$w->id]), 'attendance' => $this->counts($days[$w->id]),
             ]),
-            'meta' => ['month' => $month, 'this_month' => substr($today, 0, 7)],
+            'meta' => ['month' => $month, 'this_month' => substr($today, 0, 7), 'logins' => $this->logins()],
         ]);
     }
 
-    public function show(string $worker)
+    public function show(string $worker, ReportService $reports)
     {
         $worker = $this->find($worker);
         $page = PayEntry::with('user:id,name')->where('worker_id', $worker->id)->latest('occurred_at')->orderByDesc('created_at')->paginate(30);
 
-        return $this->page($page, $this->entry(...), ['worker' => $this->present($worker->load('branch')) + ['balance' => (string) $this->payroll->balance($worker->id)]]);
+        $id = collect([$worker->id]);
+        $month = substr($reports->today(), 0, 7);
+
+        return $this->page($page, $this->entry(...), [
+            'worker' => $this->present($worker->load('branch')) + ['balance' => (string) $this->payroll->balance($worker->id)],
+            'month' => ['month' => $month, 'sold' => (string) Decimal::money($this->commission->sold($id, $month)[$worker->id] ?? 0), 'attendance' => $this->counts($this->attendance->month($month, $id)[$worker->id])],
+            'commission_due' => (string) $this->commission->due($id)[$worker->id],
+            'logins' => $this->logins(),
+        ]);
     }
 
     public function store(Request $request)
@@ -57,7 +73,7 @@ class PayrollController extends Controller
     {
         $worker = $this->find($worker);
         $this->normalizePhone($request);
-        $worker->fill($request->validate($this->rules('sometimes') + ['is_active' => ['sometimes', 'boolean']]));
+        $worker->fill($request->validate($this->rules('sometimes', $worker) + ['is_active' => ['sometimes', 'boolean']]));
         $changes = $worker->getDirty();
         $worker->save();
         if ($changes) {
@@ -89,7 +105,9 @@ class PayrollController extends Controller
             'month' => ['required', 'date_format:Y-m'],
             'people' => ['required', 'array', 'min:1', 'max:200'],
             'people.*.client_id' => ['required', 'uuid', 'distinct'],
-            'people.*.worker_id' => ['required', 'uuid', 'distinct'],
+            'people.*.worker_id' => ['required', 'uuid'],
+            'people.*.kind' => ['nullable', 'in:salary,commission'],
+            'people.*.note' => ['nullable', 'string', 'max:255'],
             'people.*.amount' => ['required', ...self::MONEY, 'gt:0'],
         ]);
 
@@ -104,12 +122,24 @@ class PayrollController extends Controller
         return $this->data($this->entry($this->payroll->reverse($entry, $data['reason'])));
     }
 
+    /** @return list<array{id: string, name: string}> */
+    private function logins(): array
+    {
+        return Membership::with('user:id,name')->where('tenant_id', $this->context->tenant()->id)->usable()->get()
+            ->map(fn (Membership $m) => $m->user->only('id', 'name'))->sortBy('name')->values()->all();
+    }
+
+    private function counts(array $month): array
+    {
+        return array_diff_key($month, ['days' => 0]);
+    }
+
     private function find(string $id): Worker
     {
         return $this->payroll->workers()->findOrFail($id);
     }
 
-    private function rules(string $presence): array
+    private function rules(string $presence, ?Worker $worker = null): array
     {
         return [
             'name' => [$presence, 'string', 'max:120'],
@@ -117,6 +147,9 @@ class PayrollController extends Controller
             'job' => ['nullable', 'string', 'max:80'],
             'monthly_salary' => [$presence, ...self::MONEY],
             'joined_on' => ['nullable', 'date_format:Y-m-d'],
+            'commission_rate' => ['nullable', ...self::MONEY, 'gt:0', 'max:100'],
+            'user_id' => ['nullable', 'uuid', Rule::exists('tenant_user_memberships', 'user_id')->where('tenant_id', $this->context->tenant()->id),
+                Rule::unique('workers', 'user_id')->where('tenant_id', $this->context->tenant()->id)->ignore($worker)],
             'branch_id' => [$this->context->everyBranch() ? 'nullable' : $presence, 'uuid', Rule::exists('branches', 'id')->where('tenant_id', $this->context->tenant()->id),
                 Rule::when(! $this->context->everyBranch(), Rule::in([$this->context->branch()->id]))],
         ];
@@ -124,7 +157,7 @@ class PayrollController extends Controller
 
     private function present(Worker $worker): array
     {
-        return $worker->only('id', 'name', 'phone', 'job', 'monthly_salary', 'is_active') + ['joined_on' => $worker->joined_on?->toDateString(), 'branch' => $worker->branch?->only('id', 'name')];
+        return $worker->only('id', 'name', 'phone', 'job', 'monthly_salary', 'commission_rate', 'user_id', 'is_active') + ['joined_on' => $worker->joined_on?->toDateString(), 'branch' => $worker->branch?->only('id', 'name')];
     }
 
     private function entry(PayEntry $entry): array

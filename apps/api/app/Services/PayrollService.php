@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class PayrollService
 {
-    public function __construct(private TenantContext $context, private Documents $documents, private Ledger $ledger, private ReportService $reports, private Audit $audit) {}
+    public function __construct(private TenantContext $context, private Documents $documents, private Ledger $ledger, private ReportService $reports, private CommissionService $commission, private Audit $audit) {}
 
     /** @param array{client_id: string, kind: string, amount: string, month?: ?string, method?: ?string, note?: ?string, allow_advance?: ?bool} $data */
     public function write(Worker $worker, array $data): PayEntry
@@ -35,6 +35,9 @@ final class PayrollService
             if ($isPayment && ! ($data['allow_advance'] ?? false) && $amount->isGreaterThan($owed = $this->balance($worker->id))) {
                 throw new DomainRuleException('more_than_earned', 'This is more than the wages owed.', 409, ['owed' => (string) $owed]);
             }
+            if ($data['kind'] === 'commission' && ! $amount->isEqualTo($due = $this->commission->due(collect([$worker->id]))[$worker->id])) {
+                throw new DomainRuleException('commission_changed', "The commission of {$worker->name} has changed.", 409, ['name' => $worker->name, 'due' => (string) $due]);
+            }
             $zone = $this->context->tenant()->timezone;
             $monthEnd = $month ? CarbonImmutable::parse($month, $zone)->endOfMonth()->utc() : null;
             $at = $monthEnd && $monthEnd->isPast() ? $monthEnd : now();
@@ -47,7 +50,7 @@ final class PayrollService
                 'amount' => (string) $amount, 'method' => $method, 'note' => $data['note'] ?? null, 'status' => 'posted', 'occurred_at' => $at,
             ]);
             [$type, $debit, $credit] = match ($data['kind']) {
-                'salary', 'bonus' => ['wages_earned', Account::Expense, Account::Wages],
+                'salary', 'commission', 'bonus' => ['wages_earned', Account::Expense, Account::Wages],
                 'deduction' => ['wages_cut', Account::Wages, Account::Expense],
                 'payment' => ['wages_paid', Account::Wages, $method?->account()],
             };
@@ -61,16 +64,16 @@ final class PayrollService
     }
 
     /**
-     * Writes one month's salary for several people, or for none of them.
+     * Writes one month's salaries and the commissions earned so far, for everyone named or for none of them.
      *
-     * @param  list<array{client_id: string, worker_id: string, amount: string}>  $people
+     * @param  list<array{client_id: string, worker_id: string, kind?: string, amount: string, note?: ?string}>  $people
      */
     public function run(string $month, array $people): int
     {
         return DB::transaction(function () use ($month, $people) {
             foreach ($people as $person) {
                 $worker = $this->workers()->whereKey($person['worker_id'])->first() ?? throw new DomainRuleException('worker_not_found', 'This person was not found.', 404);
-                $this->write($worker, ['client_id' => $person['client_id'], 'kind' => 'salary', 'month' => $month, 'amount' => $person['amount']]);
+                $this->write($worker, ['client_id' => $person['client_id'], 'kind' => $person['kind'] ?? 'salary', 'month' => $month, 'amount' => $person['amount'], 'note' => $person['note'] ?? null]);
             }
 
             return count($people);

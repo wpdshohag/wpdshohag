@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AssistantController;
+use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\BranchController;
@@ -129,6 +130,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('sales', [SaleController::class, 'index']);
             Route::get('sales/{sale}', [SaleController::class, 'show']);
             Route::post('sales', [SaleController::class, 'store']);
+            Route::get('sellers', [SaleController::class, 'sellers']);
         });
         Route::middleware('can.shop:sell')->group(function () {
             Route::get('quotes', [QuoteController::class, 'index']);
@@ -177,6 +179,12 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('purchases/{purchase}/returns', [PurchaseController::class, 'return']);
         });
         Route::post('suppliers/{supplier}/payments', [PartyController::class, 'paySupplier'])->middleware('can.shop:pay_suppliers');
+
+        Route::middleware('can.shop:mark_attendance')->group(function () {
+            Route::get('attendance', [AttendanceController::class, 'day']);
+            Route::put('attendance', [AttendanceController::class, 'mark']);
+            Route::get('attendance/month', [AttendanceController::class, 'month']);
+        });
 
         Route::middleware('can.shop:manage_payroll')->prefix('payroll')->group(function () {
             Route::get('/', [PayrollController::class, 'index']);

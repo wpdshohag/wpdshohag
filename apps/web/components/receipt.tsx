@@ -93,7 +93,7 @@ export function Receipt() {
         <div className="mt-4 border-y border-dashed border-current/40 py-2 text-sm">
           <p className={row}><span>{sale.number}</span><span className="num">{day(sale.occurred_at)}, {time(sale.occurred_at)}</span></p>
           <p className={row}><span>{t("pos.customer")}</span><span>{sale.customer?.name ?? t("common.walkin")}</span></p>
-          <p className={row}><span>{t("receipt.served")}</span><span>{sale.cashier}</span></p>
+          <p className={row}><span>{t("receipt.served")}</span><span>{sale.seller ?? sale.cashier}</span></p>
         </div>
         <ul className="py-2">
           {sale.items.map((item) => (
