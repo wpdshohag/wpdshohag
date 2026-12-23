@@ -73,8 +73,22 @@ test("a shop pays for a plan, asks for help and charges VAT", async ({ page, bro
   await field(admin, "উত্তর").fill("তার খুলে আবার লাগান।");
   await click(admin, "উত্তর দিন");
   await expect(admin.getByRole("listitem").filter({ hasText: "তার খুলে আবার লাগান।" })).toBeVisible();
-  await page.goto("/notices");
-  await page.getByRole("link", { name: /প্রিন্টার/ }).click();
+  await page.goto("/");
+  await click(page, /^খবর/);
+  const news = page.getByRole("dialog", { name: "খবর" });
+  await news.getByRole("button", { name: /টাকা|৳৫৯৭/ }).first().click();
+  await expect(news).toContainText("প্ল্যান চলবে");
+  await expect(news.getByRole("link", { name: "প্ল্যান ও বিল দেখুন" })).toBeVisible();
+  await click(page, "সব খবর");
+  await news.getByRole("button", { name: /প্রিন্টার/ }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await page.keyboard.press("Escape");
+  await expect(news).toBeHidden();
+  await expect(page.getByRole("button", { name: "খবর", exact: true })).toBeFocused();
+  await click(page, "খবর");
+  await news.getByRole("button", { name: /প্রিন্টার/ }).click();
+  await news.getByRole("link", { name: "উত্তর পড়ুন" }).click();
+  await expect(news).toBeHidden();
   await click(page, new RegExp(`প্রিন্টার ${mark}`));
   await expect(page.getByText("তার খুলে আবার লাগান।")).toBeVisible();
 

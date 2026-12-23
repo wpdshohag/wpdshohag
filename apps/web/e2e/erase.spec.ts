@@ -4,7 +4,7 @@ import { call, click, field, openShop } from "./helpers";
 /** The platform erases a shop that was made for this test. */
 test("a shop is erased only after it is blocked and its name is typed", async ({ page, browser, isMobile }) => {
   const problems: string[] = [];
-  const mark = isMobile ? "51" : "52";
+  const mark = isMobile ? "61" : "62";
   const name = `মুছব ${mark}`;
   await openShop(page, `017990000${mark}`, `মালিক ${mark}`);
   await call(page, "PATCH", "shop", { name });
