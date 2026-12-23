@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { call, click, field, openShop, password } from "./helpers";
 
 test("an owner keeps a backup, resets the shop, brings the backup back and returns to earlier records", async ({ page, browser }, info) => {
-  const phone = info.project.name === "phone" ? "01755000051" : "01755000052";
+  const phone = info.project.name === "phone" ? "01755000061" : "01755000062";
   await openShop(page, phone, "রহিম মিয়া");
   await call(page, "POST", "customers", { name: "রিনা আক্তার", phone: "01711111112", opening_balance: "1200" });
 
