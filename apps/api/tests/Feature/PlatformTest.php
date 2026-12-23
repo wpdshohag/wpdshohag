@@ -1,7 +1,10 @@
 <?php
 
 use App\Models\PlatformAdmin;
+use App\Models\PlatformSetting;
+use App\Services\ShopBackup;
 use App\Support\TenantContext;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -208,4 +211,108 @@ test('ADM-9: a shop counts once on each day it is used, also after it opened new
     $admin('GET', 'shops')->assertJsonPath('data.*.id', [$idle->id, $books])->assertJsonPath('data.1.created_at', '2027-02-09T06:00:00.000000Z');
     $admin('GET', "shops/{$idle->id}")->assertJsonPath('data.days_used', []);
     $admin('GET', 'waiting')->assertExactJson(['data' => ['payments' => 0, 'tickets' => 0]]);
+});
+
+/** How many rows each shop table holds for the given books, whatever the row security says. */
+function rowsOf(array $books): array
+{
+    $rows = [];
+    foreach ([...ShopBackup::TABLES, ...ShopBackup::LEFT_OUT] as $table) {
+        foreach ($books as $id) {
+            $rows[$table] = ($rows[$table] ?? 0) + TenantContext::asPlatform(fn () => TenantContext::within($id, fn () => DB::table($table)->where('tenant_id', $id)->count()));
+        }
+    }
+
+    return array_filter($rows);
+}
+
+test('ADM-10: a blocked shop can be erased for good, with its closed books, and no other shop loses anything', function () {
+    PlatformSetting::write('transfer_numbers', ['bkash' => '01700000000', 'nagad' => null]);
+    $trade = function (Shop $shop, string $transaction) {
+        $rice = $shop->product();
+        $shop->sell($rice, '2', ['customer_id' => $shop->customer()['id']])->assertCreated();
+        $shop->post('support', ['subject' => 'Printer', 'body' => 'Help'])->assertCreated();
+
+        return $shop->post('billing/pay', ['plan' => 'starter', 'months' => 1, 'gateway' => 'transfer', 'channel' => 'bkash', 'sender' => '01711111111', 'transaction_id' => $transaction])->assertCreated()->json('data.payment.id');
+    };
+    $shop = shop(['name' => 'Karim Store', 'phone' => '01710000000', 'address' => 'Mirpur']);
+    $staff = $shop->as('cashier');
+    DB::table('users')->where('id', $staff->user->id)->update(['managed_by' => $shop->id]);
+    $payment = $trade($shop, 'ERASE12345');
+    $admin = platformAdmin();
+    $admin('POST', "payments/{$payment}/review", ['received' => true])->assertOk();
+    $new = new Shop($shop->post('shop/reset', ['password' => 'secret-pass'])->assertSuccessful()->json('data.id'), $shop->user);
+    $new->sell($new->product(), '1', ['payments' => [['method' => 'cash', 'amount' => '102']]])->assertCreated();
+    $other = shop(['name' => 'Karim Store']);
+    $trade($other, 'OTHER12345');
+    $kept = rowsOf([$other->id]);
+
+    $income = $admin('GET', 'overview')->json('data.income.this_month');
+    $erase = fn (array $data = []) => $admin('POST', "shops/{$new->id}/erase", $data + ['name' => 'Karim Store', 'reason' => 'Asked by the owner', 'password' => 'a-long-password']);
+    $erase()->assertStatus(409)->assertJsonPath('code', 'shop_not_blocked');
+    $admin('POST', "shops/{$new->id}/block", ['reason' => 'Leaving'])->assertOk();
+    $erase(['password' => 'wrong'])->assertStatus(422)->assertJsonPath('code', 'password_wrong');
+    $erase(['name' => 'Karim'])->assertStatus(422)->assertJsonPath('code', 'shop_name_differs');
+    $erase(['reason' => ''])->assertStatus(422);
+    $admin('POST', "shops/{$shop->id}/erase", ['name' => 'Karim Store', 'reason' => 'Closed books', 'password' => 'a-long-password'])->assertNotFound();
+    expect(rowsOf([$shop->id, $new->id]))->toHaveKeys(['sales', 'ledger_entries', 'audit_logs', 'support_messages', 'subscriptions']);
+
+    $this->travel(6)->minutes(); // Five tries in five minutes.
+    $erase()->assertNoContent();
+
+    // Only our own bill and log are left, and they do not say who sent the money.
+    $left = rowsOf([$shop->id, $new->id]);
+    expect(array_keys($left))->toEqualCanonicalizing(['subscription_invoices', 'subscription_payments', 'platform_events'])->and($left['subscription_payments'])->toBe(1);
+    $bill = TenantContext::asPlatform(fn () => DB::table('subscription_payments')->where('transaction_id', 'ERASE12345')->first());
+    expect($bill->sender)->toBeNull()->and($bill->status)->toBe('paid');
+    foreach (DB::table('tenants')->whereIn('id', [$shop->id, $new->id])->get() as $row) {
+        expect([$row->name, $row->phone, $row->address, $row->blocked_reason])->toBe(['মুছে ফেলা দোকান', null, null, null])->and($row->erased_at)->not->toBeNull();
+    }
+    expect(rowsOf([$other->id]))->toBe($kept);
+    $other->assertBooksAgree();
+
+    // The panel no longer opens it, and remembers who erased what.
+    $admin('GET', "shops/{$new->id}")->assertNotFound();
+    $admin('POST', "shops/{$new->id}/unblock")->assertNotFound();
+    $erase()->assertNotFound();
+    $admin('GET', 'shops')->assertJsonPath('data.*.id', [$other->id]);
+    $admin('GET', 'events')->assertJsonPath('data.0.action', 'shop.erased')->assertJsonPath('data.0.shop', null)
+        ->assertJsonPath('data.0.data.name', 'Karim Store')->assertJsonPath('data.0.data.reason', 'Asked by the owner')->assertJsonPath('data.0.data.sales', 2);
+    $admin('GET', 'overview')->assertOk()->assertJsonPath('data.income.this_month', $income)->assertJsonPath('data.shops', 1);
+    expect(collect($admin('GET', 'payments?status=paid')->assertOk()->json('data'))->firstWhere('transaction_id', 'ERASE12345')['shop'])->toBeNull();
+
+    // The people keep their accounts. A new shop of the same owner gets no second free trial, and the transfer cannot pay again.
+    $new->get('products')->assertForbidden();
+    $this->app['auth']->forgetGuards();
+    expect($this->actingAs($staff->user->fresh(), 'web')->getJson('/api/v1/auth/me')->assertOk()->json('data.shops'))->toBe([]);
+    $again = shop([], $shop->user);
+    $again->get('shop')->assertJsonPath('data.plan.status', 'free');
+    $again->post('billing/pay', ['plan' => 'starter', 'months' => 1, 'gateway' => 'transfer', 'channel' => 'bkash', 'sender' => '01711111111', 'transaction_id' => 'ERASE12345'])->assertJsonPath('code', 'transaction_used');
+});
+
+test('ADM-10: a payment that waits for us stops the erasing', function () {
+    PlatformSetting::write('transfer_numbers', ['bkash' => '01700000000', 'nagad' => null]);
+    $shop = shop();
+    $payment = $shop->post('billing/pay', ['plan' => 'starter', 'months' => 1, 'gateway' => 'transfer', 'channel' => 'bkash', 'sender' => '01711111111', 'transaction_id' => 'WAIT123456'])->json('data.payment.id');
+    $admin = platformAdmin();
+    $admin('POST', "shops/{$shop->id}/block", ['reason' => 'Leaving'])->assertOk();
+    $erase = fn () => $admin('POST', "shops/{$shop->id}/erase", ['name' => 'Rahman Store', 'reason' => 'Test', 'password' => 'a-long-password']);
+    $erase()->assertStatus(409)->assertJsonPath('code', 'payment_open');
+    $admin('POST', "payments/{$payment}/review", ['received' => false, 'note' => 'Not found'])->assertOk();
+    $erase()->assertNoContent();
+    expect(array_keys(rowsOf([$shop->id])))->toBe(['platform_events']);
+});
+
+test('ADM-10: outside of it no record of a shop can be removed, and the platform log never', function () {
+    $shop = shop();
+    $shop->sell($shop->product(), '1', ['payments' => [['method' => 'cash', 'amount' => '102']]])->assertCreated();
+    $admin = platformAdmin();
+    $admin('POST', "shops/{$shop->id}/days", ['plan' => 'starter', 'days' => 5, 'reason' => 'Gift'])->assertOk();
+    $delete = fn (string $table) => fn () => $shop->inside(fn () => TenantContext::asPlatform(fn () => DB::transaction(fn () => DB::table($table)->where('tenant_id', $shop->id)->delete())));
+    expect($delete('ledger_entries'))->toThrow(QueryException::class, 'append-only');
+    DB::select("SELECT set_config('app.erase_shop', ?, true)", [(string) Str::uuid()]);
+    expect($delete('ledger_entries'))->toThrow(QueryException::class, 'append-only');
+    DB::select("SELECT set_config('app.erase_shop', ?, true)", [$shop->id]);
+    expect($delete('platform_events'))->toThrow(QueryException::class, 'append-only');
+    expect(fn () => $shop->inside(fn () => DB::transaction(fn () => DB::table('ledger_entries')->update(['debit' => 1]))))->toThrow(QueryException::class, 'append-only');
 });

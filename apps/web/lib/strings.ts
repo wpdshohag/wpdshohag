@@ -236,6 +236,7 @@ export const strings = {
   "limit.products": ["পণ্য", "products"], "limit.staff": ["কর্মচারী", "employees"], "limit.sms": ["SMS", "SMS"],
   "error.plan_limit": ["আপনার প্ল্যানে {limit}টির বেশি {what} হয় না।", "Your plan allows {limit} {what}."],
   "error.gateway_unreachable": ["পেমেন্ট সেবা সাড়া দেয়নি। একটু পরে আবার চেষ্টা করুন।", "The payment service did not answer. Try again shortly."], "error.gateway_not_ready": ["এভাবে টাকা দেওয়া এখন বন্ধ।", "This way of paying is closed now."],
+  "error.shop_not_blocked": ["আগে দোকানটি বন্ধ করুন, তারপর মুছুন।", "Block the shop first, then erase it."], "error.shop_name_differs": ["দোকানের নাম মিলছে না। পাতাটি আবার খুলে দেখুন।", "The shop has another name now. Reload the page."], "error.payment_open": ["এই দোকানের একটি পেমেন্ট এখনো যাচাই হয়নি। আগে টাকার পাতা থেকে সেটি শেষ করুন।", "A payment of this shop is not settled yet. Finish it on the payments page first."],
   "error.transaction_used": ["এই Transaction ID আগেই দেওয়া হয়েছে।", "This transaction ID was already given."], "error.shop_blocked": ["দোকানটি DokanOS বন্ধ রেখেছে। আমাদের সাথে যোগাযোগ করুন।", "DokanOS has closed this shop. Contact us."],
   "error.sms_failed": ["SMS যায়নি। WhatsApp বা ফোনের SMS দিয়ে পাঠান।", "The SMS was not sent. Use WhatsApp or your phone."], "error.code_not_sent": ["কোডের SMS যায়নি। নম্বরটা দেখে একটু পরে আবার চেষ্টা করুন।", "The code could not be sent. Check the number and try again in a while."], "error.nothing_to_remind": ["বাকি বা মোবাইল নম্বর নেই।", "There is no due or no number."],
 

@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useDeferredValue, useState } from "react";
 import { CareList, Contact } from "@/components/admin/care";
 import { Events } from "@/components/admin/events";
+import { PasswordField } from "@/components/password";
 import { useToast } from "@/components/providers";
 import { Button, Choice, Dialog, Empty, ErrorNote, Loading, LoadError, NumberField, PageHead, Pager, ReasonDialog, SearchBox, SelectField, Tag, TextField } from "@/components/ui";
 import { useWords, type AdminEvent, type AdminShop, type PlanName } from "@/lib/admin";
@@ -72,7 +73,7 @@ function ShopDetail({ id }: { id: string }) {
   const { w, t, money, day, fullDay, planName, count } = useWords();
   const router = useRouter();
   const toast = useToast();
-  const [dialog, setDialog] = useState<"days" | "block" | null>(null);
+  const [dialog, setDialog] = useState<"days" | "block" | "erase" | null>(null);
   const view = useQuery({ queryKey: ["admin", "shop", id], queryFn: () => api<{ data: Detail }>("GET", `admin/shops/${id}`).then((r) => r.data) });
   const done = { onSuccess: () => { setDialog(null); toast(w("সেভ হয়েছে", "Saved")); } };
   const block = useSave((reason: string) => api("POST", `admin/shops/${id}/block`, { reason }), done);
@@ -127,6 +128,12 @@ function ShopDetail({ id }: { id: string }) {
           {shop.events.length === 0 ? <p className="py-3 text-ink-2">{w("কিছু করা হয়নি।", "Nothing yet.")}</p> : <Events events={shop.events} />}
         </section>
       </div>
+      <section className="mx-4 mt-12 max-w-2xl border-t border-khata pt-4 lg:mx-8">
+        <h2 className="text-lg font-semibold text-khata">{w("চিরতরে মুছে ফেলা", "Erase for good")}</h2>
+        <p className="mt-1 mb-3 text-ink-2">{shop.is_blocked ? w("দোকানের সব হিসাব মুছে যাবে। আর কোনোভাবে ফেরত আনা যাবে না।", "All records of the shop go. Nothing can bring them back.") : w("আগে দোকানটি বন্ধ করতে হবে। বন্ধ থাকলে সব হিসাব থেকে যায়, আর যেকোনো সময় খুলে দেওয়া যায়।", "Block the shop first. A blocked shop keeps all its records and can be opened again at any time.")}</p>
+        <Button className="text-khata" disabled={!shop.is_blocked} onClick={() => setDialog("erase")}>{w("দোকানটি মুছে ফেলুন", "Erase this shop")}</Button>
+      </section>
+      {dialog === "erase" && <EraseForm shop={shop} onClose={() => setDialog(null)} />}
       {dialog === "days" && <DaysForm shop={shop} onClose={() => setDialog(null)} />}
       {dialog === "block" && <ReasonDialog title={w("দোকান বন্ধ করুন", "Block shop")} body={w("দোকানের কেউ আর ঢুকতে পারবেন না। ডেটা মোছা হবে না, পরে আবার খুলে দেওয়া যাবে।", "Nobody from this shop can enter any more. No data is deleted, and you can unblock it later.")} label={w("কারণ", "Reason")} action={w("দোকান বন্ধ করুন", "Block shop")} busy={block.isPending} error={block.error} onClose={() => setDialog(null)} onConfirm={(reason) => block.mutate(reason)} />}
     </>
@@ -145,6 +152,35 @@ function DaysUsed({ days, since, joined }: { days: string[]; since: string | nul
       <p className="mb-2"><strong className="font-semibold">{w(`${count(counted)} দিনের ${count(used.size)} দিন ব্যবহার করেছে`, `Used on ${used.size} of ${counted} days`)}</strong> <span className="text-sm text-ink-2">{counted < 30 && w(`${day(from)} থেকে গোনা`, `counted from ${day(from)}`)}</span></p>
       <div aria-hidden className="flex gap-0.5">{all.map((date) => <span key={date} title={day(date)} className={clsx("h-6 w-2 rounded-[2px] sm:w-2.5", used.has(date) ? "bg-green" : date < from ? "border border-line" : "bg-line-strong")} />)}</div>
     </div>
+  );
+}
+
+const plain = (name: string) => name.normalize("NFC").replace(/\s+/g, " ").trim();
+
+function EraseForm({ shop, onClose }: { shop: Detail; onClose: () => void }) {
+  const { w, fullDay } = useWords();
+  const router = useRouter();
+  const toast = useToast();
+  const [name, setName] = useState("");
+  const [reason, setReason] = useState("");
+  const [password, setPassword] = useState("");
+  const erase = useSave(() => api("POST", `admin/shops/${shop.id}/erase`, { name: shop.name, reason: reason.trim(), password }), { onSuccess: () => { toast(w("দোকানটি মুছে ফেলা হয়েছে", "The shop is erased")); router.replace("/admin/shops"); } });
+  const planRuns = (shop.plan.status === "active" || shop.plan.status === "grace") && shop.plan.ends_at;
+  return (
+    <Dialog title={w("দোকানটি চিরতরে মুছবেন?", "Erase this shop for good?")} onClose={onClose}>
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); erase.mutate(); }}>
+        <div className="space-y-2">
+          <p>{w("বিক্রি, স্টক, বাকি, কেনা, খরচ, বেতন, ভ্যাটের কাগজ, আগের বন্ধ হিসাব আর আমাদের সাথে কথাবার্তা, সব মুছে যাবে। ফেরত আনার কোনো উপায় থাকবে না।", "Sales, stock, Baki, purchases, expenses, wages, VAT papers, earlier closed records and talks with us all go. There is no way back.")}</p>
+          <p className="text-ink-2">{w("থেকে যাবে: দোকান আমাদের যে টাকা দিয়েছে তার বিল, আর লোকজনের লগইন। হিসাবের কপি লাগলে মালিক যেন আগে নিজের সেটিংস থেকে ব্যাকআপ নামিয়ে রাখেন, তার জন্য দোকানটি একবার খুলে দিতে হবে।", "What stays: the bills this shop paid us, and people's logins. If the owner wants a copy, unblock the shop so they can download a backup from their settings first.")}</p>
+          {planRuns && <p className="font-medium text-khata">{w(`প্ল্যানের মেয়াদ এখনো ${fullDay(planRuns)} পর্যন্ত আছে।`, `The plan still runs until ${fullDay(planRuns)}.`)}</p>}
+        </div>
+        <TextField required autoComplete="off" label={w(`দোকানের নাম লিখুন: ${shop.name}`, `Type the shop's name: ${shop.name}`)} value={name} onChange={setName} />
+        <TextField required label={w("কেন মুছছেন", "Why")} value={reason} onChange={setReason} maxLength={255} />
+        <PasswordField label={w("আপনার অ্যাডমিন পাসওয়ার্ড", "Your panel password")} autoComplete="current-password" value={password} onChange={setPassword} />
+        <ErrorNote error={erase.error} />
+        <Button type="submit" look="danger" className="w-full" busy={erase.isPending} disabled={plain(name) !== plain(shop.name) || !reason.trim() || !password}>{w("চিরতরে মুছে ফেলুন", "Erase for good")}</Button>
+      </form>
+    </Dialog>
   );
 }
 

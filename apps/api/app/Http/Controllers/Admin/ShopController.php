@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\DomainRuleException;
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Models\PlatformEvent;
@@ -12,8 +13,11 @@ use App\Services\Billing\BillingService;
 use App\Services\Billing\Entitlements;
 use App\Services\PlatformFigures;
 use App\Services\PlatformLog;
+use App\Services\ShopEraser;
 use App\Support\Phone;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
 /** Shops as customers of the platform. Their sales, stock and khata are out of reach here on purpose. */
@@ -49,7 +53,7 @@ class ShopController extends Controller
 
     public function show(string $shop)
     {
-        $tenant = Tenant::with(['owner:id,name,phone', 'firstBooks:id,created_at'])->findOrFail($shop);
+        $tenant = Tenant::with(['owner:id,name,phone', 'firstBooks:id,created_at'])->kept()->findOrFail($shop);
 
         return $this->data($this->present($tenant) + [
             'address' => $tenant->address, 'phone' => $tenant->phone, 'blocked_reason' => $tenant->blocked_reason,
@@ -63,7 +67,7 @@ class ShopController extends Controller
 
     public function grant(Request $request, string $shop, BillingService $billing)
     {
-        Tenant::findOrFail($shop);
+        Tenant::query()->kept()->findOrFail($shop);
         $data = $request->validate([
             'plan' => ['required', 'string', Rule::exists('plans', 'id')->whereNot('id', Plan::FREE)],
             'days' => ['required', 'integer', 'min:1', 'max:365'],
@@ -78,7 +82,7 @@ class ShopController extends Controller
     public function block(Request $request, string $shop)
     {
         $data = $request->validate(['reason' => ['required', 'string', 'max:255']]);
-        Tenant::findOrFail($shop)->forceFill(['blocked_at' => now(), 'blocked_reason' => $data['reason']])->save();
+        Tenant::query()->kept()->findOrFail($shop)->forceFill(['blocked_at' => now(), 'blocked_reason' => $data['reason']])->save();
         $this->log->record('shop.blocked', $shop, $data);
 
         return $this->show($shop);
@@ -86,10 +90,25 @@ class ShopController extends Controller
 
     public function unblock(string $shop)
     {
-        Tenant::findOrFail($shop)->forceFill(['blocked_at' => null, 'blocked_reason' => null])->save();
+        Tenant::query()->kept()->findOrFail($shop)->forceFill(['blocked_at' => null, 'blocked_reason' => null])->save();
         $this->log->record('shop.unblocked', $shop);
 
         return $this->show($shop);
+    }
+
+    /** For good. The name and the staff member's own password are asked again, and the log keeps who did it and why. */
+    public function erase(Request $request, string $shop, ShopEraser $eraser)
+    {
+        $data = $request->validate(['name' => ['required', 'string', 'max:255'], 'reason' => ['required', 'string', 'max:255'], 'password' => ['required', 'string', 'max:200']]);
+        if (! Hash::check($data['password'], $request->user('platform')->password)) {
+            throw new DomainRuleException('password_wrong', 'The current password is wrong.');
+        }
+        DB::transaction(function () use ($shop, $data, $eraser) {
+            $erased = $eraser->erase($shop, $data['name']);
+            $this->log->record('shop.erased', $shop, $erased + ['reason' => $data['reason']]);
+        });
+
+        return response()->noContent();
     }
 
     private function present(Tenant $tenant): array

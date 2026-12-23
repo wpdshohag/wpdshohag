@@ -24,14 +24,14 @@ export function useWords() {
 
 const actions: Record<string, [string, string]> = {
   "admin.signed_in": ["সাইন ইন", "Signed in"], "admin.password_changed": ["পাসওয়ার্ড বদল", "Changed password"], "shop.days_given": ["ফ্রি দিন দিয়েছেন", "Gave free days"],
-  "shop.blocked": ["দোকান বন্ধ করেছেন", "Blocked shop"], "shop.unblocked": ["দোকান খুলেছেন", "Unblocked shop"], "payment.approved": ["টাকা মেনে নিয়েছেন", "Approved payment"],
+  "shop.blocked": ["দোকান বন্ধ করেছেন", "Blocked shop"], "shop.unblocked": ["দোকান খুলেছেন", "Unblocked shop"], "shop.erased": ["দোকান চিরতরে মুছেছেন", "Erased shop for good"], "payment.approved": ["টাকা মেনে নিয়েছেন", "Approved payment"],
   "payment.refused": ["টাকা পাননি বলেছেন", "Refused payment"], "ticket.closed": ["প্রশ্ন শেষ করেছেন", "Closed question"], "sms.connected": ["SMS অ্যাকাউন্ট যোগ", "Connected SMS"], "sms.removed": ["SMS অ্যাকাউন্ট সরানো", "Removed SMS"], "sms.tested": ["পরীক্ষার SMS", "Sent test SMS"], "settings.updated": ["সেটিংস বদল", "Changed settings"], "plan.updated": ["প্ল্যান বদল", "Changed plan"],
 };
 export const actionName = (action: string, bangla: boolean) => actions[action]?.[bangla ? 0 : 1] ?? action;
 const details: Record<string, [string, string]> = {
   plan: ["প্ল্যান", "Plan"], days: ["দিন", "Days"], reason: ["কারণ", "Reason"], number: ["বিল", "Bill"], amount: ["টাকা", "Amount"], transaction_id: ["Transaction ID", "Transaction ID"], note: ["কারণ", "Note"],
   subject: ["বিষয়", "Subject"], bkash: ["bKash", "bKash"], nagad: ["Nagad", "Nagad"], support_phone: ["সাহায্যের ফোন", "Support phone"], provider: ["প্রতিষ্ঠান", "Provider"], sender: ["প্রেরক", "Sender"], status: ["অবস্থা", "Status"],
-  name_bn: ["বাংলা নাম", "Bangla name"], name_en: ["ইংরেজি নাম", "English name"], monthly_price: ["মাসের দাম", "Monthly price"], max_products: ["পণ্যের সীমা", "Product limit"], max_staff: ["কর্মচারীর সীমা", "Staff limit"],
+  name: ["দোকান", "Shop"], sales: ["বিক্রি", "Sales"], name_bn: ["বাংলা নাম", "Bangla name"], name_en: ["ইংরেজি নাম", "English name"], monthly_price: ["মাসের দাম", "Monthly price"], max_products: ["পণ্যের সীমা", "Product limit"], max_staff: ["কর্মচারীর সীমা", "Staff limit"],
   max_branches: ["শাখার সীমা", "Branch limit"], monthly_sms: ["মাসে SMS", "SMS a month"], monthly_questions: ["মাসে প্রশ্ন", "Questions a month"],
 };
 /** The details of an event as short text. */

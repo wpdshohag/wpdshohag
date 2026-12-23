@@ -7,6 +7,7 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\ShopBackup;
+use App\Services\ShopEraser;
 use App\Support\TenantContext;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Http\Kernel;
@@ -62,7 +63,7 @@ class CheckHost extends Command
                 $rows = $get($list, $shop)['data'] ?: throw new RuntimeException("The {$list} list is empty.");
                 $get("{$list}/{$rows[0]['id']}", $shop);
             }
-            $this->bringBack($shop, $get);
+            $this->eraseAll($this->bringBack($shop, $get));
         } catch (\Throwable $e) {
             $this->error('Check failed: '.$e->getMessage());
 
@@ -76,7 +77,7 @@ class CheckHost extends Command
     }
 
     /** A backup of all this has to come back with the same figures. */
-    private function bringBack(string $shop, callable $get): void
+    private function bringBack(string $shop, callable $get): string
     {
         $context = app(TenantContext::class);
         $path = tempnam(sys_get_temp_dir(), 'dokanos-check-');
@@ -89,9 +90,31 @@ class CheckHost extends Command
             if ($get('dashboard', $back)['data']['position'] !== $before) {
                 throw new RuntimeException('The restored backup shows other figures.');
             }
+
+            return $back;
         } finally {
             unlink($path);
         }
+    }
+
+    /** The database must let one whole shop go, and nothing of it may stay behind. */
+    private function eraseAll(string $shop): void
+    {
+        $tenant = Tenant::findOrFail($shop);
+        $tenant->forceFill(['blocked_at' => now()])->save();
+        $books = $tenant->allBooks();
+        app(ShopEraser::class)->erase($shop, $tenant->name);
+        TenantContext::asPlatform(function () use ($books) {
+            foreach ($books as $id) {
+                TenantContext::within($id, function () use ($id) {
+                    foreach ([...ShopBackup::TABLES, ...ShopBackup::LEFT_OUT] as $table) {
+                        if (DB::table($table)->where('tenant_id', $id)->exists()) {
+                            throw new RuntimeException("Erasing left rows in {$table}.");
+                        }
+                    }
+                });
+            }
+        });
     }
 
     /** What the example shop leaves out: a second branch, goods sent by courier and VAT. */

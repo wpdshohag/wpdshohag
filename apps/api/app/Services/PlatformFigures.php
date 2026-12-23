@@ -155,7 +155,7 @@ final class PlatformFigures
     {
         $today = $this->today();
         $from = $today->subDays($days - 1);
-        $new = fn () => Tenant::whereNull('first_id');
+        $new = fn () => Tenant::query()->kept()->whereNull('first_id');
         $opened = $new()->where('created_at', '>=', $from->utc())->selectRaw('(created_at AT TIME ZONE ?)::date::text AS day, count(*) AS shops', [self::ZONE])->groupBy('day')->toBase()->pluck('shops', 'day');
         $since = $this->countedSince();
         $used = DB::table('shop_days AS d')->join('tenants AS t', 't.id', '=', 'd.tenant_id')->where('d.day', '>=', $from->toDateString())

@@ -27,6 +27,8 @@ Route::middleware(['auth:platform', 'platform'])->group(function () {
     Route::post('shops/{shop}/block', [ShopController::class, 'block'])->whereUuid('shop');
     Route::post('shops/{shop}/unblock', [ShopController::class, 'unblock'])->whereUuid('shop');
 
+    Route::post('shops/{shop}/erase', [ShopController::class, 'erase'])->whereUuid('shop')->middleware('throttle:5,1');
+
     Route::get('payments', [PaymentController::class, 'index']);
     Route::post('payments/{payment}/review', [PaymentController::class, 'review'])->whereUuid('payment');
 

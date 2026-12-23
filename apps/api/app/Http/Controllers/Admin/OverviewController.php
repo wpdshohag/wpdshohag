@@ -51,8 +51,8 @@ class OverviewController extends Controller
     public function events()
     {
         return $this->page(
-            PlatformEvent::with(['admin:id,name', 'tenant:id,name'])->latest('created_at')->orderByDesc('id')->paginate(50),
-            fn (PlatformEvent $e) => $e->only('id', 'action', 'data', 'created_at') + ['admin' => $e->admin?->name, 'shop' => $e->tenant?->only('id', 'name')],
+            PlatformEvent::with(['admin:id,name', 'tenant:id,name,erased_at'])->latest('created_at')->orderByDesc('id')->paginate(50),
+            fn (PlatformEvent $e) => $e->only('id', 'action', 'data', 'created_at') + ['admin' => $e->admin?->name, 'shop' => $e->tenant?->erased_at ? null : $e->tenant?->only('id', 'name')],
         );
     }
 }
