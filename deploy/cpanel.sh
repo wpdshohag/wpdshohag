@@ -7,14 +7,15 @@ host="${1:?Usage: deploy/cpanel.sh hostname}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 api="$root/apps/api"
 web="$root/apps/web"
-export COMPOSER_ALLOW_SUPERUSER=0 NEXT_TELEMETRY_DISABLED=1 CI=1
-for node in /opt/alt/alt-nodejs22/root/usr/bin; do [ -d "$node" ] && PATH="$node:$PATH"; done
+export COMPOSER_ALLOW_SUPERUSER=0
 
 echo "== $(date -u +%FT%TZ) deploying $(git -C "$root" rev-parse --short HEAD 2>/dev/null || echo unknown) to $host"
 php -r 'exit(extension_loaded("pdo_pgsql") && PHP_VERSION_ID >= 80300 ? 0 : 1);' || { echo "PHP 8.3+ with pdo_pgsql is required."; exit 1; }
 
-for tool in openssl uapi node npm; do command -v "$tool" > /dev/null || { echo "$tool was not found."; exit 1; }; done
-echo "PHP $(php -r 'echo PHP_VERSION;'), Node $(node --version)"
+for tool in openssl uapi; do command -v "$tool" > /dev/null || { echo "$tool was not found."; exit 1; }; done
+if [ "$(git -C "$root" rev-parse HEAD:apps/web)" != "$(cat "$root/deploy/web.tree")" ]; then
+    echo "deploy/web.tar.gz is older than apps/web. Run deploy/build-web.sh and commit the result."; exit 1
+fi
 
 # Shared hosts often hide the panel's own Composer, so fetch a pinned one when there is none.
 composer="${COMPOSER_BIN:-$(command -v composer || true)}"
@@ -83,15 +84,13 @@ fi
 php artisan config:clear
 php artisan migrate --force --no-interaction
 
-cd "$web"
-npm ci --no-audit --no-fund
-npm run build
+# The host has too little memory to build the interface, so deploy/build-web.sh is run beforehand.
 rm -rf "$api/public/app.new"
-cp -r out "$api/public/app.new"
+mkdir "$api/public/app.new"
+tar -xzf "$root/deploy/web.tar.gz" -C "$api/public/app.new"
 rm -rf "$api/public/app"
 mv "$api/public/app.new" "$api/public/app"
-# The host limits the number of files, and the built site needs none of these.
-rm -rf node_modules .next out
+rm -rf "$web/node_modules" "$web/.next" "$web/out"
 
 cd "$api"
 php artisan config:cache

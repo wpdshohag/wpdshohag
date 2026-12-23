@@ -76,7 +76,8 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 8. Check `/up`, sign in, and make and cancel one small sale.
 
 On a cPanel test host, `deploy/cpanel.sh hostname` does steps 2 to 7. cPanel's Git Version Control runs it through `.cpanel.yml`.
-It creates the database and `.env` once, on the server.
+It creates the database and `.env` once, on the server. Shared hosts have too little memory for the Next.js build,
+so run `deploy/build-web.sh` after a change in `apps/web` and commit `deploy/web.tar.gz`. The deploy stops if that archive is out of date.
 
 `OTP_DRIVER=screen` shows sign-up codes on the page. It is for test sites and is refused when `APP_ENV=production`.
 A real launch needs an SMS provider. None is connected yet, so production sign-up answers `sms_not_connected`.
