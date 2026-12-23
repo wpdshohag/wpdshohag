@@ -38,6 +38,7 @@ final class PurchaseReturnService
         return $this->documents->once(PurchaseReturn::class, $data['client_id'], $data + ['purchase' => $purchase->id], function (string $hash) use ($purchase, $data) {
             // Locked so two returns at once cannot send back more than was bought.
             $purchase = Purchase::whereKey($purchase->id)->lockForUpdate()->firstOrFail();
+            $this->context->assertHere($purchase->branch_id);
             $supplier = $purchase->supplier_id ? Supplier::withTrashed()->whereKey($purchase->supplier_id)->lockForUpdate()->first() : null;
             $lines = $this->lines($purchase, $data['items']);
             $rows = $this->stock->lock(array_map(fn ($line) => $line['item']->variant_id, $lines));

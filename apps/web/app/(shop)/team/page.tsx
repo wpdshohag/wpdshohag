@@ -4,14 +4,14 @@ import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useToast } from "@/components/providers";
-import { Button, Choice, Dialog, ErrorNote, Loading, LoadError, PageHead, Pager, Tag, TextField, useFieldError } from "@/components/ui";
-import { api, type Page } from "@/lib/api";
+import { Button, Choice, Dialog, ErrorNote, Loading, LoadError, PageHead, Pager, SelectField, Tag, TextField, useFieldError } from "@/components/ui";
+import { api, type Branch, type Page } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import { useSave } from "@/lib/session";
+import { useSave, useSession } from "@/lib/session";
 import { strings, type StringKey } from "@/lib/strings";
 
 type Role = "manager" | "cashier" | "inventory_manager" | "accountant";
-type Person = { id: string; name: string; phone: string; role: Role | "owner"; permissions: string[]; is_custom: boolean; is_active: boolean; is_invited: boolean; can_reset_password: boolean };
+type Person = { id: string; name: string; phone: string; role: Role | "owner"; permissions: string[]; is_custom: boolean; is_active: boolean; is_invited: boolean; branch: Branch | null; can_reset_password: boolean };
 type Team = { data: Person[]; meta: { roles: Record<Role, string[]> } };
 const ROLES: Role[] = ["cashier", "manager", "inventory_manager", "accountant"];
 
@@ -39,7 +39,7 @@ export default function TeamPage() {
               <span className="min-w-0 flex-1">
                 {person.role === "owner" ? <span className="block truncate text-lg leading-snug font-medium">{person.name}</span>
                   : <button type="button" className="block max-w-full truncate text-left text-lg leading-snug font-medium after:absolute after:inset-0" onClick={() => setOpen(person)}>{person.name}</button>}
-                <span className="num text-ink-2">{person.phone}</span>
+                <span className="num text-ink-2">{person.phone}{person.branch && `, ${person.branch.name}`}</span>
               </span>
               {!person.is_active ? <Tag>{t("team.inactive")}</Tag> : person.is_invited && <Tag tone="amber">{t("team.invited")}</Tag>}
               <span className={clsx("text-right", !person.is_active && "text-ink-3")}>{t(`role.${person.role}`)}</span>
@@ -55,7 +55,8 @@ export default function TeamPage() {
 
 function Access({ role, setRole, custom, setCustom, usual }: { role: Role; setRole: (role: Role) => void; custom: string[] | null; setCustom: (list: string[] | null) => void; usual: Record<Role, string[]> }) {
   const { t } = useI18n();
-  const every = usual.manager;
+  // A manager can do most things, but only an accountant pays wages.
+  const every = [...new Set([...usual.manager, ...ROLES.flatMap((r) => usual[r])])];
   const list = custom ?? usual[role];
   return (
     <>
@@ -76,15 +77,25 @@ function Access({ role, setRole, custom, setCustom, usual }: { role: Role; setRo
   );
 }
 
+/** Where they work. In every branch, or in one and then they see nothing of the others. */
+function Place({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+  const { t } = useI18n();
+  const { branches } = useSession();
+  if (branches.length === 0) return null;
+  return <SelectField label={t("team.branch")} hint={value ? t("team.branch.hint") : undefined} value={value} onChange={onChange}><option value="">{t("branch.all")}</option>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</SelectField>;
+}
+
 function AddForm({ usual, onClose }: { usual: Record<Role, string[]>; onClose: () => void }) {
   const { t } = useI18n();
   const toast = useToast();
   const [form, setForm] = useState({ name: "", phone: "", password: "" });
   const [role, setRole] = useState<Role>("cashier");
   const [custom, setCustom] = useState<string[] | null>(null);
+  const { branch, branches } = useSession();
+  const [place, setPlace] = useState(branch?.id ?? "");
   const [invited, setInvited] = useState(false);
   const set = (field: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [field]: value }));
-  const save = useSave(() => api<{ data: Person }>("POST", "employees", { ...form, name: form.name.trim(), role, permissions: custom }), {
+  const save = useSave(() => api<{ data: Person }>("POST", "employees", { ...form, name: form.name.trim(), role, permissions: custom, ...(branches.length > 0 && { branch_id: place || null }) }), {
     onSuccess: ({ data }) => { if (data.is_invited) setInvited(true); else { toast(t("team.added")); onClose(); } },
   });
   const fieldError = useFieldError(save.error);
@@ -96,6 +107,7 @@ function AddForm({ usual, onClose }: { usual: Record<Role, string[]>; onClose: (
         <TextField required type="tel" label={t("common.phone")} hint={t("auth.phone.hint")} value={form.phone} onChange={set("phone")} error={fieldError("phone")} />
         {/* Shown as typed: the owner has to read it out to the employee. */}
         <TextField required autoComplete="off" label={t("team.password")} hint={`${t("auth.password.hint")}${t("sentence.end")} ${t("team.password.hint")}`} value={form.password} onChange={set("password")} error={fieldError("password")} />
+        <Place value={place} onChange={setPlace} />
         <Access {...{ role, setRole, custom, setCustom, usual }} />
         <ErrorNote error={save.error} />
         <Button type="submit" look="primary" className="w-full" busy={save.isPending} disabled={!form.name.trim() || !form.phone || form.password.length < 8}>{t("team.add")}</Button>
@@ -109,12 +121,15 @@ function PersonForm({ person, usual, onClose }: { person: Person; usual: Record<
   const toast = useToast();
   const [role, setRole] = useState<Role>(person.role as Role);
   const [custom, setCustom] = useState<string[] | null>(person.is_custom ? person.permissions : null);
+  const { branches } = useSession();
+  const [place, setPlace] = useState(person.branch?.id ?? "");
   const [password, setPassword] = useState<string | null>(null);
   const save = useSave((change: object) => api("PATCH", `employees/${person.id}`, change), { onSuccess: () => { toast(t("common.saved")); onClose(); } });
   const reset = useSave(() => api("POST", `employees/${person.id}/password`, { password }), { onSuccess: () => { toast(t("team.reset.done")); onClose(); } });
   return (
     <Dialog title={person.name} onClose={onClose}>
-      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate({ role, permissions: custom }); }}>
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate({ role, permissions: custom, ...(branches.length > 0 && { branch_id: place || null }) }); }}>
+        <Place value={place} onChange={setPlace} />
         <Access {...{ role, setRole, custom, setCustom, usual }} />
         <ErrorNote error={save.error} />
         <Button type="submit" look="primary" className="w-full" busy={save.isPending}>{t("common.save")}</Button>
@@ -147,7 +162,7 @@ function Activity() {
   const describe = ({ action, data }: Log) => {
     const key = `act.${action}` as StringKey;
     if (!(key in strings)) return action;
-    return t(key, Object.fromEntries(Object.entries(data ?? {}).map(([name, value]) => [name, ["total", "expected", "counted"].includes(name) ? money(String(value)) : String(value ?? "")])));
+    return t(key, Object.fromEntries(Object.entries(data ?? {}).map(([name, value]) => [name, ["total", "expected", "counted", "amount"].includes(name) ? money(String(value)) : name === "kind" && `pay.${value}` in strings ? t(`pay.${value}` as StringKey) : String(value ?? "")])));
   };
   return (
     <>

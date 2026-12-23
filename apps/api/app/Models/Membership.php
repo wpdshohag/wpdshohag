@@ -16,9 +16,9 @@ class Membership extends Model
 
     protected $table = 'tenant_user_memberships';
 
-    protected $fillable = ['tenant_id', 'user_id', 'role', 'is_active', 'is_invited', 'permissions'];
+    protected $fillable = ['tenant_id', 'user_id', 'role', 'is_active', 'is_invited', 'permissions', 'branch_id'];
 
-    protected $attributes = ['is_active' => true, 'is_invited' => false, 'permissions' => null];
+    protected $attributes = ['is_active' => true, 'is_invited' => false, 'permissions' => null, 'branch_id' => null];
 
     protected function casts(): array
     {
@@ -44,6 +44,11 @@ class Membership extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 
     public function tenant(): BelongsTo

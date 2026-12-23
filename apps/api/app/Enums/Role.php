@@ -17,7 +17,8 @@ enum Role: string
             self::Owner => Permission::cases(),
             self::Manager => array_values(array_filter(
                 Permission::cases(),
-                fn (Permission $p) => $p !== Permission::ManageShop,
+                // Colleagues' wages are for the owner to show. The owner can allow it person by person.
+                fn (Permission $p) => ! in_array($p, [Permission::ManageShop, Permission::ManagePayroll], true),
             )),
             self::Cashier => [Permission::Sell, Permission::CollectDue, Permission::ManageCustomers],
             self::InventoryManager => [
@@ -26,6 +27,7 @@ enum Role: string
             self::Accountant => [
                 Permission::CollectDue, Permission::ViewCost, Permission::ManagePurchases,
                 Permission::PaySuppliers, Permission::ManageExpenses, Permission::ManageCash, Permission::ViewReports,
+                Permission::ManagePayroll,
             ],
         };
     }

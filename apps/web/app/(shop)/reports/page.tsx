@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { ScopeChoice, type Scope } from "@/components/branches";
 import { DailyChart } from "@/components/daily-chart";
 import { Choice, Loading, LoadError, PageHead, TextField } from "@/components/ui";
 import { api, type Daily, type Flow, type ProfitLoss, type TopProduct } from "@/lib/api";
@@ -29,16 +30,17 @@ type Staff = { user_id: string; name: string; sales: number; total: string; due:
 export default function ReportsPage() {
   const { t, money, quantity, unit, count, month } = useI18n();
   const [period, setPeriod] = useState<Period>("month");
+  const [scope, setScope] = useState<Scope>("here");
   const [custom, setCustom] = useState(() => rangeFor("month"));
   const range = period === "custom" ? custom : rangeFor(period);
   const valid = !!range.from && !!range.to && range.from <= range.to;
   const report = useQuery({
-    queryKey: ["report", range.from, range.to], enabled: valid, placeholderData: (previous) => previous,
-    queryFn: () => api<{ data: Report }>("GET", `reports/profit-loss?from=${range.from}&to=${range.to}`).then((r) => r.data),
+    queryKey: ["report", range.from, range.to, scope], enabled: valid, placeholderData: (previous) => previous,
+    queryFn: () => api<{ data: Report }>("GET", `reports/profit-loss?from=${range.from}&to=${range.to}&branches=${scope}`).then((r) => r.data),
   });
   const staff = useQuery({
-    queryKey: ["report", "staff", range.from, range.to], enabled: valid, placeholderData: (previous) => previous,
-    queryFn: () => api<{ data: Staff[] }>("GET", `reports/employees?from=${range.from}&to=${range.to}`).then((r) => r.data),
+    queryKey: ["report", "staff", range.from, range.to, scope], enabled: valid, placeholderData: (previous) => previous,
+    queryFn: () => api<{ data: Staff[] }>("GET", `reports/employees?from=${range.from}&to=${range.to}&branches=${scope}`).then((r) => r.data),
   });
   const vat = useQuery({
     queryKey: ["report", "vat", range.from, range.to], enabled: valid, placeholderData: (previous) => previous,
@@ -56,6 +58,7 @@ export default function ReportsPage() {
     <>
       <PageHead title={t("nav.reports")} />
       <div className="space-y-3 px-4 pb-5 lg:px-8">
+        <ScopeChoice value={scope} onChange={setScope} />
         <Choice<Period> hideLabel label={t("common.date")} value={period} onChange={(p) => { if (p === "custom" && period !== "custom") setCustom(rangeFor(period)); setPeriod(p); }}
           options={(["today", "week", "month", "last_month", "custom"] as const).map((value) => ({ value, label: t(`report.${value}`) }))} />
         {period === "custom" && (

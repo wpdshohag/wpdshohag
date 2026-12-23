@@ -40,12 +40,12 @@ test('ADM-1: sign-in needs the right password and an account that is on', functi
 test('ADM-2: the panel shows shops as customers, never what they sell', function () {
     $shop = shop(['name' => 'Karim Fashion']);
     $shop->product(['name' => 'Secret Goods']);
-    $shop->customer(['name' => 'Secret Buyer', 'opening_balance' => '900']);
+    $shop->customer(['name' => 'Secret Buyer', 'opening_balance' => '98765.43']);
     $admin = platformAdmin();
 
     $admin('GET', 'shops?search=karim')->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.plan.status', 'trial')->assertJsonPath('data.0.owner.phone', $shop->user->phone);
     $detail = $admin('GET', "shops/{$shop->id}")->assertOk()->getContent();
-    expect($detail)->not->toContain('Secret')->not->toContain('900');
+    expect($detail)->not->toContain('Secret')->not->toContain('98765.43');
     $admin('GET', 'overview')->assertOk()->assertJsonPath('data.shops', 1)->assertJsonPath('data.on_trial', 1)->assertJsonPath('data.monthly_value', '0.00');
     $admin('GET', 'health')->assertOk()->assertJsonPath('data.sms.connected', false)->assertJsonPath('data.daily_run_ok', false)->assertJsonPath('data.gateways', []);
 
@@ -68,7 +68,7 @@ test('ADM-3: free days, blocking and settings work and are written down', functi
 
     $admin('PATCH', 'settings', ['bkash' => '+8801711111111', 'nagad' => null, 'support_phone' => '01811111111'])->assertOk()->assertJsonPath('data.bkash', '01711111111');
     $shop->get('billing')->assertJsonPath('data.gateways.transfer.numbers', ['bkash' => '01711111111']);
-    $plan = ['name_bn' => 'স্টার্টার', 'name_en' => 'Starter', 'monthly_price' => '179', 'max_products' => 1000, 'max_staff' => null, 'monthly_sms' => 20];
+    $plan = ['name_bn' => 'স্টার্টার', 'name_en' => 'Starter', 'monthly_price' => '179', 'max_products' => 1000, 'max_staff' => null, 'monthly_sms' => 20, 'max_branches' => 2, 'monthly_questions' => 10];
     $admin('PATCH', 'plans/starter', $plan)->assertOk();
     $admin('PATCH', 'plans/free', $plan)->assertStatus(422);
     $shop->post('billing/quote', ['plan' => 'starter', 'months' => 1])->assertStatus(200)->assertJsonPath('data.amount', '179.00');

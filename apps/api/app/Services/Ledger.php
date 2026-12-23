@@ -31,14 +31,14 @@ final class Ledger
     }
 
     /** @param list<array{account: Account, amount: BigDecimal, customer_id: ?string, supplier_id: ?string}> $lines */
-    public function post(string $type, array $lines, CarbonInterface $at, ?Model $source = null, ?string $memo = null, ?string $reverses = null): JournalEntry
+    public function post(string $type, array $lines, CarbonInterface $at, ?Model $source = null, ?string $memo = null, ?string $reverses = null, ?string $branchId = null): JournalEntry
     {
         if (! Decimal::sum(array_column($lines, 'amount'))->isZero()) {
             throw new LogicException("Unbalanced {$type} entry.");
         }
 
         $entry = JournalEntry::create([
-            'branch_id' => $this->context->branch()->id,
+            'branch_id' => $branchId ?? $this->context->branch()->id,
             'user_id' => auth()->id(),
             'type' => $type,
             'source_type' => $source ? class_basename($source) : null,
@@ -75,7 +75,7 @@ final class Ledger
             'supplier_id' => $line->supplier_id,
         ])->all();
 
-        return $this->post($type, $lines, now(), memo: $memo, reverses: $original->id);
+        return $this->post($type, $lines, now(), memo: $memo, reverses: $original->id, branchId: $original->branch_id);
     }
 
     public function customerBalance(string $customerId): BigDecimal

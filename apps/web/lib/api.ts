@@ -15,6 +15,16 @@ export const currentShop = () => (typeof window === "undefined" ? null : localSt
 export const rememberShop = (id: string | null) =>
   id ? localStorage.setItem(SHOP_KEY, id) : localStorage.removeItem(SHOP_KEY);
 
+/** Each shop remembers which of its branches is open on this device. */
+const branchKey = (shop: string) => `dokanos.branch.${shop}`;
+export const currentBranch = (shop: string | null) => (typeof window === "undefined" || !shop ? null : localStorage.getItem(branchKey(shop)));
+export const rememberBranch = (shop: string, id: string | null) =>
+  id ? localStorage.setItem(branchKey(shop), id) : localStorage.removeItem(branchKey(shop));
+
+function placeHeaders(shop: string | null, branch: string | null = currentBranch(shop)) {
+  return { ...(shop && { "X-Shop-Id": shop }), ...(shop && branch && { "X-Branch-Id": branch }) };
+}
+
 function csrfToken() {
   const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/);
   return match ? decodeURIComponent(match[1]) : null;
@@ -38,12 +48,11 @@ function report(online: boolean) {
 /** Right after a failure nobody should wait for another timeout. */
 export const failedJustNow = () => !connection.online && Date.now() - connection.since < 15_000;
 
-type Options = { shop?: string; timeout?: number };
+/** Without a shop the open shop and branch are meant. With a shop, a branch left out is the main one. */
+type Options = { shop?: string; branch?: string | null; timeout?: number };
 
 export async function api<T>(method: string, path: string, body?: unknown, options: Options = {}, retried = false): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json" };
-  const shop = options.shop ?? currentShop();
-  if (shop) headers["X-Shop-Id"] = shop;
+  const headers: Record<string, string> = { Accept: "application/json", ...(options.shop ? placeHeaders(options.shop, options.branch ?? null) : placeHeaders(currentShop())) };
 
   let response: Response;
   try {
@@ -79,7 +88,7 @@ export async function api<T>(method: string, path: string, body?: unknown, optio
 export async function download(path: string) {
   let response: Response;
   try {
-    response = await fetch(`/api/v1/${path}`, { headers: { Accept: "application/json", "X-Shop-Id": currentShop() ?? "" } });
+    response = await fetch(`/api/v1/${path}`, { headers: { Accept: "application/json", ...placeHeaders(currentShop()) } });
   } catch {
     throw new ApiError(0, "offline", "Network unavailable");
   }
@@ -91,7 +100,10 @@ export async function download(path: string) {
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
 
-export type Shop = { id: string; name: string; business_type: string; role: string; permissions: string[] };
+export type Branch = { id: string; name: string };
+/** The branches are the ones this person may open. */
+export type Shop = { id: string; name: string; business_type: string; role: string; permissions: string[]; branches?: Branch[] };
+export type Letterhead = { name: string; phone: string | null; address: string | null; vat_number?: string | null; branch?: string | null };
 export type Me = { id: string; name: string; phone: string; language: "bn" | "en"; must_change_password: boolean; shops: Shop[]; invitations: { shop_id: string; name: string; role: string }[] };
 export type Page<T, M = object> = { data: T[]; meta: { page: number; pages: number; total: number } & M };
 export type Product = {
@@ -99,21 +111,26 @@ export type Product = {
   name: string; name_alt: string | null; unit: string; is_active: boolean; category: { id: string; name: string } | null;
   vat_rate?: string | null;
   sku: string | null; barcode: string | null; sale_price: string; wholesale_price: string | null; min_stock: string; stock: string;
-  stock_value?: string; average_cost?: string;
+  stock_value?: string; average_cost?: string; elsewhere?: { id: string; name: string; quantity: string }[];
 };
 export type Party = { id: string; name: string; phone: string | null; address: string | null; note: string | null; credit_limit?: string | null; balance: string; due_date?: string | null; last_reminded_at?: string | null; draft?: boolean };
 export type SaleRow = {
   id: string; number: string; status: "posted" | "reversed"; total: string; paid: string; due: string; occurred_at: string;
-  customer: { id: string; name: string } | null; cashier: string; products: string[];
+  customer: { id: string; name: string } | null; cashier: string; products: string[]; branch?: Branch;
 };
 export type Sale = SaleRow & {
   subtotal: string; item_discount: string; invoice_discount: string; change: string; vat?: string; cost?: string; customer_phone: string | null;
-  shop: { name: string; phone: string | null; address: string | null; vat_number?: string | null };
+  shop: Letterhead; delivery?: Delivery | null;
   items: { id: string; name: string; unit: string; quantity: string; unit_price: string; discount: string; line_total: string; returned: string; serials: string[]; warranty_until: string | null }[];
   payments: { method: Method; amount: string; reference: string | null }[];
   returns: { id: string; number: string; total: string; credited: string; refunded: string; method: Method; restocked: boolean; reason: string; occurred_at: string; user: string; serials: string[] }[];
   instalments: Instalment[];
   synced_at: string | null; flags: Flag[]; reviewed_at: string | null;
+};
+export type DeliveryStatus = "packed" | "sent" | "delivered" | "settled" | "returned" | "cancelled";
+export type Delivery = {
+  id: string; sale_id: string; courier: string; tracking: string | null; recipient: string; phone: string; address: string; note: string | null; cod_amount: string; status: DeliveryStatus;
+  sent_at: string | null; delivered_at: string | null; closed_at: string | null; created_at: string; sale?: { number: string; total: string };
 };
 export type Instalment = { position: number; due_on: string; amount: string; paid: string };
 export type Plan = {
@@ -122,7 +139,7 @@ export type Plan = {
 };
 export type ShopDetails = {
   name: string; business_type: string; phone: string | null; address: string | null; allow_negative_stock: boolean; cashier_discount_limit: string;
-  auto_reminders: boolean; vat_rate: string | null; vat_number: string | null; sms: boolean;
+  auto_reminders: boolean; assistant_enabled: boolean; letterhead: Letterhead; vat_rate: string | null; vat_number: string | null; sms: boolean;
   plan: { id: string; name_bn: string; name_en: string; features: string[]; status: PlanStatus; ends_at: string | null };
 };
 export type PlanStatus = "trial" | "active" | "grace" | "ended" | "free";

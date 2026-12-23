@@ -2,7 +2,7 @@ import type { Me, Method, Party, Product, Sale, Shop } from "../api";
 import { fromPaisa, isZero, lineTotal, paisa, sumQuantity, toEnglishDigits } from "../money";
 import { dhakaDate } from "../date";
 import { addMonths } from "../instalments";
-import type { QueuedSale, SaleBody, Snapshot } from "./store";
+import { snapshotKey, type QueuedSale, type SaleBody, type Snapshot } from "./store";
 
 const has = (value: string | null | undefined, search: string) => !!value && value.toLowerCase().includes(search);
 
@@ -20,7 +20,7 @@ export function findLocalCustomers(customers: Party[], search: string): Party[] 
 
 /** The copied lists after the sales that the server has not counted yet. */
 export function applyQueue(snapshot: Snapshot, queue: QueuedSale[]): Snapshot {
-  const waiting = queue.filter((sale) => sale.state !== "synced" && `${sale.userId}:${sale.shopId}` === snapshot.key);
+  const waiting = queue.filter((sale) => sale.state !== "synced" && snapshotKey(sale) === snapshot.key);
   const sold = new Map<string, string>();
   const owed = new Map<string, bigint>();
   const added = new Map<string, Party>();

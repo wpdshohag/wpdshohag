@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 import { parseNumber, trimQuantity } from "@/lib/money";
 import { useSave } from "@/lib/session";
 
-type PlanRow = PlanName & { monthly_price: string; max_products: number | null; max_staff: number | null; monthly_sms: number };
+type PlanRow = PlanName & { monthly_price: string; max_products: number | null; max_staff: number | null; max_branches: number | null; monthly_sms: number; monthly_questions: number };
 type Settings = { bkash: string | null; nagad: string | null; support_phone: string | null; plans: PlanRow[] };
 
 export default function AdminSettings() {
@@ -54,21 +54,23 @@ function Numbers({ settings }: { settings: Settings }) {
 function PlanForm({ plan }: { plan: PlanRow }) {
   const { w, planName } = useWords();
   const toast = useToast();
-  const [form, setForm] = useState({ name_bn: plan.name_bn, name_en: plan.name_en, monthly_price: trimQuantity(plan.monthly_price), max_products: plan.max_products?.toString() ?? "", max_staff: plan.max_staff?.toString() ?? "", monthly_sms: String(plan.monthly_sms) });
+  const [form, setForm] = useState({ name_bn: plan.name_bn, name_en: plan.name_en, monthly_price: trimQuantity(plan.monthly_price), max_products: plan.max_products?.toString() ?? "", max_staff: plan.max_staff?.toString() ?? "", max_branches: plan.max_branches?.toString() ?? "", monthly_sms: String(plan.monthly_sms), monthly_questions: String(plan.monthly_questions) });
   const set = (name: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [name]: value }));
   const whole = (value: string) => (value === "" ? null : Number(parseNumber(value, 0)));
-  const save = useSave(() => api("PATCH", `admin/plans/${plan.id}`, { name_bn: form.name_bn, name_en: form.name_en, monthly_price: parseNumber(form.monthly_price), max_products: whole(form.max_products), max_staff: whole(form.max_staff), monthly_sms: whole(form.monthly_sms) ?? 0 }), { onSuccess: () => toast(w("সেভ হয়েছে", "Saved")) });
+  const save = useSave(() => api("PATCH", `admin/plans/${plan.id}`, { name_bn: form.name_bn, name_en: form.name_en, monthly_price: parseNumber(form.monthly_price), max_products: whole(form.max_products), max_staff: whole(form.max_staff), max_branches: whole(form.max_branches), monthly_sms: whole(form.monthly_sms) ?? 0, monthly_questions: whole(form.monthly_questions) ?? 0 }), { onSuccess: () => toast(w("সেভ হয়েছে", "Saved")) });
   const error = useFieldError(save.error);
-  const bad = !parseNumber(form.monthly_price) || [form.max_products, form.max_staff, form.monthly_sms].some((value) => value !== "" && parseNumber(value, 0) === null);
+  const bad = !parseNumber(form.monthly_price) || [form.max_products, form.max_staff, form.max_branches, form.monthly_sms, form.monthly_questions].some((value) => value !== "" && parseNumber(value, 0) === null);
   return (
     <form aria-label={planName(plan)} className="border-t border-line pt-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-      <div className="grid grid-cols-2 items-start gap-3 md:grid-cols-6">
+      <div className="grid grid-cols-2 items-start gap-3 md:grid-cols-4">
         <TextField required label={w("নাম (বাংলা)", "Name (Bangla)")} value={form.name_bn} onChange={set("name_bn")} maxLength={60} />
         <TextField required label={w("নাম (ইংরেজি)", "Name (English)")} value={form.name_en} onChange={set("name_en")} maxLength={60} />
         <NumberField required disabled={plan.id === "free"} label={w("মাসে টাকা", "Taka a month")} value={form.monthly_price} onChange={set("monthly_price")} error={error("monthly_price")} />
         <NumberField decimals={0} label={w("পণ্য", "Products")} value={form.max_products} onChange={set("max_products")} error={error("max_products")} />
         <NumberField decimals={0} label={w("কর্মচারী", "Staff")} value={form.max_staff} onChange={set("max_staff")} error={error("max_staff")} />
+        <NumberField decimals={0} label={w("শাখা", "Branches")} value={form.max_branches} onChange={set("max_branches")} error={error("max_branches")} />
         <NumberField decimals={0} label={w("মাসে SMS", "SMS a month")} value={form.monthly_sms} onChange={set("monthly_sms")} error={error("monthly_sms")} />
+        <NumberField decimals={0} label={w("মাসে AI প্রশ্ন", "AI questions a month")} value={form.monthly_questions} onChange={set("monthly_questions")} error={error("monthly_questions")} />
       </div>
       <div className="mt-3 space-y-3"><ErrorNote error={save.error} /><Button type="submit" busy={save.isPending} disabled={bad}>{w(`${plan.name_bn} সেভ করুন`, `Save ${plan.name_en}`)}</Button></div>
     </form>

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Branch;
 use App\Support\Phone;
+use App\Support\TenantContext;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
@@ -37,6 +39,17 @@ abstract class Controller
                 $request->merge([$field => Phone::normalize((string) $request->input($field)) ?? $request->input($field)]);
             }
         }
+    }
+
+    /** What stands at the top of a paper. A branch may have its own phone and address. */
+    protected function letterhead(Branch $branch): array
+    {
+        $tenant = app(TenantContext::class)->tenant();
+
+        return [
+            'name' => $tenant->name, 'phone' => $branch->phone ?? $tenant->phone, 'address' => $branch->address ?? $tenant->address,
+            'vat_number' => $tenant->vat_number, 'branch' => $branch->is_main ? null : $branch->name,
+        ];
     }
 
     protected static function phoneRule(): Closure

@@ -1,5 +1,5 @@
 import { api, ApiError, isUnreachable, type Me, type Page, type Party, type Product, type Sale } from "../api";
-import { loadSnapshot, putQueued, queuedSales, removeQueued, saveSnapshot, snapshotKey, type QueuedSale } from "./store";
+import { loadSnapshot, putQueued, queuedSales, removeQueued, saveSnapshot, snapshotKey, type Place, type QueuedSale } from "./store";
 
 /** Protocol: apps/docs/offline-sync.md. */
 const KEEP_SENT = 24 * 3600_000;
@@ -45,7 +45,7 @@ export async function syncQueue(userId: string): Promise<number> {
     let sent = 0;
     for (const sale of waiting) {
       try {
-        const { data } = await api<{ data: Sale }>("POST", "sales", sale.body, { shop: sale.shopId });
+        const { data } = await api<{ data: Sale }>("POST", "sales", sale.body, { shop: sale.shopId, branch: sale.branchId });
         await putQueued({ ...sale, state: "synced", error: undefined, serverId: data.id, view: { ...sale.view, number: data.number } });
         sent++;
       } catch (error) {
@@ -61,28 +61,28 @@ export async function syncQueue(userId: string): Promise<number> {
   return navigator.locks.request("dokanos-sync", { ifAvailable: true }, (lock) => (lock ? run() : 0));
 }
 
-async function allPages<T>(path: string, perPage: number, shop: string): Promise<T[]> {
+async function allPages<T>(path: string, perPage: number, options: { shop: string; branch?: string }): Promise<T[]> {
   const rows: T[] = [];
   for (let page = 1; ; page++) {
-    const { data, meta } = await api<Page<T>>("GET", `${path}${path.includes("?") ? "&" : "?"}per_page=${perPage}&page=${page}`, undefined, { shop });
+    const { data, meta } = await api<Page<T>>("GET", `${path}${path.includes("?") ? "&" : "?"}per_page=${perPage}&page=${page}`, undefined, options);
     rows.push(...data);
     if (page >= meta.pages) return rows;
   }
 }
 
 /** Copies what the till needs. Skipped while the copy is fresh, to spare mobile data. */
-export async function refreshSnapshot(userId: string, shopId: string, mayPickCustomers: boolean, force = false) {
-  const old = await loadSnapshot(userId, shopId);
+export async function refreshSnapshot(place: Place, mayPickCustomers: boolean, force = false) {
+  const old = await loadSnapshot(place);
   if (!force && old && Date.now() - old.at < REFRESH_AFTER) return;
   const at = Date.now();
+  const from = { shop: place.shopId, branch: place.branchId };
   const [products, customers, categories, shop] = await Promise.all([
-    allPages<Product>("products?sort=popular", 500, shopId),
-    mayPickCustomers ? allPages<Party>("customers", 200, shopId) : [],
-    api<{ data: { id: string; name: string }[] }>("GET", "categories", undefined, { shop: shopId }),
-    api<{ data: Sale["shop"] }>("GET", "shop", undefined, { shop: shopId }),
+    allPages<Product>("products?sort=popular", 500, from),
+    mayPickCustomers ? allPages<Party>("customers", 200, from) : [],
+    api<{ data: { id: string; name: string }[] }>("GET", "categories", undefined, from),
+    api<{ data: { letterhead: Sale["shop"] } }>("GET", "shop", undefined, from),
   ]);
-  const { name, phone, address } = shop.data;
   // Buying prices are not needed at the till, so they do not stay on the device.
   for (const product of products) { delete product.stock_value; delete product.average_cost; }
-  await saveSnapshot({ key: snapshotKey(userId, shopId), at, products, customers, categories: categories.data, shop: { name, phone, address } });
+  await saveSnapshot({ key: snapshotKey(place), at, products, customers, categories: categories.data, shop: shop.data.letterhead });
 }

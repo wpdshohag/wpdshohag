@@ -1,9 +1,12 @@
 <?php
 
+use App\Http\Controllers\Api\AssistantController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillingController;
+use App\Http\Controllers\Api\BranchController;
 use App\Http\Controllers\Api\CashController;
 use App\Http\Controllers\Api\CatalogController;
+use App\Http\Controllers\Api\DeliveryController;
 use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\Api\ExpenseController;
 use App\Http\Controllers\Api\ExportController;
@@ -11,12 +14,15 @@ use App\Http\Controllers\Api\ImportController;
 use App\Http\Controllers\Api\InstalmentController;
 use App\Http\Controllers\Api\NoticeController;
 use App\Http\Controllers\Api\PartyController;
+use App\Http\Controllers\Api\PayrollController;
 use App\Http\Controllers\Api\PurchaseController;
+use App\Http\Controllers\Api\QuoteController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SaleController;
 use App\Http\Controllers\Api\SerialController;
 use App\Http\Controllers\Api\ShopController;
 use App\Http\Controllers\Api\StockLotController;
+use App\Http\Controllers\Api\StockTransferController;
 use App\Http\Controllers\Api\SupportController;
 use Illuminate\Support\Facades\Route;
 
@@ -51,6 +57,10 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('payments/{payment}/check', [BillingController::class, 'check'])->whereUuid('payment')->middleware('throttle:30,1');
         });
 
+        Route::get('assistant', [AssistantController::class, 'index']);
+        Route::get('assistant/facts/{fact}', [AssistantController::class, 'fact'])->where('fact', '[a-z_]+');
+        Route::post('assistant', [AssistantController::class, 'ask'])->middleware('throttle:10,1');
+
         Route::get('notices', [NoticeController::class, 'index']);
         Route::post('notices/seen', [NoticeController::class, 'seen']);
 
@@ -64,6 +74,17 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('reports/vat', [ReportController::class, 'vat'])->middleware('can.shop:view_reports');
         Route::get('reports/employees', [ReportController::class, 'employees'])->middleware('can.shop:view_reports');
+        Route::name('branches.')->group(function () {
+            Route::get('branches', [BranchController::class, 'index'])->name('index');
+            Route::post('branches', [BranchController::class, 'store'])->middleware('can.shop:manage_shop')->name('store');
+            Route::patch('branches/{branch}', [BranchController::class, 'update'])->middleware('can.shop:manage_shop')->name('update');
+        });
+        Route::middleware('can.shop:adjust_stock')->group(function () {
+            Route::get('transfers', [StockTransferController::class, 'index']);
+            Route::post('transfers', [StockTransferController::class, 'store']);
+            Route::get('transfers/{transfer}', [StockTransferController::class, 'show']);
+        });
+
         Route::get('export', ExportController::class)->middleware(['can.shop:view_reports', 'throttle:30,1']);
 
         Route::middleware('can.shop:manage_shop')->group(function () {
@@ -109,6 +130,23 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('sales/{sale}', [SaleController::class, 'show']);
             Route::post('sales', [SaleController::class, 'store']);
         });
+        Route::middleware('can.shop:sell')->group(function () {
+            Route::get('quotes', [QuoteController::class, 'index']);
+            Route::post('quotes', [QuoteController::class, 'store']);
+            Route::get('quotes/{quote}', [QuoteController::class, 'show']);
+            Route::patch('quotes/{quote}', [QuoteController::class, 'update']);
+        });
+        Route::middleware('can.shop:collect_due')->group(function () {
+            Route::get('deliveries', [DeliveryController::class, 'index']);
+            Route::post('sales/{sale}/delivery', [DeliveryController::class, 'store']);
+            Route::patch('deliveries/{delivery}', [DeliveryController::class, 'update']);
+            Route::post('deliveries/{delivery}/move', [DeliveryController::class, 'move']);
+        });
+        Route::middleware('can.shop:manage_cash')->group(function () {
+            Route::get('settlements', [DeliveryController::class, 'settlements']);
+            Route::post('settlements', [DeliveryController::class, 'settle']);
+            Route::post('settlements/{settlement}/reverse', [DeliveryController::class, 'reverseSettlement']);
+        });
         Route::middleware('can.shop:reverse_sale')->group(function () {
             Route::post('sales/{sale}/reverse', [SaleController::class, 'reverse']);
             Route::post('sales/{sale}/returns/quote', [SaleController::class, 'returnQuote']);
@@ -139,6 +177,16 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('purchases/{purchase}/returns', [PurchaseController::class, 'return']);
         });
         Route::post('suppliers/{supplier}/payments', [PartyController::class, 'paySupplier'])->middleware('can.shop:pay_suppliers');
+
+        Route::middleware('can.shop:manage_payroll')->prefix('payroll')->group(function () {
+            Route::get('/', [PayrollController::class, 'index']);
+            Route::post('run', [PayrollController::class, 'run']);
+            Route::post('workers', [PayrollController::class, 'store']);
+            Route::get('workers/{worker}', [PayrollController::class, 'show'])->whereUuid('worker');
+            Route::patch('workers/{worker}', [PayrollController::class, 'update'])->whereUuid('worker');
+            Route::post('workers/{worker}/entries', [PayrollController::class, 'write'])->whereUuid('worker');
+            Route::post('entries/{entry}/reverse', [PayrollController::class, 'reverse']);
+        });
 
         Route::middleware('can.shop:manage_expenses')->group(function () {
             Route::get('expenses', [ExpenseController::class, 'index']);

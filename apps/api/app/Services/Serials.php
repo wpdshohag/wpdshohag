@@ -3,14 +3,18 @@
 namespace App\Services;
 
 use App\Exceptions\DomainRuleException;
+use App\Models\Branch;
 use App\Models\PurchaseItem;
 use App\Models\SaleItem;
 use App\Models\Serial;
+use App\Support\TenantContext;
 use Brick\Math\BigDecimal;
 
 /** IMEI and serial numbers: where each single piece is. The number of pieces in stock stays with Stock. */
 final class Serials
 {
+    public function __construct(private TenantContext $context) {}
+
     public const IN_STOCK = 'in_stock';
 
     public const SOLD = 'sold';
@@ -45,7 +49,7 @@ final class Serials
             if ($serial->exists && $serial->status === self::IN_STOCK) {
                 throw new DomainRuleException('serial_exists', "{$number} is already in stock.", 409, ['serial' => $number, 'name' => $name]);
             }
-            $serial->fill(['status' => self::IN_STOCK, 'purchase_item_id' => $item->id, 'sale_item_id' => null])->save();
+            $serial->fill(['status' => self::IN_STOCK, 'branch_id' => $this->context->branch()->id, 'purchase_item_id' => $item->id, 'sale_item_id' => null])->save();
         }
     }
 
@@ -53,6 +57,9 @@ final class Serials
     public function problem(string $variantId, string $name, array $serials): ?DomainRuleException
     {
         foreach ($this->find($variantId, $serials) as $serial) {
+            if ($serial->status === self::IN_STOCK && $serial->branch_id !== $this->context->branch()->id) {
+                return new DomainRuleException('serial_elsewhere', "{$serial->serial} is in another branch.", 409, ['serial' => $serial->serial, 'name' => $name, 'branch' => Branch::find($serial->branch_id)->name ?? '']);
+            }
             if ($serial->status !== self::IN_STOCK) {
                 return new DomainRuleException('serial_unavailable', "{$serial->serial} is not in stock.", 409, ['serial' => $serial->serial, 'name' => $name, 'status' => $serial->status]);
             }
@@ -68,7 +75,7 @@ final class Serials
             $serial = $known[$number] ?? new Serial(['variant_id' => $variantId, 'serial' => $number]);
             // An offline sale may name a piece that is already gone. The sale is flagged, and the first owner stays.
             if (! $serial->exists || $serial->status === self::IN_STOCK) {
-                $serial->fill(['status' => self::SOLD, 'sale_item_id' => $item->id])->save();
+                $serial->fill(['status' => self::SOLD, 'branch_id' => $this->context->branch()->id, 'sale_item_id' => $item->id])->save();
             }
         }
     }
@@ -84,9 +91,21 @@ final class Serials
         $sold->each->update(['status' => $status, 'sale_item_id' => null]);
     }
 
+    /** Pieces go to another branch. Each must be in stock here. A number never seen before is written down now. */
+    public function transfer(string $variantId, string $name, array $serials, string $toBranchId): void
+    {
+        if ($problem = $this->problem($variantId, $name, $serials)) {
+            throw $problem;
+        }
+        $known = $this->find($variantId, $serials);
+        foreach ($serials as $number) {
+            ($known[$number] ?? new Serial(['variant_id' => $variantId, 'serial' => $number]))->fill(['status' => self::IN_STOCK, 'branch_id' => $toBranchId])->save();
+        }
+    }
+
     public function sendBack(PurchaseItem $item, array $serials): void
     {
-        $here = Serial::where('purchase_item_id', $item->id)->where('status', self::IN_STOCK)->whereIn('serial', $serials)->get();
+        $here = Serial::where('purchase_item_id', $item->id)->where('status', self::IN_STOCK)->where('branch_id', $this->context->branch()->id)->whereIn('serial', $serials)->get();
         if ($here->count() !== count($serials)) {
             $missing = array_values(array_diff($serials, $here->pluck('serial')->all()));
             throw new DomainRuleException('serial_unavailable', "{$missing[0]} is not in stock from this bill.", 409, ['serial' => $missing[0], 'name' => $item->name, 'status' => 'unknown']);

@@ -4,7 +4,9 @@ import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
+import { useOtherBranches } from "@/components/branches";
 import { useToast } from "@/components/providers";
+import { Destination } from "@/components/transfers";
 import { Button, Choice, Dialog, ErrorNote, Loading, LoadError, NumberField, PageHead, TextField, useMethodOptions } from "@/components/ui";
 import { api, ApiError, type Method } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -117,7 +119,7 @@ function CountForm({ balance, onClose }: { balance: string; onClose: () => void 
   );
 }
 
-type Kind = "vat_paid" | "owner_out" | "owner_in" | "transfer";
+type Kind = "vat_paid" | "owner_out" | "owner_in" | "transfer" | "to_branch";
 function MoveForm({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   const toast = useToast();
@@ -128,19 +130,22 @@ function MoveForm({ onClose }: { onClose: () => void }) {
   const [from, setFrom] = useState<Method>("cash");
   const [to, setTo] = useState<Method>("bank");
   const [note, setNote] = useState("");
+  const [branch, setBranch] = useState("");
   const vat = useShopDetails().data?.vat_rate;
+  const several = useOtherBranches().length > 0;
+  const sends = kind === "to_branch";
   const parsed = parseNumber(amount);
-  const save = useSave(() => api("POST", "cashbook/moves", { client_id: clientId, kind, amount: parsed, method: from, to_method: kind === "transfer" ? to : null, note: note.trim() || null }), { onSuccess: () => { toast(t("common.saved")); onClose(); } });
+  const save = useSave(() => api("POST", "cashbook/moves", { client_id: clientId, kind, amount: parsed, method: sends ? "cash" : from, to_method: kind === "transfer" ? to : null, ...(sends && { to_branch_id: branch }), note: note.trim() || null }), { onSuccess: () => { toast(t("common.saved")); onClose(); } });
   return (
     <Dialog title={t("cash.move")} onClose={onClose}>
       <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-        <Choice label={t("cash.kind")} value={kind} onChange={setKind} options={(["owner_out", "owner_in", "transfer", ...(vat ? ["vat_paid" as const] : [])] as const).map((value) => ({ value, label: t(`cash.${value}`) }))} />
+        <Choice label={t("cash.kind")} value={kind} onChange={setKind} options={(["owner_out", "owner_in", "transfer", ...(several ? ["to_branch" as const] : []), ...(vat ? ["vat_paid" as const] : [])] as const).map((value) => ({ value, label: t(`cash.${value}`) }))} />
         <NumberField autoFocus label={t("common.amount")} value={amount} onChange={setAmount} className="min-h-14 text-2xl font-semibold" />
-        <Choice label={t(kind === "owner_in" ? "cash.where" : "cash.from")} value={from} options={methods} onChange={(m) => { setFrom(m); if (m === to) setTo(m === "cash" ? "bank" : "cash"); }} />
+        {sends ? <Destination value={branch} onChange={setBranch} /> : <Choice label={t(kind === "owner_in" ? "cash.where" : "cash.from")} value={from} options={methods} onChange={(m) => { setFrom(m); if (m === to) setTo(m === "cash" ? "bank" : "cash"); }} />}
         {kind === "transfer" && <Choice label={t("cash.to")} value={to} options={methods.filter((m) => m.value !== from)} onChange={setTo} />}
-        <TextField optional label={t("common.note")} hint={t("cash.move.hint")} value={note} onChange={setNote} maxLength={255} />
+        <TextField optional label={t("common.note")} hint={sends ? undefined : t("cash.move.hint")} value={note} onChange={setNote} maxLength={255} />
         <ErrorNote error={save.error} />
-        <Button type="submit" look="primary" className="w-full text-lg" busy={save.isPending} disabled={!parsed || isZero(parsed)}>{t("common.save")}</Button>
+        <Button type="submit" look="primary" className="w-full text-lg" busy={save.isPending} disabled={!parsed || isZero(parsed) || (sends && !branch)}>{t("common.save")}</Button>
       </form>
     </Dialog>
   );

@@ -1,33 +1,37 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowDownUp, BadgeCheck, Banknote, Bell, BookUser, ChartNoAxesColumn, CircleHelp, House, Menu, Package, PackagePlus, ReceiptText, Settings, ShoppingBasket, Truck, Users, Wallet } from "lucide-react";
+import { ArrowDownUp, BadgeCheck, Banknote, HandCoins, MessageCircleQuestion, Bell, BookUser, ChartNoAxesColumn, CircleHelp, House, Menu, Package, PackagePlus, ReceiptText, Settings, ShoppingBasket, Truck, Users, Wallet } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useState, type ReactNode } from "react";
 import { loadNotices } from "@/lib/notices";
 import { useI18n } from "@/lib/i18n";
 import { useOfflineKeeper, useOnline, useQueue } from "@/lib/offline/hooks";
 import { SessionGate, useSession } from "@/lib/session";
 import type { StringKey } from "@/lib/strings";
 import { Invitations, PasswordForm } from "./account-gate";
+import { BranchSwitch } from "./branches";
 import { Logo } from "./logo";
 import { useToast } from "./providers";
+import { TopBar } from "./top-bar";
 import { Dialog, LoadError } from "./ui";
 
-type Item = { href: string; label: StringKey; icon: typeof House; needs?: string };
+type Item = { href: string; also?: string[]; label: StringKey; icon: typeof House; needs?: string };
 const items: Item[] = [
   { href: "/", label: "nav.home", icon: House },
-  { href: "/sales", label: "nav.sales", icon: ReceiptText, needs: "sell" },
+  { href: "/sales", also: ["/quotes", "/deliveries"], label: "nav.sales", icon: ReceiptText, needs: "sell" },
   { href: "/customers", label: "nav.customers", icon: BookUser, needs: "collect_due" },
-  { href: "/products", label: "nav.products", icon: Package },
+  { href: "/products", also: ["/transfers"], label: "nav.products", icon: Package },
   { href: "/purchases", label: "nav.purchases", icon: PackagePlus, needs: "manage_purchases" },
   { href: "/suppliers", label: "nav.suppliers", icon: Truck, needs: "manage_purchases" },
   { href: "/expenses", label: "nav.expenses", icon: Wallet, needs: "manage_expenses" },
   { href: "/cash", label: "nav.cash", icon: Banknote, needs: "manage_cash" },
   { href: "/reports", label: "nav.reports", icon: ChartNoAxesColumn, needs: "view_reports" },
+  { href: "/assistant", label: "nav.assistant", icon: MessageCircleQuestion },
   { href: "/team", label: "nav.team", icon: Users, needs: "manage_shop" },
+  { href: "/payroll", label: "nav.payroll", icon: HandCoins, needs: "manage_payroll" },
   { href: "/data", label: "nav.data", icon: ArrowDownUp, needs: "manage_shop" },
   { href: "/plan", label: "nav.subscription", icon: BadgeCheck, needs: "manage_shop" },
   { href: "/settings", label: "nav.settings", icon: Settings },
@@ -52,17 +56,17 @@ export function Shell({ children }: { children: ReactNode }) {
 function Frame({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { t, count } = useI18n();
-  const { shop, can, me } = useSession();
+  const { shop, can, me, branch, place } = useSession();
   const [more, setMore] = useState(false);
   const toast = useToast();
-  useOfflineKeeper(me, shop, useCallback((count: number) => toast(t("offline.synced", { count })), [toast, t]));
+  useOfflineKeeper(place, shop, useCallback((count: number) => toast(t("offline.synced", { count })), [toast, t]));
   const news = useQuery({ queryKey: ["notices"], queryFn: loadNotices, staleTime: 120_000, retry: false }).data?.meta.new ?? 0;
   const allowed = items.filter((item) => !item.needs || can(item.needs));
-  const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const active = ({ href, also = [] }: Item) => (href === "/" ? path === "/" : [href, ...also].some((start) => path.startsWith(start)));
 
   const link = (item: Item, onClick?: () => void) => (
-    <Link key={item.href} href={item.href} onClick={onClick} aria-current={active(item.href) ? "page" : undefined}
-      className={clsx("flex min-h-11 items-center gap-3 rounded-md px-3", active(item.href) ? "bg-green-soft font-semibold text-green-deep" : "text-ink-2 hover:bg-sunk hover:text-ink")}>
+    <Link key={item.href} href={item.href} onClick={onClick} aria-current={active(item) ? "page" : undefined}
+      className={clsx("flex min-h-11 items-center gap-3 rounded-md px-3", active(item) ? "bg-green-soft font-semibold text-green-deep" : "text-ink-2 hover:bg-sunk hover:text-ink")}>
       <item.icon size={19} strokeWidth={1.9} aria-hidden /> {t(item.label)}
     </Link>
   );
@@ -89,8 +93,8 @@ function Frame({ children }: { children: ReactNode }) {
             <p className="truncate leading-tight font-bold">{shop.name}</p>
             <p className="truncate text-sm text-ink-2">{me.name}, {t(`role.${shop.role}` as StringKey)}</p>
           </div>
-          {bell}
         </div>
+        <BranchSwitch className="mb-3" />
         {can("sell") && (
           <Link href="/pos" className="mb-3 flex min-h-12 items-center justify-center gap-2 rounded-md bg-green text-lg font-semibold text-sheet hover:bg-green-deep">
             <ShoppingBasket size={20} aria-hidden /> {t("nav.pos")}
@@ -99,20 +103,24 @@ function Frame({ children }: { children: ReactNode }) {
         <nav className="space-y-0.5">{allowed.map((item) => link(item))}</nav>
       </aside>
 
-      <main className="relative min-w-0 pb-20 lg:pb-10 lg:has-[[data-offline-bar]]:[--bar:2.75rem]"><OfflineBar />{path === "/" && <div className="no-print absolute top-4 right-2 lg:hidden">{bell}</div>}{children}</main>
+      <main className="relative min-w-0 pb-20 lg:pb-10 lg:[--bar:3.5rem] lg:has-[[data-offline-bar]]:[--bar:6.25rem]">
+        <OfflineBar />
+        <TopBar>{bell}</TopBar>
+        <Fragment key={branch?.id}>{children}</Fragment>
+      </main>
 
       <nav className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-sheet pb-[env(safe-area-inset-bottom)] lg:hidden">
         {tabs.filter((item) => !item.needs || can(item.needs)).map((item) => (
-          <Link key={item.href} href={item.href} aria-current={active(item.href) ? "page" : undefined}
-            className={clsx(tab, active(item.href) ? "font-semibold text-green-deep" : "text-ink-2")}>
-            <item.icon size={21} strokeWidth={active(item.href) ? 2.3 : 1.8} aria-hidden /> {t(item.label)}
+          <Link key={item.href} href={item.href} aria-current={active(item) ? "page" : undefined}
+            className={clsx(tab, active(item) ? "font-semibold text-green-deep" : "text-ink-2")}>
+            <item.icon size={21} strokeWidth={active(item) ? 2.3 : 1.8} aria-hidden /> {t(item.label)}
           </Link>
         ))}
         <button type="button" className={clsx(tab, "text-ink-2")} onClick={() => setMore(true)}>
           <Menu size={21} strokeWidth={1.8} aria-hidden /> {t("nav.more")}
         </button>
       </nav>
-      {more && <Dialog title={shop.name} onClose={() => setMore(false)}><nav className="space-y-1">{allowed.map((item) => link(item, () => setMore(false)))}</nav></Dialog>}
+      {more && <Dialog title={shop.name} onClose={() => setMore(false)}><BranchSwitch className="mb-3" /><nav className="space-y-1">{allowed.map((item) => link(item, () => setMore(false)))}</nav></Dialog>}
     </div>
   );
 }

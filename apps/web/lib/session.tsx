@@ -3,8 +3,8 @@
 import { useMutation, useQuery, useQueryClient, type UseMutationOptions } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { api, ApiError, currentShop, isUnreachable, rememberShop, type Me, type Shop, type ShopDetails } from "./api";
-import { recallMe, rememberMe } from "./offline/store";
+import { api, ApiError, currentBranch, currentShop, isUnreachable, rememberBranch, rememberShop, type Branch, type Me, type Shop, type ShopDetails } from "./api";
+import { recallMe, rememberMe, type Place } from "./offline/store";
 
 /** Who is signed in. Without internet it is the person this device last knew, so the till still opens. */
 async function loadMe(): Promise<Me> {
@@ -20,7 +20,13 @@ async function loadMe(): Promise<Me> {
 }
 export const useMe = () => useQuery({ queryKey: ["me"], queryFn: loadMe, retry: false, staleTime: 300_000 });
 
-type Session = { me: Me; shop: Shop; can: (permission: string) => boolean; switchShop: (id: string) => void };
+type Session = {
+  me: Me; shop: Shop; can: (permission: string) => boolean; switchShop: (id: string) => void;
+  /** The open branch and those this person can open. Both are empty for a shop with one branch. */
+  branch: Branch | null; branches: Branch[]; switchBranch: (id: string) => void;
+  /** Where the till works, for what it keeps on this device. */
+  place: Place;
+};
 const Context = createContext<Session | null>(null);
 
 export function useSession() {
@@ -35,11 +41,18 @@ export function SessionGate({ children, fallback, before, failed }: { children: 
   const router = useRouter();
   const client = useQueryClient();
   const [shopId, setShopId] = useState<string | null>(null);
+  const [branchId, setBranchId] = useState<string | null>(null);
 
   const signedOut = me.error instanceof ApiError && me.error.status === 401;
   const shops = me.data?.shops;
   const shop = shops?.find((s) => s.id === (shopId ?? currentShop())) ?? shops?.[0];
   if (shop && typeof window !== "undefined" && currentShop() !== shop.id) rememberShop(shop.id);
+  const several = (shop?.branches?.length ?? 0) > 1;
+  const branches = several ? shop!.branches! : [];
+  const branch = branches.find((b) => b.id === (branchId ?? currentBranch(shop!.id))) ?? branches[0] ?? null;
+  // Someone tied to one branch opens that one without a choice, and a branch that is gone is forgotten.
+  if (shop && typeof window !== "undefined" && currentBranch(shop.id) !== (branch?.id ?? null)) rememberBranch(shop.id, branch?.id ?? null);
+  const refresh = () => client.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
 
   // A password to choose or an invitation to answer comes before the shop.
   const first = me.data ? before(me.data) : null;
@@ -54,12 +67,19 @@ export function SessionGate({ children, fallback, before, failed }: { children: 
   if (!me.data || !shop) return fallback;
   return (
     <Context value={{
-      me: me.data, shop,
+      me: me.data, shop, branch, branches,
+      place: { userId: me.data.id, shopId: shop.id, branchId: branch?.id },
       can: (permission) => shop.permissions.includes(permission),
       switchShop: (id) => {
         rememberShop(id);
         setShopId(id);
-        client.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
+        setBranchId(null);
+        refresh();
+      },
+      switchBranch: (id) => {
+        rememberBranch(shop.id, id);
+        setBranchId(id);
+        refresh();
       },
     }}>{children}</Context>
   );

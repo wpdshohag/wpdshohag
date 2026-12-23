@@ -1,0 +1,64 @@
+plugins {
+    id 'com.android.application'
+}
+
+def host = providers.gradleProperty('dokanHost').get()
+def appId = providers.gradleProperty('dokanAppId').get()
+// The upload key stays outside the repository. Without it, the release build is left unsigned.
+def keystore = providers.environmentVariable('DOKAN_KEYSTORE').orNull
+
+android {
+    namespace = 'com.floeb.dokanos'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = appId
+        minSdk = 26
+        targetSdk = 36
+        versionCode = providers.gradleProperty('dokanVersionCode').get().toInteger()
+        versionName = providers.gradleProperty('dokanVersionName').get()
+        manifestPlaceholders = [host: host]
+        resValue 'string', 'site', "https://${host}/"
+        resValue 'string', 'site_sell', "https://${host}/pos"
+        resValue 'string', 'site_baki', "https://${host}/customers"
+        resValue 'string', 'app_id', appId
+        // The app's half of the proof that the site and the app belong together. The site's half is /.well-known/assetlinks.json.
+        resValue 'string', 'asset_statements', "[{\\\"relation\\\":[\\\"delegate_permission/common.handle_all_urls\\\"],\\\"target\\\":{\\\"namespace\\\":\\\"web\\\",\\\"site\\\":\\\"https://${host}\\\"}}]"
+    }
+
+    buildFeatures {
+        resValues = true
+    }
+
+    signingConfigs {
+        if (keystore) {
+            upload {
+                storeFile = file(keystore)
+                storePassword = System.getenv('DOKAN_KEYSTORE_PASSWORD')
+                keyAlias = System.getenv('DOKAN_KEY_ALIAS')
+                keyPassword = System.getenv('DOKAN_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (keystore) {
+                signingConfig = signingConfigs.upload
+            }
+        }
+    }
+
+    lint {
+        // A newer library is not a mistake in the app.
+        disable += ['GradleDependency', 'AndroidGradlePluginVersion', 'NewerVersionAvailable', 'OldTargetApi']
+        abortOnError = true
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

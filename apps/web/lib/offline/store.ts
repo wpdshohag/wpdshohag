@@ -3,14 +3,14 @@ import type { Me, Party, Product, Sale } from "../api";
 
 /** The body of POST /sales. It is stored and sent again exactly as it was first tried. */
 export type SaleBody = {
-  client_id: string; customer_id: string | null; new_customer?: { name: string; phone: string }; due_date?: string | null; invoice_discount: string;
+  client_id: string; quote_id?: string; customer_id: string | null; new_customer?: { name: string; phone: string }; due_date?: string | null; invoice_discount: string;
   items: { variant_id: string | null; name?: string; quantity: string; unit_price: string; serials?: string[] }[];
   instalments?: { due_on: string; amount: string }[];
   payments: { method: string; amount: string; reference?: string | null }[];
   offline?: true; sold_at?: string;
 };
 export type QueuedSale = {
-  id: string; userId: string; shopId: string; soldAt: string; body: SaleBody; view: Sale;
+  id: string; userId: string; shopId: string; branchId?: string; soldAt: string; body: SaleBody; view: Sale;
   state: "pending" | "failed" | "synced"; error?: { code: string; message: string; details: Record<string, string> }; serverId?: string;
 };
 export type Snapshot = {
@@ -33,7 +33,9 @@ const db = () => (opened ??= openDB<Schema>("dokanos", 1, {
   terminated: () => { opened = null; },
 }).catch((error) => { opened = null; throw error; }));
 
-export const snapshotKey = (userId: string, shopId: string) => `${userId}:${shopId}`;
+/** Stock and receipts belong to a branch, so each branch of a shop has its own copy. */
+export type Place = { userId: string; shopId: string; branchId?: string };
+export const snapshotKey = ({ userId, shopId, branchId }: Place) => [userId, shopId, branchId].filter(Boolean).join(":");
 
 /** Keeps who is signed in, so the till opens without internet. Another person's copied lists are wiped. */
 export async function rememberMe(me: Me) {
@@ -44,7 +46,7 @@ export async function rememberMe(me: Me) {
 }
 export const recallMe = async () => (await db()).get("me", "me");
 export const saveSnapshot = async (snapshot: Snapshot) => { await (await db()).put("snapshots", snapshot); };
-export const loadSnapshot = async (userId: string, shopId: string) => (await db()).get("snapshots", snapshotKey(userId, shopId));
+export const loadSnapshot = async (place: Place) => (await db()).get("snapshots", snapshotKey(place));
 
 export const queuedSales = async () => (await (await db()).getAll("queue")).sort((a, b) => a.soldAt.localeCompare(b.soldAt));
 export const queuedSale = async (id: string) => (await db()).get("queue", id);

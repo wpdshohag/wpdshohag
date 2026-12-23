@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\DomainRuleException;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Models\Membership;
 use App\Models\User;
 use App\Services\Audit;
@@ -158,6 +159,20 @@ class AuthController extends Controller
         return $this->data($this->profile($user->fresh()), $status);
     }
 
+    /** The open branches this member may work in, the main one first. */
+    private function branches(Membership $member): array
+    {
+        $context = app(TenantContext::class);
+        $context->enter($member->tenant, $member->role, []);
+        try {
+            return Branch::where('is_active', true)->when($member->branch_id, fn ($q, $id) => $q->whereKey($id))
+                ->orderByDesc('is_main')->orderBy('name')->get()->map->only('id', 'name')->all();
+        } finally {
+            $context->leave();
+            TenantContext::identify($member->user_id);
+        }
+    }
+
     private function profile(User $user): array
     {
         TenantContext::identify($user->id);
@@ -173,6 +188,7 @@ class AuthController extends Controller
                     'business_type' => $m->tenant->business_type,
                     'role' => $m->role->value,
                     'permissions' => array_column($m->allowed(), 'value'),
+                    'branches' => $this->branches($m),
                 ])->values()->all(),
         ];
     }

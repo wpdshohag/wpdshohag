@@ -40,7 +40,14 @@ final class SelectShop
             $tenant->forceFill(['last_used_on' => $today])->saveQuietly();
         }
 
-        $this->context->enter($membership->tenant, $membership->role, $membership->allowed());
+        $this->context->enter($membership->tenant, $membership->role, $membership->allowed(), $membership->branch_id);
+        if ($branch = $request->header('X-Branch-Id')) {
+            $this->context->useBranch($branch);
+        }
+        // A closed branch can still be looked at, and opened again.
+        if (! $this->context->branch()->is_active && ! $request->isMethodSafe() && ! $request->routeIs('branches.*')) {
+            throw new DomainRuleException('branch_closed', 'This branch is closed.', 409, ['branch' => $this->context->branch()->name]);
+        }
 
         return $next($request);
     }

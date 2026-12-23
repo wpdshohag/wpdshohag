@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Account;
 use App\Exceptions\DomainRuleException;
 use App\Models\Inventory;
 use App\Models\JournalEntry;
@@ -10,6 +11,7 @@ use App\Support\Decimal;
 use App\Support\TenantContext;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -19,19 +21,20 @@ use Illuminate\Support\Str;
  */
 final class Stock
 {
-    public function __construct(private TenantContext $context, private Lots $lots) {}
+    public function __construct(private TenantContext $context, private Lots $lots, private Ledger $ledger) {}
 
     /**
      * Locks stock rows in a fixed order, so two sales can never deadlock or both take the last item.
      *
      * @param  list<string>  $variantIds
+     * @param  ?string  $branchId  the open branch when left out
      * @return array<string, Inventory>
      */
-    public function lock(array $variantIds): array
+    public function lock(array $variantIds, ?string $branchId = null): array
     {
         $variantIds = array_values(array_unique($variantIds));
         sort($variantIds);
-        $scope = ['tenant_id' => $this->context->tenant()->id, 'branch_id' => $this->context->branch()->id];
+        $scope = ['tenant_id' => $this->context->tenant()->id, 'branch_id' => $branchId ?? $this->context->branch()->id];
 
         DB::table('inventory')->insertOrIgnore(array_map(fn ($id) => $scope + [
             'id' => (string) Str::uuid7(), 'variant_id' => $id, 'created_at' => now(), 'updated_at' => now(),
@@ -68,6 +71,23 @@ final class Stock
             : null;
     }
 
+    /** Goods arrive, and any sale made before they arrived gets its real cost. */
+    public function receive(Inventory $row, string $type, BigDecimal $quantity, BigDecimal $value, JournalEntry $journal, Model $source): void
+    {
+        $shortValue = $this->shortageCorrection($row, $quantity, $value);
+        $this->move($row, $type, $quantity, $value, $journal);
+        if ($shortValue->isZero()) {
+            return;
+        }
+        $fix = $this->ledger->post('cost_correction', [
+            Ledger::debit(Account::CostOfGoods, $shortValue),
+            Ledger::credit(Account::Inventory, $shortValue),
+        ], $journal->occurred_at, $source, 'Cost difference on goods sold before they were received', branchId: $row->branch_id);
+        $lastCost = $row->last_unit_cost;
+        $this->move($row, 'cost_correction', Decimal::of(0), $shortValue->negated(), $fix);
+        $row->update(['last_unit_cost' => $lastCost]);
+    }
+
     /** Applies a signed quantity and value. The caller posts the matching ledger lines in $journal. */
     public function move(Inventory $row, string $type, BigDecimal $quantity, BigDecimal $value, JournalEntry $journal, ?string $reason = null): void
     {
@@ -94,5 +114,27 @@ final class Stock
             'reason' => $reason,
             'occurred_at' => $journal->occurred_at,
         ]);
+    }
+
+    /**
+     * Goods sold below zero left at an estimated cost. When the real goods arrive, the difference
+     * between estimated and real cost of the short quantity belongs to cost of goods sold.
+     */
+    private function shortageCorrection(Inventory $row, BigDecimal $quantity, BigDecimal $landed): BigDecimal
+    {
+        $onHand = Decimal::of($row->quantity);
+        if (! $onHand->isNegative()) {
+            return Decimal::money(0);
+        }
+        $short = $onHand->negated();
+        if ($quantity->isLessThan($short)) {
+            $covered = $quantity;
+            $estimated = Decimal::money(Decimal::of($row->value)->negated()->multipliedBy($covered)->dividedBy($short, 2, RoundingMode::HalfUp));
+
+            return $landed->minus($estimated);
+        }
+        $actual = $landed->multipliedBy($short)->dividedBy($quantity, 2, RoundingMode::HalfUp);
+
+        return $actual->minus(Decimal::of($row->value)->negated());
     }
 }

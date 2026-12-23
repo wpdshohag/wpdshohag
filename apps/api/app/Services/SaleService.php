@@ -8,10 +8,12 @@ use App\Enums\Permission;
 use App\Exceptions\DomainRuleException;
 use App\Models\CashCount;
 use App\Models\Customer;
+use App\Models\Delivery;
 use App\Models\Instalment;
 use App\Models\JournalEntry;
 use App\Models\Payment;
 use App\Models\ProductVariant;
+use App\Models\Quote;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Support\Decimal;
@@ -34,12 +36,13 @@ final class SaleService
         private Audit $audit,
         private Lots $lots,
         private Serials $serials,
+        private QuoteService $quotes,
     ) {}
 
     /**
      * Records a sale with its payments, Baki, stock and ledger lines, or nothing at all.
      *
-     * @param  array{client_id: string, customer_id?: ?string, new_customer?: ?array{name: string, phone: string}, invoice_discount?: string,
+     * @param  array{client_id: string, quote_id?: ?string, customer_id?: ?string, new_customer?: ?array{name: string, phone: string}, invoice_discount?: string,
      *     offline?: bool, sold_at?: string, due_date?: ?string,
      *     items: list<array{variant_id?: ?string, name?: ?string, quantity: string, unit_price: string, discount?: string, serials?: list<string>}>,
      *     instalments?: list<array{due_on: string, amount: string}>,
@@ -74,6 +77,7 @@ final class SaleService
         $variants = ProductVariant::with(['product' => fn ($q) => $q->withTrashed()])->when($offline, fn ($q) => $q->withTrashed())
             ->whereIn('id', array_filter(array_column($data['items'], 'variant_id')))->get()->keyBy('id');
 
+        $quote = $this->quotes->forSale($data['quote_id'] ?? null, $soldAt, $refuse);
         $lines = [];
         foreach ($data['items'] as $item) {
             $price = Decimal::money($item['unit_price']);
@@ -87,7 +91,7 @@ final class SaleService
                 if ($variant->trashed() || $variant->product->trashed() || ! $variant->product->is_active) {
                     $refuse($unavailable, ['name' => $variant->product->name]);
                 }
-                if (! $price->isEqualTo($variant->sale_price)) {
+                if (! $price->isEqualTo($variant->sale_price) && ! $quote?->promises($variant->id, $price, Decimal::of($item['quantity']))) {
                     $refuse(new DomainRuleException('price_changed', "The price of {$variant->product->name} has changed.", 409, [
                         'variant_id' => $variant->id, 'name' => $variant->product->name, 'price' => $variant->sale_price,
                     ]), ['sold_price' => (string) $price]);
@@ -118,7 +122,11 @@ final class SaleService
         if ($total->isNegative()) {
             throw new DomainRuleException('discount_too_large', 'A discount is larger than the price.');
         }
-        $this->checkDiscountLimit($itemDiscount->plus($invoiceDiscount), $subtotal, $refuse);
+        $discount = $itemDiscount->plus($invoiceDiscount);
+        // Who wrote the quotation had the right to give its discount. It holds while the customer takes at least as much.
+        if (! $quote || $discount->isGreaterThan($quote->discount) || $subtotal->isLessThan($quote->subtotal)) {
+            $this->checkDiscountLimit($discount, $subtotal, $refuse);
+        }
 
         $vats = $this->vatOf($lines, $total);
         $vat = Decimal::sum($vats);
@@ -175,7 +183,7 @@ final class SaleService
         }
         $cost = Decimal::sum($costs);
         if ($offline && Decimal::sum(array_column(array_filter($payments, fn ($p) => $p['method'] === PaymentMethod::Cash), 'amount'))->isPositive()
-            && CashCount::where('occurred_at', '>', $soldAt)->exists()) {
+            && CashCount::where('branch_id', $this->context->branch()->id)->where('occurred_at', '>', $soldAt)->exists()) {
             // The box was counted with this money already in it.
             $flags[] = ['code' => 'cash_counted'];
         }
@@ -262,6 +270,7 @@ final class SaleService
         foreach ($data['instalments'] ?? [] as $index => $part) {
             Instalment::create(['sale_id' => $sale->id, 'customer_id' => $customer->id, 'position' => $index + 1, 'due_on' => $part['due_on'], 'amount' => $part['amount']]);
         }
+        $quote?->update(['status' => 'sold', 'sale_id' => $sale->id]);
         $promised = $data['instalments'][0]['due_on'] ?? $data['due_date'] ?? null;
         if ($customer && $due->isPositive() && filled($promised)) {
             $customer->update(['due_date' => $promised]);
@@ -278,6 +287,7 @@ final class SaleService
             if ($sale->status !== 'posted') {
                 throw new DomainRuleException('already_reversed', 'This sale is already cancelled.', 409);
             }
+            $this->context->assertHere($sale->branch_id);
 
             if ($sale->returns()->exists()) {
                 throw new DomainRuleException('has_returns', 'Goods from this sale were already returned.', 409);
@@ -316,6 +326,8 @@ final class SaleService
             }
 
             $sale->update(['status' => 'reversed']);
+            Quote::where('sale_id', $sale->id)->update(['status' => 'open', 'sale_id' => null]);
+            Delivery::where('sale_id', $sale->id)->whereIn('status', ['packed', 'sent'])->update(['status' => 'cancelled', 'closed_at' => now()]);
             $this->audit->record('sale.reversed', $sale, ['number' => $sale->number, 'total' => $sale->total, 'reason' => $reason]);
 
             return $sale;

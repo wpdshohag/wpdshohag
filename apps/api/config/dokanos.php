@@ -19,6 +19,18 @@ return [
         ],
     ],
 
+    'assistant' => [
+        // Without a key the ready-made questions still work and free questions say that they are not connected.
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('ASSISTANT_MODEL', 'claude-opus-5-6'),
+    ],
+
+    'android' => [
+        // The app in apps/android opens full screen only when the site names the key it was signed with.
+        'app_id' => env('ANDROID_APP_ID', 'com.floeb.dokanos'),
+        'fingerprints' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('ANDROID_FINGERPRINTS'))))),
+    ],
+
     'sms' => [
         // none, log (local only) or smsnetbd
         'driver' => env('SMS_DRIVER', 'none'),

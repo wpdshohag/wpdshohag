@@ -12,6 +12,11 @@ class Sale extends TenantModel
         return ['subtotal' => 'decimal:2', 'item_discount' => 'decimal:2', 'invoice_discount' => 'decimal:2', 'total' => 'decimal:2', 'paid' => 'decimal:2', 'due' => 'decimal:2', 'change' => 'decimal:2', 'cost' => 'decimal:2', 'vat' => 'decimal:2', 'occurred_at' => 'datetime', 'synced_at' => 'datetime', 'flags' => 'array', 'reviewed_at' => 'datetime'];
     }
 
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(SaleItem::class);
@@ -30,6 +35,11 @@ class Sale extends TenantModel
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    public function deliveries(): HasMany
+    {
+        return $this->hasMany(Delivery::class);
     }
 
     public function customer(): BelongsTo

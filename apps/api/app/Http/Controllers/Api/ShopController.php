@@ -37,7 +37,7 @@ class ShopController extends Controller
             // One trial per person, not one per shop.
             $first = Tenant::where('owner_id', $request->user()->id)->count() === 1;
             Subscription::create(['tenant_id' => $tenant->id, 'trial_ends_at' => $first ? now()->addDays(config('dokanos.billing.trial_days')) : null]);
-            Branch::create(['name' => 'Main', 'is_main' => true]);
+            Branch::create(['name' => 'মূল দোকান', 'is_main' => true]);
             Membership::create(['tenant_id' => $tenant->id, 'user_id' => $request->user()->id, 'role' => Role::Owner, 'is_active' => true]);
             $money->openingCash($data['opening_cash'] ?? '0');
             $audit->record('shop.created', $tenant);
@@ -56,8 +56,10 @@ class ShopController extends Controller
         $tenant = $this->context->tenant();
         $plan = $this->plan->current();
 
-        return $this->data($tenant->only('id', 'name', 'business_type', 'phone', 'address', 'currency', 'timezone', 'allow_negative_stock', 'cashier_discount_limit', 'auto_reminders', 'vat_rate', 'vat_number') + [
+        return $this->data($tenant->only('id', 'name', 'business_type', 'phone', 'address', 'currency', 'timezone', 'allow_negative_stock', 'cashier_discount_limit', 'auto_reminders', 'assistant_enabled', 'vat_rate', 'vat_number') + [
             'plan' => $plan['plan']->only('id', 'name_bn', 'name_en', 'features') + ['status' => $plan['status'], 'ends_at' => $plan['ends_at']],
+            // What a receipt of the open branch says, for receipts written without internet.
+            'letterhead' => $this->letterhead($this->context->branch()),
             'sms' => $this->sms->isConnected(),
             // Each step is done only when the real record exists.
             'setup' => [
@@ -74,6 +76,7 @@ class ShopController extends Controller
         $data = $request->validate($this->rules('sometimes') + [
             'allow_negative_stock' => ['sometimes', 'boolean'],
             'auto_reminders' => ['sometimes', 'boolean'],
+            'assistant_enabled' => ['sometimes', 'boolean'],
             'vat_rate' => ['sometimes', 'nullable', ...self::VAT_RATE],
             'vat_number' => ['sometimes', 'nullable', 'string', 'max:20'],
             'cashier_discount_limit' => ['sometimes', 'numeric', 'min:0', 'max:100', 'regex:/^\d+(\.\d{1,2})?$/'],

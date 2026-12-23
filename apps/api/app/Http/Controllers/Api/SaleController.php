@@ -11,6 +11,7 @@ use App\Services\InstalmentService;
 use App\Services\ReportService;
 use App\Services\SaleReturnService;
 use App\Services\SaleService;
+use App\Support\Phone;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -26,8 +27,11 @@ class SaleController extends Controller
             'from' => ['nullable', 'date_format:Y-m-d', 'required_with:to'],
             'to' => ['nullable', 'date_format:Y-m-d', 'required_with:from', 'after_or_equal:from'],
             'status' => ['nullable', 'in:due,reversed,review,returned'],
+            'branches' => ['nullable', 'in:here,all'],
         ]);
-        $page = Sale::with(['customer:id,name', 'user:id,name', 'items:id,sale_id,name'])
+        $together = ($filters['branches'] ?? null) === 'all' && $this->context->everyBranch();
+        $page = Sale::with(['customer:id,name', 'user:id,name', 'items:id,sale_id,name', ...($together ? ['branch:id,name'] : [])])
+            ->when(! $together, fn ($q) => $q->where('branch_id', $this->context->branch()->id))
             // A cashier sees their own sales only.
             ->when(! $this->context->can(Permission::ViewAllSales), fn ($q) => $q->where('user_id', $request->user()->id))
             ->when($filters['from'] ?? null, function ($q) use ($filters, $reports) {
@@ -40,11 +44,12 @@ class SaleController extends Controller
             ->when(($filters['status'] ?? null) === 'returned', fn ($q) => $q->whereHas('returns'))
             ->when($filters['search'] ?? null, function ($q, $search) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
-                $q->where(fn ($q) => $q->where('number', 'ilike', $like)->orWhereHas('customer', fn ($c) => $c->where('name', 'ilike', $like)->orWhere('phone', 'like', $like)));
+                $digits = Phone::latinDigits($like);
+                $q->where(fn ($q) => $q->where('number', 'ilike', $digits)->orWhereHas('customer', fn ($c) => $c->where('name', 'ilike', $like)->orWhere('phone', 'like', $digits)));
             })
             ->latest('occurred_at')->orderByDesc('id')->paginate(30);
 
-        return $this->page($page, fn (Sale $sale) => $this->summary($sale));
+        return $this->page($page, fn (Sale $sale) => $this->summary($sale) + ($together ? ['branch' => $sale->branch->only('id', 'name')] : []));
     }
 
     public function show(Request $request, Sale $sale)
@@ -59,6 +64,7 @@ class SaleController extends Controller
         $data = $request->validate([
             'client_id' => ['required', 'uuid'],
             'customer_id' => ['nullable', 'uuid', 'prohibits:new_customer'],
+            'quote_id' => ['nullable', 'uuid'],
             'new_customer' => ['nullable', 'array:name,phone'],
             'new_customer.name' => ['required_with:new_customer', 'string', 'max:120'],
             'new_customer.phone' => ['required_with:new_customer', self::phoneRule()],
@@ -149,15 +155,16 @@ class SaleController extends Controller
 
     private function detail(Sale $sale): array
     {
-        $sale->load(['customer', 'user', 'items', 'payments', 'returns.user', 'returns.items']);
+        $sale->load(['branch', 'customer', 'user', 'items', 'payments', 'returns.user', 'returns.items']);
         $returned = app(SaleReturnService::class)->returned($sale->items->pluck('id')->all());
-        $tenant = $this->context->tenant();
         $row = $this->summary($sale) + $sale->only('subtotal', 'item_discount', 'invoice_discount', 'change', 'vat') + [
-            'shop' => $tenant->only('name', 'phone', 'address', 'vat_number'),
+            'shop' => $this->letterhead($sale->branch),
+            'branch' => $sale->branch->only('id', 'name'),
             'customer_phone' => $sale->customer?->phone,
             'items' => $sale->items->map(fn ($i) => $i->only('id', 'name', 'unit', 'quantity', 'unit_price', 'discount', 'line_total') + ['serials' => $i->serials ?? [], 'warranty_until' => $i->warranty_until?->toDateString()] + ['returned' => $returned[$i->id]->quantity ?? '0.000'])->all(),
             'returns' => $sale->returns->map(fn ($r) => $r->only('id', 'number', 'total', 'credited', 'refunded', 'method', 'restocked', 'reason', 'occurred_at') + ['user' => $r->user->name, 'serials' => $r->items->flatMap(fn ($i) => $i->serials ?? [])->values()->all()])->all(),
             'instalments' => $sale->instalments()->exists() ? app(InstalmentService::class)->parts($sale->id) : [],
+            'delivery' => $sale->deliveries()->whereNotIn('status', ['returned', 'cancelled'])->first()?->present(),
             'synced_at' => $sale->synced_at,
             'flags' => $this->context->can(Permission::ReverseSale) ? ($sale->flags ?? []) : [],
             'reviewed_at' => $sale->reviewed_at,

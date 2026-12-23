@@ -7,18 +7,21 @@ use App\Http\Controllers\Controller;
 use App\Models\Purchase;
 use App\Services\PurchaseReturnService;
 use App\Services\PurchaseService;
+use App\Support\Phone;
+use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class PurchaseController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, TenantContext $context)
     {
         $filters = $request->validate(['search' => ['nullable', 'string', 'max:100']]);
-        $page = Purchase::with('supplier:id,name')
+        $page = Purchase::with('supplier:id,name')->where('branch_id', $context->branch()->id)
             ->when($filters['search'] ?? null, function ($q, $search) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
-                $q->where(fn ($q) => $q->where('number', 'ilike', $like)->orWhere('reference', 'ilike', $like)
+                $digits = Phone::latinDigits($like);
+                $q->where(fn ($q) => $q->where('number', 'ilike', $digits)->orWhere('reference', 'ilike', $digits)
                     ->orWhereHas('supplier', fn ($s) => $s->where('name', 'ilike', $like)));
             })
             ->latest('occurred_at')->orderByDesc('id')->paginate(30);
@@ -79,11 +82,12 @@ class PurchaseController extends Controller
 
     private function detail(Purchase $purchase): array
     {
-        $purchase->load(['supplier', 'items', 'returns.user', 'returns.items']);
+        $purchase->load(['branch', 'supplier', 'items', 'returns.user', 'returns.items']);
         $returned = app(PurchaseReturnService::class)->returned($purchase->items->pluck('id')->all());
 
         return $this->summary($purchase) + $purchase->only('subtotal', 'discount')
             + [
+                'branch' => $purchase->branch->only('id', 'name'),
                 'items' => $purchase->items->map(fn ($i) => $i->only('id', 'name', 'unit', 'quantity', 'unit_cost', 'line_total', 'batch_no') + [
                     'serials' => $i->serials ?? [], 'expires_on' => $i->expires_on?->toDateString(), 'returned' => $returned[$i->id]->quantity ?? '0.000',
                     // What was paid for the line after the bill's discount, and how much of it already came back.

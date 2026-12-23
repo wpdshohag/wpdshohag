@@ -12,7 +12,7 @@ class Plan extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = ['name_bn', 'name_en', 'monthly_price', 'max_products', 'max_staff', 'monthly_sms'];
+    protected $fillable = ['name_bn', 'name_en', 'monthly_price', 'max_products', 'max_staff', 'monthly_sms', 'max_branches', 'monthly_questions'];
 
     protected function casts(): array
     {

@@ -8,6 +8,22 @@ on:
 permissions:
   contents: read
 jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults: { run: { working-directory: apps/android } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      # The runner has the Android SDK and Gradle. The release bundle is left unsigned: the upload key is never here.
+      - run: gradle --no-daemon :app:lintRelease :app:assembleDebug :app:bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dokanos-android
+          path: |
+            apps/android/app/build/outputs/apk/debug/*.apk
+            apps/android/app/build/outputs/bundle/release/*.aab
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20

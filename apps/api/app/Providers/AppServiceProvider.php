@@ -2,12 +2,14 @@
 
 namespace App\Providers;
 
+use Anthropic\Client as Claude;
 use App\Services\Sms\LogSms;
 use App\Services\Sms\SmsGateway;
 use App\Services\Sms\SmsNetBd;
 use App\Services\Sms\SmsService;
 use App\Support\Phone;
 use App\Support\TenantContext;
+use GuzzleHttp\Client as Http;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -19,6 +21,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(TenantContext::class);
+        // One try only: the person is waiting, and asking again is their choice.
+        $this->app->bind(Claude::class, fn () => new Claude(apiKey: config('dokanos.assistant.key'), requestOptions: ['transporter' => new Http(['timeout' => 60, 'connect_timeout' => 5]), 'maxRetries' => 0]));
         $this->app->when(SmsService::class)->needs(SmsGateway::class)->give(fn () => match (config('dokanos.sms.driver')) {
             'log' => $this->app->isProduction() ? null : new LogSms,
             'smsnetbd' => filled($key = config('dokanos.sms.smsnetbd.key')) ? new SmsNetBd($key, config('dokanos.sms.smsnetbd.sender')) : null,

@@ -24,7 +24,7 @@ class EmployeeController extends Controller
 
     public function index()
     {
-        $members = Membership::with('user')->where('tenant_id', $this->context->tenant()->id)->get()
+        $members = Membership::with(['user', 'branch:id,name'])->where('tenant_id', $this->context->tenant()->id)->get()
             ->sortBy(fn (Membership $m) => [! $m->is_active, $m->role !== Role::Owner, $m->user->name]);
 
         return response()->json([
@@ -57,7 +57,7 @@ class EmployeeController extends Controller
                 throw new DomainRuleException('employee_exists', 'This number is already in the shop.', 409);
             }
             $this->plan->assertRoomForStaff();
-            $member->fill(['role' => $data['role'], 'permissions' => $data['permissions'] ?? null, 'is_active' => true, 'is_invited' => ! $isNew && $user->managed_by !== $tenant])->save();
+            $member->fill(['role' => $data['role'], 'permissions' => $data['permissions'] ?? null, 'branch_id' => $data['branch_id'] ?? null, 'is_active' => true, 'is_invited' => ! $isNew && $user->managed_by !== $tenant])->save();
             $this->audit->record('employee.added', $member, ['name' => $data['name'], 'role' => $data['role']]);
 
             return $member;
@@ -76,6 +76,7 @@ class EmployeeController extends Controller
         $member->fill($data);
         $changes = array_keys($member->getDirty());
         $member->save();
+        $member->unsetRelation('branch');
         if ($changes) {
             $this->audit->record('employee.updated', $member, ['name' => $member->user->name, 'role' => $member->role->value, 'is_active' => $member->is_active, 'changed' => $changes]);
         }
@@ -121,6 +122,8 @@ class EmployeeController extends Controller
         return [
             'role' => [$presence, Rule::enum(Role::class)->except([Role::Owner])],
             'permissions' => ['nullable', 'array', 'max:40'],
+            // Left empty, the member works in every branch.
+            'branch_id' => ['nullable', 'uuid', Rule::exists('branches', 'id')->where('tenant_id', $this->context->tenant()->id)->where('is_active', true)],
             'permissions.*' => ['string', 'distinct', Rule::enum(Permission::class)->except([Permission::ManageShop])],
         ];
     }
@@ -130,6 +133,7 @@ class EmployeeController extends Controller
         return [
             'id' => $member->id, 'name' => $member->user->name, 'phone' => $member->user->phone, 'role' => $member->role->value,
             'permissions' => array_column($member->allowed(), 'value'), 'is_custom' => $member->permissions !== null,
+            'branch' => $member->branch?->only('id', 'name'),
             'is_active' => $member->is_active, 'is_invited' => $member->is_invited,
             'can_reset_password' => $member->user->managed_by === $member->tenant_id,
         ];

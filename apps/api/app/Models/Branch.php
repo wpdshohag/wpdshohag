@@ -6,6 +6,6 @@ class Branch extends TenantModel
 {
     protected function casts(): array
     {
-        return ['is_main' => 'boolean'];
+        return ['is_main' => 'boolean', 'is_active' => 'boolean'];
     }
 }
