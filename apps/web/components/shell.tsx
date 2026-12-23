@@ -1,10 +1,12 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowDownUp, Banknote, BookUser, ChartNoAxesColumn, House, Menu, Package, PackagePlus, ReceiptText, Settings, ShoppingBasket, Truck, Users, Wallet } from "lucide-react";
+import { ArrowDownUp, BadgeCheck, Banknote, Bell, BookUser, ChartNoAxesColumn, CircleHelp, House, Menu, Package, PackagePlus, ReceiptText, Settings, ShoppingBasket, Truck, Users, Wallet } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useState, type ReactNode } from "react";
+import { loadNotices } from "@/lib/notices";
 import { useI18n } from "@/lib/i18n";
 import { useOfflineKeeper, useOnline, useQueue } from "@/lib/offline/hooks";
 import { SessionGate, useSession } from "@/lib/session";
@@ -27,7 +29,9 @@ const items: Item[] = [
   { href: "/reports", label: "nav.reports", icon: ChartNoAxesColumn, needs: "view_reports" },
   { href: "/team", label: "nav.team", icon: Users, needs: "manage_shop" },
   { href: "/data", label: "nav.data", icon: ArrowDownUp, needs: "manage_shop" },
+  { href: "/plan", label: "nav.subscription", icon: BadgeCheck, needs: "manage_shop" },
   { href: "/settings", label: "nav.settings", icon: Settings },
+  { href: "/support", label: "nav.support", icon: CircleHelp },
 ];
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -47,11 +51,12 @@ export function Shell({ children }: { children: ReactNode }) {
 
 function Frame({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const { t } = useI18n();
+  const { t, count } = useI18n();
   const { shop, can, me } = useSession();
   const [more, setMore] = useState(false);
   const toast = useToast();
   useOfflineKeeper(me, shop, useCallback((count: number) => toast(t("offline.synced", { count })), [toast, t]));
+  const news = useQuery({ queryKey: ["notices"], queryFn: loadNotices, staleTime: 120_000, retry: false }).data?.meta.new ?? 0;
   const allowed = items.filter((item) => !item.needs || can(item.needs));
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
@@ -59,6 +64,12 @@ function Frame({ children }: { children: ReactNode }) {
     <Link key={item.href} href={item.href} onClick={onClick} aria-current={active(item.href) ? "page" : undefined}
       className={clsx("flex min-h-11 items-center gap-3 rounded-md px-3", active(item.href) ? "bg-green-soft font-semibold text-green-deep" : "text-ink-2 hover:bg-sunk hover:text-ink")}>
       <item.icon size={19} strokeWidth={1.9} aria-hidden /> {t(item.label)}
+    </Link>
+  );
+  const bell = (
+    <Link href="/notices" aria-label={news ? `${t("nav.notices")}, ${t("notice.new")} ${count(news)}` : t("nav.notices")} className="relative grid size-11 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-sunk hover:text-ink">
+      <Bell size={21} strokeWidth={1.9} aria-hidden />
+      {news > 0 && <span aria-hidden className="num absolute top-1 right-1 min-w-4.5 rounded-sm bg-green px-1 text-center text-xs leading-4.5 font-semibold text-sheet">{count(news)}</span>}
     </Link>
   );
   const tab = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-sm";
@@ -74,10 +85,11 @@ function Frame({ children }: { children: ReactNode }) {
       <aside className="no-print sticky top-0 hidden h-dvh flex-col overflow-y-auto border-r border-line bg-sheet p-3 lg:flex">
         <div className="mb-4 flex items-center gap-2.5 px-2 pt-2">
           <Logo size={30} />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="truncate leading-tight font-bold">{shop.name}</p>
             <p className="truncate text-sm text-ink-2">{me.name}, {t(`role.${shop.role}` as StringKey)}</p>
           </div>
+          {bell}
         </div>
         {can("sell") && (
           <Link href="/pos" className="mb-3 flex min-h-12 items-center justify-center gap-2 rounded-md bg-green text-lg font-semibold text-sheet hover:bg-green-deep">
@@ -87,7 +99,7 @@ function Frame({ children }: { children: ReactNode }) {
         <nav className="space-y-0.5">{allowed.map((item) => link(item))}</nav>
       </aside>
 
-      <main className="min-w-0 pb-20 lg:pb-10 lg:has-[[data-offline-bar]]:[--bar:2.75rem]"><OfflineBar />{children}</main>
+      <main className="relative min-w-0 pb-20 lg:pb-10 lg:has-[[data-offline-bar]]:[--bar:2.75rem]"><OfflineBar />{path === "/" && <div className="no-print absolute top-4 right-2 lg:hidden">{bell}</div>}{children}</main>
 
       <nav className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-sheet pb-[env(safe-area-inset-bottom)] lg:hidden">
         {tabs.filter((item) => !item.needs || can(item.needs)).map((item) => (

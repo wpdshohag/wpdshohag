@@ -42,6 +42,7 @@ class BillingController extends Controller
 
     public function pay(Request $request, Audit $audit)
     {
+        $this->normalizePhone($request, 'sender');
         $data = $request->validate($this->choice() + [
             'gateway' => ['required', 'string', 'max:20'],
             'channel' => ['nullable', 'required_if:gateway,transfer', 'in:bkash,nagad'],

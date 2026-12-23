@@ -26,6 +26,8 @@ class PlatformSetting extends Model
 
     public static function write(string $key, mixed $value): void
     {
-        static::updateOrCreate(['key' => $key], ['value' => $value]);
+        $value === null
+            ? static::destroy($key)
+            : static::updateOrCreate(['key' => $key], ['value' => $value]);
     }
 }

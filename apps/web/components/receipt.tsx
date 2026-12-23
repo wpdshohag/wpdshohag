@@ -73,6 +73,7 @@ export function Receipt() {
           <h2 className="text-xl font-bold">{sale.shop.name}</h2>
           {sale.shop.address && <p className="leading-snug">{sale.shop.address}</p>}
           {sale.shop.phone && <p className="num">{sale.shop.phone}</p>}
+          {sale.shop.vat_number && <p className="num">BIN: {sale.shop.vat_number}</p>}
         </header>
         {sale.status === "reversed" && <p className="mt-3 border-2 border-current py-1 text-center font-bold">{t("receipt.cancelled")}</p>}
         <div className="mt-4 border-y border-dashed border-current/40 py-2 text-sm">
@@ -94,6 +95,7 @@ export function Receipt() {
           {!isZero(discount) && <><div className={row}><dt>{t("receipt.subtotal")}</dt><dd className="num">{money(sale.subtotal)}</dd></div>
             <div className={row}><dt>{t("pos.discount")}</dt><dd className="num">−{money(discount)}</dd></div></>}
           <div className={`${row} text-xl font-bold`}><dt>{t("common.total")}</dt><dd className="num">{money(sale.total)}</dd></div>
+          {!!sale.vat && !isZero(sale.vat) && <div className={row}><dt>{t("vat.included")}</dt><dd className="num">{money(sale.vat)}</dd></div>}
           {sale.payments.map((p, index) => <div key={index} className={row}><dt>{t(`method.${p.method}` as StringKey)}{p.reference && <span className="text-sm"> ({p.reference})</span>}</dt><dd className="num">{money(p.amount)}</dd></div>)}
           {!isZero(sale.due) && <div className={`${row} font-bold`}><dt>{t("receipt.due")}</dt><dd className="num">{money(sale.due)}</dd></div>}
           {!isZero(sale.change) && <div className={row}><dt>{t("pos.change")}</dt><dd className="num">{money(sale.change)}</dd></div>}

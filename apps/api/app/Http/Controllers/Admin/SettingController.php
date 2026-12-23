@@ -7,7 +7,6 @@ use App\Models\Plan;
 use App\Models\PlatformSetting;
 use App\Services\Billing\ManualTransfer;
 use App\Services\PlatformLog;
-use App\Support\Phone;
 use Illuminate\Http\Request;
 
 class SettingController extends Controller
@@ -25,11 +24,7 @@ class SettingController extends Controller
 
     public function update(Request $request, PlatformLog $log)
     {
-        foreach (self::PHONES as $field) {
-            if (filled($request->input($field))) {
-                $request->merge([$field => Phone::normalize((string) $request->input($field)) ?? $request->input($field)]);
-            }
-        }
+        $this->normalizePhone($request, ...self::PHONES);
         $data = $request->validate(array_fill_keys(self::PHONES, ['present', 'nullable', self::phoneRule()]));
         PlatformSetting::write(ManualTransfer::SETTING, ['bkash' => $data['bkash'], 'nagad' => $data['nagad']]);
         PlatformSetting::write('support_phone', $data['support_phone']);

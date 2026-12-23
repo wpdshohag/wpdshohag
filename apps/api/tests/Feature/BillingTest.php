@@ -70,7 +70,7 @@ test('BILL-3: a transfer gives time only after a person confirms the money, and 
 test('BILL-3: a refused transfer gives nothing, and one transaction ID cannot pay twice', function () {
     $shop = shop();
     $admin = platformAdmin();
-    $payment = transfer($shop, ['transaction_id' => 'abc1234567'])->json('data.payment');
+    $payment = transfer($shop, ['transaction_id' => 'abc1234567', 'sender' => '+৮৮০১৭১১-১১১১১১'])->json('data.payment');
     transfer(shop(), ['transaction_id' => 'ABC1234567'])->assertStatus(409)->assertJsonPath('code', 'transaction_used');
 
     $admin('POST', "payments/{$payment['id']}/review", ['received' => false])->assertStatus(422);

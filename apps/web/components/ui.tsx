@@ -124,9 +124,14 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
 }
 
 export function ErrorNote({ error }: { error: unknown }) {
-  const { errorText } = useI18n();
+  const { errorText, t } = useI18n();
   if (!error) return null;
-  return <p role="alert" className="rounded-md bg-khata-soft px-3 py-2 font-medium text-khata">{errorText(error)}</p>;
+  return (
+    <p role="alert" className="rounded-md bg-khata-soft px-3 py-2 font-medium text-khata">
+      {errorText(error)}
+      {error instanceof ApiError && error.code === "plan_limit" && <> <Link href="/plan" className="whitespace-nowrap underline underline-offset-4">{t("sub.see")}</Link></>}
+    </p>
+  );
 }
 
 /** The message for one field of a rejected form. */

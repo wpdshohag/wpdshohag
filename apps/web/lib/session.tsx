@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient, type UseMutationOptions } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { api, ApiError, currentShop, isUnreachable, rememberShop, type Me, type Shop } from "./api";
+import { api, ApiError, currentShop, isUnreachable, rememberShop, type Me, type Shop, type ShopDetails } from "./api";
 import { recallMe, rememberMe } from "./offline/store";
 
 /** Who is signed in. Without internet it is the person this device last knew, so the till still opens. */
@@ -64,6 +64,9 @@ export function SessionGate({ children, fallback, before, failed }: { children: 
     }}>{children}</Context>
   );
 }
+
+/** The open shop with its rules, plan and connected services. */
+export const useShopDetails = () => useQuery({ queryKey: ["shop"], queryFn: () => api<{ data: ShopDetails }>("GET", "shop").then((r) => r.data) });
 
 /** A write to the API. Every shop figure may change afterwards, so all shop queries refresh. */
 export function useSave<Result, Input = void>(run: (input: Input) => Promise<Result>, options: Omit<UseMutationOptions<Result, unknown, Input>, "mutationFn"> = {}) {

@@ -29,11 +29,13 @@ abstract class Controller
         ]);
     }
 
-    /** Replaces the phone in the request with its standard form before validation. */
-    protected function normalizePhone(Request $request): void
+    /** Replaces the phone numbers in the request with their standard form before validation. */
+    protected function normalizePhone(Request $request, string ...$fields): void
     {
-        if (filled($request->input('phone'))) {
-            $request->merge(['phone' => Phone::normalize((string) $request->input('phone')) ?? $request->input('phone')]);
+        foreach ($fields ?: ['phone'] as $field) {
+            if (filled($request->input($field))) {
+                $request->merge([$field => Phone::normalize((string) $request->input($field)) ?? $request->input($field)]);
+            }
         }
     }
 

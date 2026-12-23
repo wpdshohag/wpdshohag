@@ -91,3 +91,11 @@ test('ADM-4: a question reaches the platform and the answer reaches the shop', f
     $admin('POST', "tickets/{$ticket['id']}/close")->assertOk();
     $shop->post("support/{$ticket['id']}/messages", ['body' => 'Still no'])->assertCreated()->assertJsonPath('data.status', 'open');
 });
+
+test('ADM-5: phone numbers in the settings can be left empty and cleared again', function () {
+    $admin = platformAdmin();
+    $admin('PATCH', 'settings', ['bkash' => '০১৮১২-৩৪৫৬৭৮', 'nagad' => null, 'support_phone' => null])->assertOk()->assertJsonPath('data.bkash', '01812345678');
+    $admin('PATCH', 'settings', ['bkash' => null, 'nagad' => null, 'support_phone' => '01712345678'])->assertOk()->assertJsonPath('data.support_phone', '01712345678');
+    shop()->get('billing')->assertJsonMissingPath('data.gateways.transfer');
+    $admin('PATCH', 'settings', ['bkash' => null, 'nagad' => null, 'support_phone' => null])->assertOk()->assertJsonPath('data.support_phone', null);
+});
