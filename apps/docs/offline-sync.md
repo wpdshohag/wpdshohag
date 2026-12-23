@@ -75,6 +75,7 @@ retry after it is fixed. Removing a refused sale asks for confirmation and only 
 
 ## Known limits
 
+- VAT is worked out by the server, so a receipt shows its VAT line only after the sale has been sent.
 - Two offline tills can sell the same last item. Both sales are recorded and flagged.
 - iPhones may clear a site's storage after weeks without use. Installing the app and syncing daily avoids this. We ask the browser for
   persistent storage, and it may say no.
