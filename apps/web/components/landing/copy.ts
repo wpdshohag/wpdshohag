@@ -84,7 +84,7 @@ const bn = {
     ],
   },
   end: { title: "কাল সকালে শাটার তুলুন নতুন খাতা নিয়ে।", body: "পণ্যের নাম আর দাম লিখলেই প্রথম বিক্রি করা যায়।", phone: "কথা বলতে চাইলে", made: "বাংলাদেশের দোকানের জন্য বানানো" },
-  other: "English",
+  other: "English", otherShort: "EN",
 };
 
 const en: typeof bn = {
@@ -170,7 +170,7 @@ const en: typeof bn = {
     ],
   },
   end: { title: "Raise the shutter tomorrow with a new khata.", body: "Write a product and its price, and you can make your first sale.", phone: "To talk to us", made: "Made for the shops of Bangladesh" },
-  other: "বাংলা",
+  other: "বাংলা", otherShort: "বাং",
 };
 
 export type Copy = typeof bn;

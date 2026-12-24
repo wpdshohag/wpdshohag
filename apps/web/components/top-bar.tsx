@@ -10,6 +10,7 @@ import { isZero } from "@/lib/money";
 import { tillCustomers } from "@/lib/offline/till";
 import { isTab, usePhone } from "@/lib/phone-page";
 import { useSession } from "@/lib/session";
+import { GetAppButton, useGetApp } from "./get-app";
 import { BackButton } from "./phone-frame";
 import { ThemeButton } from "./theme-button";
 import { inputClass } from "./ui";
@@ -17,12 +18,15 @@ import { inputClass } from "./ui";
 /**
  * On every page: find a customer on the left, notices and the theme on the right. On a phone, a page below a tab shows
  * the way back and its own name there instead, the search opens from its icon, and the notices wait on the tabs.
+ * The offer of the app stands on every page of a computer and on a phone's first page.
  */
 export function TopBar({ children, titleRef }: { children: ReactNode; titleRef: (slot: HTMLElement | null) => void }) {
   const { can } = useSession();
   const { t } = useI18n();
   const path = usePathname();
-  const below = usePhone() && !isTab(path);
+  const phone = usePhone();
+  const below = phone && !isTab(path);
+  const app = useGetApp();
   // Moving to another page closes the search.
   const [searchingOn, setSearchingOn] = useState<string | null>(null);
   const searching = below && searchingOn === path;
@@ -33,7 +37,8 @@ export function TopBar({ children, titleRef }: { children: ReactNode; titleRef: 
         <button type="button" aria-label={t("customer.search")} onClick={() => setSearchingOn(path)} className="grid size-11 shrink-0 place-items-center rounded-md text-ink-2"><Search size={21} strokeWidth={1.9} aria-hidden /></button>
       )}
       {(!below || searching) && (can("collect_due") ? <CustomerSearch focus={searching} onLeave={() => setSearchingOn(null)} /> : <span />)}
-      <div className="flex shrink-0">{!below && children}<ThemeButton /></div>
+      <div className="flex shrink-0 items-center">{app.offered && (!phone || path === "/") && <GetAppButton link={app.link} className="mx-1 lg:mr-2" />}{!below && children}<ThemeButton /></div>
+      {app.sheet}
     </div>
   );
 }
