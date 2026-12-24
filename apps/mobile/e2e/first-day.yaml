@@ -1,0 +1,103 @@
+# A cashier's first minutes, on an emulator against a real server with the example shop. Run by .github/workflows/mobile.yml.
+appId: com.floeb.dokanos.app
+---
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: { id: "phone" }, timeout: 60000 }
+- takeScreenshot: 01-login
+- tapOn: { id: "phone" }
+- inputText: "01700000001"
+- tapOn: { id: "password" }
+- inputText: "test-pass-1"
+- takeScreenshot: 02-login-typed
+- hideKeyboard
+- tapOn: { id: "login" }
+- extendedWaitUntil: { visible: "আজ হাতে লাভ", timeout: 30000 }
+- waitForAnimationToEnd
+- takeScreenshot: 03-today
+
+# A cash sale with change to give back.
+- tapOn: { id: "tab-Sell" }
+- extendedWaitUntil: { visible: "ডিম.*", timeout: 20000 }
+- tapOn: "ডিম.*"
+- tapOn: "ডিম.*"
+- tapOn: "আলু.*"
+- waitForAnimationToEnd
+- takeScreenshot: 04-till
+- tapOn: { id: "open-bill" }
+- waitForAnimationToEnd
+- takeScreenshot: 05-bill
+- tapOn: { id: "take-payment" }
+- waitForAnimationToEnd
+# The box holds the whole amount. Typing replaces it.
+- tapOn: { id: "received" }
+- inputText: "100"
+- takeScreenshot: 06-payment
+- hideKeyboard
+- tapOn: { id: "finish-sale" }
+- extendedWaitUntil: { visible: { id: "new-sale" }, timeout: 20000 }
+- assertVisible: "৳৪৮"
+- takeScreenshot: 07-change
+- tapOn: "রসিদ দেখুন"
+- extendedWaitUntil: { visible: "আবার আসবেন", timeout: 15000 }
+- takeScreenshot: 08-receipt
+- back
+- tapOn: { id: "new-sale" }
+
+# Money taken against Baki.
+- tapOn: { id: "tab-Baki" }
+- extendedWaitUntil: { visible: "নাসরিন আক্তার", timeout: 20000 }
+- takeScreenshot: 09-baki
+- tapOn: "নাসরিন আক্তার"
+- extendedWaitUntil: { visible: { id: "collect" }, timeout: 15000 }
+- waitForAnimationToEnd
+- takeScreenshot: 10-customer
+- tapOn: { id: "collect" }
+- tapOn: { id: "amount" }
+- inputText: "300"
+- takeScreenshot: 11-collect
+- hideKeyboard
+- tapOn: { id: "save-payment" }
+- extendedWaitUntil: { notVisible: { id: "save-payment" }, timeout: 15000 }
+- waitForAnimationToEnd
+- assertVisible: "৳১,৪১৩"
+- takeScreenshot: 12-collected
+- back
+- runFlow: { when: { notVisible: { id: "tab-Products" } }, commands: [back] }
+
+# Goods.
+- tapOn: { id: "tab-Products" }
+- extendedWaitUntil: { visible: "আলু.*", timeout: 15000 }
+- takeScreenshot: 13-products
+- tapOn: "আলু.*"
+- waitForAnimationToEnd
+- takeScreenshot: 14-product
+- back
+- tapOn: { id: "tab-More" }
+- waitForAnimationToEnd
+- takeScreenshot: 15-more
+
+# The internet goes away. The till goes on, also after the app was closed.
+- setAirplaneMode: enabled
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: { id: "tab-Sell" }, timeout: 60000 }
+- tapOn: { id: "tab-Sell" }
+- extendedWaitUntil: { visible: "ডিম.*", timeout: 30000 }
+- tapOn: "ডিম.*"
+- takeScreenshot: 16-till-offline
+- tapOn: { id: "open-bill" }
+- tapOn: { id: "take-payment" }
+- waitForAnimationToEnd
+- tapOn: { id: "finish-sale" }
+- extendedWaitUntil: { visible: { id: "new-sale" }, timeout: 60000 }
+- takeScreenshot: 17-sold-offline
+- tapOn: { id: "new-sale" }
+- tapOn: { id: "tab-More" }
+- tapOn: "অপেক্ষায় থাকা বিক্রি.*"
+- extendedWaitUntil: { visible: "ডিম.*", timeout: 15000 }
+- takeScreenshot: 18-waiting
+
+# It comes back, and the sale goes out by itself.
+- setAirplaneMode: disabled
+- extendedWaitUntil: { visible: "জমা হয়েছে", timeout: 90000 }
+- takeScreenshot: 19-sent

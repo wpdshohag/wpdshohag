@@ -1,0 +1,127 @@
+name: DokanOS mobile app
+on:
+  pull_request:
+    paths: ["apps/mobile/**", "apps/web/lib/**", ".github/workflows/mobile.yml"]
+  push:
+    branches: [main]
+    paths: ["apps/mobile/**", "apps/web/lib/**", ".github/workflows/mobile.yml"]
+permissions:
+  contents: read
+concurrency: { group: "mobile-${{ github.ref }}", cancel-in-progress: true }
+env: { EXPO_NO_TELEMETRY: "1", CI: "1" }
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults: { run: { working-directory: apps/mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
+      - run: npm ci && npm run typecheck && npm test
+  # One build for phones, and one for the emulator that talks to a server on the runner itself.
+  # Expo signs both with its public debug key. The one given out is signed again with the owner's key, which is never here.
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: phone, abis: "armeabi-v7a,arm64-v8a", server: "https://khatapati.floeb.com" }
+          - { name: emulator, abis: "x86_64", server: "http://10.0.2.2:8000" }
+    env: { DOKAN_SERVER: "${{ matrix.server }}" }
+    defaults: { run: { working-directory: apps/mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      # The same source gives the same app, so a change to the tests alone does not build it again.
+      - uses: actions/cache@v4
+        id: apk
+        with:
+          path: apps/mobile/${{ matrix.name }}.apk
+          key: mobile-apk-${{ matrix.name }}-${{ hashFiles('apps/mobile/src/**', 'apps/mobile/assets/**', 'apps/mobile/*.*', '!apps/mobile/README.md', 'apps/web/lib/**', '.github/workflows/mobile.yml') }}
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: mobile-gradle-${{ matrix.name }}-${{ hashFiles('apps/mobile/package-lock.json', 'apps/mobile/app.config.ts') }}
+          restore-keys: mobile-gradle-${{ matrix.name }}-
+      - if: steps.apk.outputs.cache-hit != 'true'
+        run: npm ci && npm run prebuild
+      - if: steps.apk.outputs.cache-hit != 'true'
+        run: ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=${{ matrix.abis }}
+        working-directory: apps/mobile/android
+      - if: steps.apk.outputs.cache-hit != 'true'
+        run: ls -l android/app/build/outputs/apk/release && mv android/app/build/outputs/apk/release/app-release.apk ${{ matrix.name }}.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: "mobile-${{ matrix.name }}", path: "apps/mobile/${{ matrix.name }}.apk" }
+  emulator:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env: { PGPASSWORD: postgres, DB_DATABASE: dokanos_mobile, DB_PASSWORD: dokanos, OTP_DRIVER: screen, SMS_DRIVER: log, MAESTRO_CLI_NO_ANALYTICS: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: mobile-emulator }
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.3", extensions: "pdo_pgsql, bcmath, intl, pcntl", coverage: none }
+      - run: |
+          psql -h 127.0.0.1 -U postgres -c "CREATE ROLE dokanos LOGIN PASSWORD 'dokanos'"
+          psql -h 127.0.0.1 -U postgres -c "CREATE DATABASE dokanos_mobile OWNER dokanos"
+          composer install --no-interaction --prefer-dist --quiet && cp .env.example .env && php artisan key:generate
+          php artisan migrate --force --quiet
+          php artisan tinker --execute 'App\Models\User::create(["name" => "Shamim", "phone" => "01700000001", "password" => "test-pass-1", "language" => "bn", "phone_verified_at" => now()]);'
+          php artisan dokanos:demo 01700000001
+          # PHP's own server, as in the website's tests. `artisan serve` reads its log and stops when lines of two workers mix.
+          cd public && PHP_CLI_SERVER_WORKERS=4 nohup php -S 0.0.0.0:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > /tmp/server.log 2>&1 &
+        working-directory: apps/api
+      - run: |
+          curl -fsSL https://github.com/mobile-dev-inc/maestro/releases/latest/download/maestro.zip -o /tmp/maestro.zip
+          unzip -q /tmp/maestro.zip -d "$HOME" && echo "$HOME/maestro/bin" >> "$GITHUB_PATH" && "$HOME/maestro/bin/maestro" --version
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          cores: 4
+          ram-size: 4096M
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
+          script: apps/mobile/e2e/run.sh "$PWD/emulator.apk" "$PWD/shots"
+      - if: always()
+        run: grep -vE "Accepted|Closing" /tmp/server.log | tail -60 || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: mobile-screens, path: shots }
+  # With the label "apk" the builds and the emulator's pictures also go to a draft release, which only people who can write here see.
+  apk:
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'apk') }}
+    needs: [build, emulator]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: { contents: write }
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", TAG: "mobile-pr-${{ github.event.pull_request.number }}" }
+    steps:
+      - uses: actions/download-artifact@v4
+      - run: |
+          [ -d mobile-screens ] && (cd mobile-screens && zip -qr ../screens.zip .)
+          gh release delete "$TAG" --yes || true
+          gh release create "$TAG" --draft --title "Mobile test builds of $TAG" --notes "Built from ${{ github.event.pull_request.head.sha }}. Sign the APK again before use." mobile-phone/phone.apk $(ls screens.zip 2> /dev/null)

@@ -1,8 +1,7 @@
 import { expect, test } from "vitest";
 import { ApiError, type Me, type Party, type Product, type Shop } from "../api";
-import { applyQueue, findLocalCustomers, findLocalProducts, localSale } from "./local";
+import { applyQueue, findLocalCustomers, findLocalProducts, judge, localSale } from "./local";
 import type { QueuedSale, SaleBody, Snapshot } from "./store";
-import { judge } from "./sync";
 
 const product = (id: string, more: Partial<Product> = {}): Product => ({ id, product_id: id, base_name: id, label: null, tracks_expiry: false, tracks_serials: false, warranty_months: null, name: id, name_alt: null, unit: "kg", is_active: true, category: null, sku: null, barcode: null, sale_price: "102.00", wholesale_price: null, min_stock: "0", stock: "10.000", ...more });
 const party = (id: string, phone: string | null, balance = "0.00"): Party => ({ id, name: id, phone, address: null, note: null, balance });

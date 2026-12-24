@@ -11,7 +11,8 @@ person may be changing.
 
 ## What is on the device
 
-IndexedDB database `dokanos`:
+IndexedDB database `dokanos`. The native app (`apps/mobile`) keeps the same three kinds in SQLite, in its private folder, plus the unfinished bill,
+and follows the same rules below:
 
 | Store | Holds | Removed |
 |---|---|---|

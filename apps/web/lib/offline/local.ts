@@ -1,8 +1,9 @@
 import type { Me, Method, Party, Product, Sale, Shop } from "../api";
+import { ApiError, isUnreachable } from "../errors";
 import { fromPaisa, isZero, lineTotal, paisa, sumQuantity, toEnglishDigits } from "../money";
 import { dhakaDate } from "../date";
 import { addMonths } from "../instalments";
-import { snapshotKey, type QueuedSale, type SaleBody, type Snapshot } from "./store";
+import { snapshotKey, type QueuedSale, type SaleBody, type Snapshot } from "./model";
 
 const has = (value: string | null | undefined, search: string) => !!value && value.toLowerCase().includes(search);
 
@@ -73,4 +74,13 @@ export function localSale(body: SaleBody, soldAt: string, context: { me: Me; sho
     instalments: (body.instalments ?? []).map((part, index) => ({ ...part, position: index + 1, paid: "0.00" })),
     returns: [], synced_at: null, flags: [], reviewed_at: null,
   };
+}
+
+export type Verdict = "synced" | "failed" | "wait";
+/** Only a clear answer about the sale itself may take it out of the queue. */
+export function judge(error: unknown): Verdict {
+  if (!error) return "synced";
+  if (!(error instanceof ApiError) || isUnreachable(error)) return "wait";
+  if (error.status >= 500 || [401, 408, 419, 429].includes(error.status) || error.code === "password_change_required") return "wait";
+  return "failed";
 }

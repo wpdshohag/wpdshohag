@@ -12,10 +12,10 @@ use App\Services\OtpService;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -50,7 +50,7 @@ class AuthController extends Controller
         if ($user) {
             // A shop made this account for an employee. The person who holds the number takes it over.
             $user->forceFill($details + ['remember_token' => null])->save();
-            DB::table('sessions')->where('user_id', $user->id)->delete();
+            $user->signOutEverywhere();
         } else {
             $user = User::create($details);
         }
@@ -86,7 +86,7 @@ class AuthController extends Controller
             ?? throw new DomainRuleException('otp_invalid', 'The code is wrong or has expired.');
 
         $user->forceFill(['password' => $data['password'], 'remember_token' => null, 'phone_verified_at' => now(), 'managed_by' => null, 'must_change_password' => false])->save();
-        DB::table('sessions')->where('user_id', $user->id)->delete();
+        $user->signOutEverywhere();
 
         return $this->signIn($request, $user);
     }
@@ -114,7 +114,8 @@ class AuthController extends Controller
             throw new DomainRuleException('password_wrong', 'The current password is wrong.');
         }
         $user->forceFill(['password' => $data['password'], 'must_change_password' => false, 'remember_token' => null])->save();
-        DB::table('sessions')->where('user_id', $user->id)->when($request->hasSession(), fn ($q) => $q->where('id', '<>', $request->session()->getId()))->delete();
+        $token = $user->currentAccessToken();
+        $user->signOutEverywhere($request->hasSession() ? $request->session()->getId() : null, $token instanceof PersonalAccessToken ? $token : null);
 
         return $this->data($this->profile($user));
     }
@@ -144,6 +145,12 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        $token = $request->user()->currentAccessToken();
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+
+            return response()->noContent();
+        }
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -151,8 +158,14 @@ class AuthController extends Controller
         return response()->noContent();
     }
 
+    /** A browser gets a session cookie. The phone app names its device and gets a token instead. */
     private function signIn(Request $request, User $user, int $status = 200)
     {
+        if ($request->filled('device')) {
+            $device = $request->validate(['device' => ['string', 'max:80']])['device'];
+
+            return response()->json(['data' => $this->profile($user->fresh()), 'token' => $user->createToken($device)->plainTextToken], $status);
+        }
         Auth::guard('web')->login($user, remember: true);
         $request->session()->regenerate();
 

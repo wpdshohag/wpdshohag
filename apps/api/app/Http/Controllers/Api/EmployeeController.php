@@ -93,7 +93,7 @@ class EmployeeController extends Controller
             throw new DomainRuleException('not_managed', 'This person looks after their own password.', 403);
         }
         $member->user->forceFill(['password' => $data['password'], 'must_change_password' => true, 'remember_token' => null])->save();
-        DB::table('sessions')->where('user_id', $member->user_id)->delete();
+        $member->user->signOutEverywhere();
         $this->audit->record('employee.password_reset', $member, ['name' => $member->user->name]);
 
         return $this->data($this->present($member));

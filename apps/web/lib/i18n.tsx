@@ -1,16 +1,13 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ApiError, type Flag } from "./api";
 import { trimQuantity } from "./money";
-import { strings, type StringKey } from "./strings";
+import { words, type Language } from "./words";
 
-export type Language = "bn" | "en";
-type Values = Record<string, string | number>;
+export type { Language };
 const ZONE = "Asia/Dhaka";
 
 function build(language: Language) {
-  const index = language === "bn" ? 0 : 1;
   const locale = language === "bn" ? "bn-BD" : "en-IN";
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
   const whole = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
@@ -35,14 +32,9 @@ function build(language: Language) {
     const absolute = value.replace("-", "") as Intl.StringNumericLiteral;
     return `${negative ? "−" : ""}৳${(/\.(?!0*$)/.test(absolute) ? exact : whole).format(absolute)}`;
   };
-  const t = (key: StringKey, values?: Values) =>
-    strings[key][index].replace(/\{(\w+)\}/g, (_, name: string) => {
-      const value = values?.[name] ?? "";
-      return typeof value === "number" ? count(value) : value;
-    });
-
+  const said = words(language, { count, money });
   return {
-    language, t, money, count,
+    ...said, language, money, count,
     /** For columns that already say "in taka": always two decimals and no sign. */
     amount: (value: string) => exact.format(value as Intl.StringNumericLiteral),
     quantity: (value: string) => count(trimQuantity(value)),
@@ -60,28 +52,7 @@ function build(language: Language) {
       const clock = time.formatToParts(date).filter((p) => p.type === "hour" || p.type === "minute").map((p) => p.value).join(":");
       return `${partOfDay(date)} ${clock}`;
     },
-    /** What was sold, in one line: the first two names and how many more. */
-    products: (names: string[]) => names.slice(0, 2).join(", ") + (names.length > 2 ? ` ${t("sales.more", { count: names.length - 2 })}` : ""),
-    /** Known units are translated; anything else a shop typed is shown as it is. */
-    unit: (unit: string) => (`unit.${unit}` in strings ? t(`unit.${unit}` as StringKey) : unit),
-    errorText: (error: unknown) => {
-      if (!(error instanceof ApiError)) return t("error.server");
-      const key = `error.${error.code}` as StringKey;
-      return key in strings ? t(key, spell(error.details)) : t("error.server");
-    },
-    /** What an offline sale broke, as a sentence for the owner. */
-    flagText: ({ code, ...details }: Flag) => {
-      const key = `flag.${code}` as StringKey;
-      return key in strings ? t(key, spell(details)) : code;
-    },
   };
-
-  function spell(details: Record<string, string>): Values {
-    return Object.fromEntries(Object.entries(details).map(([name, value]) => [
-      name,
-      name === "limit" && "what" in details ? count(value) : ["price", "sold_price", "limit", "balance", "due", "allowed", "given", "owed", "gross", "most"].includes(name) ? money(value) : ["available", "sold", "limit_percent", "expired", "needed"].includes(name) ? count(trimQuantity(value)) : name === "what" && `limit.${value}` in strings ? t(`limit.${value}` as StringKey) : name === "status" && `serial.${value}` in strings ? t(`serial.${value}` as StringKey) : value,
-    ]));
-  }
 }
 
 /** Government forms are in Bangla whatever language the person works in. */
