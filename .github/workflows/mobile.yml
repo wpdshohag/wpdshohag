@@ -34,21 +34,33 @@ jobs:
     defaults: { run: { working-directory: apps/mobile } }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
+      # The same source gives the same app, so a change to the tests alone does not build it again.
       - uses: actions/cache@v4
+        id: apk
+        with:
+          path: apps/mobile/${{ matrix.name }}.apk
+          key: mobile-apk-${{ matrix.name }}-${{ hashFiles('apps/mobile/src/**', 'apps/mobile/assets/**', 'apps/mobile/*.*', '!apps/mobile/README.md', 'apps/web/lib/**', '.github/workflows/mobile.yml') }}
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
           key: mobile-gradle-${{ matrix.name }}-${{ hashFiles('apps/mobile/package-lock.json', 'apps/mobile/app.config.ts') }}
           restore-keys: mobile-gradle-${{ matrix.name }}-
-      - run: npm ci && npm run prebuild
-      - run: ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=${{ matrix.abis }}
+      - if: steps.apk.outputs.cache-hit != 'true'
+        run: npm ci && npm run prebuild
+      - if: steps.apk.outputs.cache-hit != 'true'
+        run: ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=${{ matrix.abis }}
         working-directory: apps/mobile/android
-      - run: ls -l android/app/build/outputs/apk/release && mv android/app/build/outputs/apk/release/app-release.apk ${{ matrix.name }}.apk
+      - if: steps.apk.outputs.cache-hit != 'true'
+        run: ls -l android/app/build/outputs/apk/release && mv android/app/build/outputs/apk/release/app-release.apk ${{ matrix.name }}.apk
       - uses: actions/upload-artifact@v4
         with: { name: "mobile-${{ matrix.name }}", path: "apps/mobile/${{ matrix.name }}.apk" }
   emulator:
@@ -85,7 +97,9 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          target: default
+          cores: 4
+          ram-size: 4096M
           arch: x86_64
           profile: pixel_5
           disable-animations: true

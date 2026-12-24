@@ -4,8 +4,12 @@ set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 out="${1:?Usage: run.sh apk folder}"; shots="${2:?Usage: run.sh apk folder}"
 mkdir -p "$shots" && cd "$shots"
-adb install "$out" || exit 1
+# A runner's emulator is slow just after it started, and Android then covers the app with "Launcher isn't responding".
+# The setting is read again when the configuration changes.
 adb shell settings put global hide_error_dialogs 1
+adb shell cmd uimode night yes; adb shell cmd uimode night no
+adb install "$out" || exit 1
+for _ in $(seq 24); do load="$(adb shell cat /proc/loadavg | cut -d. -f1)"; [ "$load" -lt 4 ] && break; sleep 5; done
 adb logcat -c
 maestro test --format junit --output report.xml --test-output-dir "$shots/run" "$here/first-day.yaml"; result=$?
 find "$HOME/.maestro/tests" -name "*.png" -exec cp {} . \; 2> /dev/null
