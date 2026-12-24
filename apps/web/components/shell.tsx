@@ -1,12 +1,10 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowDownUp, BadgeCheck, Banknote, CalendarCheck, HandCoins, MessageCircleQuestion, Bell, BookUser, ChartNoAxesColumn, CircleHelp, House, Menu, Package, PackagePlus, ReceiptText, Settings, ShoppingBasket, Truck, Users, Wallet } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { ArrowDownUp, BadgeCheck, Banknote, CalendarCheck, HandCoins, MessageCircleQuestion, BookUser, ChartNoAxesColumn, CircleHelp, House, Menu, Package, PackagePlus, ReceiptText, Settings, ShoppingBasket, Truck, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useState, type ReactNode } from "react";
-import { loadNotices } from "@/lib/notices";
 import { useI18n } from "@/lib/i18n";
 import { useOfflineKeeper, useOnline, useQueue } from "@/lib/offline/hooks";
 import { SessionGate, useSession } from "@/lib/session";
@@ -14,6 +12,7 @@ import type { StringKey } from "@/lib/strings";
 import { Invitations, PasswordForm } from "./account-gate";
 import { BranchSwitch } from "./branches";
 import { Logo } from "./logo";
+import { NoticeBell } from "./notices";
 import { useToast } from "./providers";
 import { TopBar } from "./top-bar";
 import { Dialog, LoadError } from "./ui";
@@ -56,12 +55,11 @@ export function Shell({ children }: { children: ReactNode }) {
 
 function Frame({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const { t, count } = useI18n();
+  const { t } = useI18n();
   const { shop, can, me, branch, place } = useSession();
   const [more, setMore] = useState(false);
   const toast = useToast();
   useOfflineKeeper(place, shop, useCallback((count: number) => toast(t("offline.synced", { count })), [toast, t]));
-  const news = useQuery({ queryKey: ["notices"], queryFn: loadNotices, staleTime: 120_000, retry: false }).data?.meta.new ?? 0;
   const allowed = items.filter((item) => !item.needs || can(item.needs));
   const active = ({ href, also = [] }: Item) => (href === "/" ? path === "/" : [href, ...also].some((start) => path.startsWith(start)));
 
@@ -69,12 +67,6 @@ function Frame({ children }: { children: ReactNode }) {
     <Link key={item.href} href={item.href} onClick={onClick} aria-current={active(item) ? "page" : undefined}
       className={clsx("flex min-h-11 items-center gap-3 rounded-md px-3", active(item) ? "bg-green-soft font-semibold text-green-deep" : "text-ink-2 hover:bg-sunk hover:text-ink")}>
       <item.icon size={19} strokeWidth={1.9} aria-hidden /> {t(item.label)}
-    </Link>
-  );
-  const bell = (
-    <Link href="/notices" aria-label={news ? `${t("nav.notices")}, ${t("notice.new")} ${count(news)}` : t("nav.notices")} className="relative grid size-11 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-sunk hover:text-ink">
-      <Bell size={21} strokeWidth={1.9} aria-hidden />
-      {news > 0 && <span aria-hidden className="num absolute top-1 right-1 min-w-4.5 rounded-sm bg-green px-1 text-center text-xs leading-4.5 font-semibold text-sheet">{count(news)}</span>}
     </Link>
   );
   const tab = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-sm";
@@ -106,7 +98,7 @@ function Frame({ children }: { children: ReactNode }) {
 
       <main className="relative min-w-0 pb-20 lg:pb-10 lg:[--bar:3.5rem] lg:has-[[data-offline-bar]]:[--bar:6.25rem]">
         <OfflineBar />
-        <TopBar>{bell}</TopBar>
+        <TopBar><NoticeBell key={shop.id} /></TopBar>
         <Fragment key={branch?.id}>{children}</Fragment>
       </main>
 

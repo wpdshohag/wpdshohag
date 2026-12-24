@@ -2,14 +2,14 @@
 
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
-import { Moon, Search, Sun } from "lucide-react";
+import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
 import { isZero } from "@/lib/money";
 import { tillCustomers } from "@/lib/offline/till";
 import { useSession } from "@/lib/session";
-import { setTheme, useTheme } from "@/lib/theme";
+import { ThemeButton } from "./theme-button";
 import { inputClass } from "./ui";
 
 /** On every page: find a customer on the left, notices and the theme on the right. */
@@ -20,18 +20,6 @@ export function TopBar({ children }: { children: ReactNode }) {
       {can("collect_due") ? <CustomerSearch /> : <span />}
       <div className="flex shrink-0">{children}<ThemeButton /></div>
     </div>
-  );
-}
-
-function ThemeButton() {
-  const { t } = useI18n();
-  const dark = useTheme() === "dark";
-  const label = t(dark ? "theme.to_light" : "theme.to_dark");
-  const Icon = dark ? Sun : Moon;
-  return (
-    <button type="button" aria-label={label} title={label} onClick={() => setTheme(dark ? "light" : "dark")} className="grid size-11 place-items-center rounded-md text-ink-2 hover:bg-sunk hover:text-ink">
-      <Icon size={21} strokeWidth={1.9} aria-hidden />
-    </button>
   );
 }
 

@@ -12,7 +12,8 @@ import type { StringKey } from "@/lib/strings";
 
 type Payment = {
   id: string; gateway: string; status: string; amount: string; channel: string | null; sender: string | null; transaction_id: string | null; details: Record<string, string> | null; note: string | null; created_at: string;
-  shop: { id: string; name: string; phone: string | null }; invoice: { number: string; plan: PlanName; months: number; amount: string; status: string };
+  /** Null when the shop was erased since. */
+  shop: { id: string; name: string; phone: string | null } | null; invoice: { number: string; plan: PlanName; months: number; amount: string; status: string };
 };
 
 export default function AdminPayments() {
@@ -36,7 +37,7 @@ export default function AdminPayments() {
               <p className="num w-28 text-2xl font-bold">{money(payment.amount)}</p>
               <div className="min-w-60 flex-1">
                 <p>{payment.transaction_id && <span className="num text-lg font-semibold select-all">{payment.transaction_id}</span>} {way(payment)}{payment.sender && <span className="num">, {payment.sender}</span>}</p>
-                <p className="text-ink-2"><Link className="text-green underline underline-offset-2" href={`/admin/shops?id=${payment.shop.id}`}>{payment.shop.name}</Link>, {planName(payment.invoice.plan)}, {count(payment.invoice.months)} {w("মাস", "months")}, <span className="num whitespace-normal">{payment.invoice.number}, {day(payment.created_at)} {time(payment.created_at)}</span></p>
+                <p className="text-ink-2">{payment.shop ? <Link className="text-green underline underline-offset-2" href={`/admin/shops?id=${payment.shop.id}`}>{payment.shop.name}</Link> : w("মুছে ফেলা দোকান", "Erased shop")}, {planName(payment.invoice.plan)}, {count(payment.invoice.months)} {w("মাস", "months")}, <span className="num whitespace-normal">{payment.invoice.number}, {day(payment.created_at)} {time(payment.created_at)}</span></p>
                 {problem(payment) && <p className="font-medium text-khata">{problem(payment)}</p>}
                 {payment.note && <p className="text-ink-2">{payment.note}</p>}
               </div>
@@ -49,7 +50,7 @@ export default function AdminPayments() {
       {chosen?.received && (
         <Dialog title={w("টাকা পেয়েছেন?", "Did the money arrive?")} onClose={() => { setChosen(null); review.reset(); }}>
           <div className="space-y-4">
-            <p>{w(`${chosen.payment.shop.name}-এর প্ল্যান সাথে সাথে চালু হবে। আগে নিজের ${way(chosen.payment)} অ্যাকাউন্টে ${money(chosen.payment.amount)} আর নম্বরটি মিলিয়ে নিন।`, `The plan of ${chosen.payment.shop.name} starts at once. First find ${money(chosen.payment.amount)} and this number in your own ${way(chosen.payment)} account.`)}</p>
+            <p>{w(`${chosen.payment.shop?.name}-এর প্ল্যান সাথে সাথে চালু হবে। আগে নিজের ${way(chosen.payment)} অ্যাকাউন্টে ${money(chosen.payment.amount)} আর নম্বরটি মিলিয়ে নিন।`, `The plan of ${chosen.payment.shop?.name} starts at once. First find ${money(chosen.payment.amount)} and this number in your own ${way(chosen.payment)} account.`)}</p>
             <p className="num text-2xl font-bold select-all">{chosen.payment.transaction_id}</p>
             <ErrorNote error={review.error} />
             <Button look="primary" className="w-full" busy={review.isPending} onClick={() => review.mutate({ id: chosen.payment.id, received: true })}>{w("হ্যাঁ, পেয়েছি", "Yes, it arrived")}</Button>
