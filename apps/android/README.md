@@ -1,4 +1,4 @@
-# DokanOS for Android
+# Khatapati for Android
 
 A [Trusted Web Activity](https://developer.android.com/develop/ui/views/layout/webapps/trusted-web-activities): the phone's own browser engine shows the
 site full screen, with the app's icon, splash screen and shortcuts. There is one interface to maintain, and offline selling, the camera
@@ -32,16 +32,16 @@ CI makes a new debug key for each run, so its APK shows the address bar. That is
 
 ## The test APK
 
-`test-key.sha256` is the fingerprint of the key that signs the APK given out for `dokanos.floeb.com`. The key itself is with the owner, outside this repository.
+`test-key.sha256` is the fingerprint of the key that signs the APK given out for `khatapati.floeb.com`. The key itself is with the owner, outside this repository.
 `deploy/cpanel.sh` puts the fingerprint into `.env`, so that APK opens full screen there. Google Play gets its own key.
 
 Put the label `apk` on a pull request, and CI also leaves the unsigned APK on a draft release. Then:
 
 ```bash
-apksigner sign --ks FILE.p12 --ks-key-alias dokanos --out ../../deploy/dokanos.apk app-release-unsigned.apk
+apksigner sign --ks FILE.p12 --ks-key-alias dokanos --out ../../deploy/khatapati.apk app-release-unsigned.apk
 ```
 
-`deploy/cpanel.sh` serves `deploy/dokanos.apk` as `/dokanos.apk`. Raise `dokanVersionCode` each time, or phones will not update.
+`deploy/cpanel.sh` serves `deploy/khatapati.apk` as `/khatapati.apk`. Raise `dokanVersionCode` each time, or phones will not update.
 
 ## Before Google Play
 

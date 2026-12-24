@@ -278,6 +278,6 @@ final class ShopBackup
 
     private static function refuse(): never
     {
-        throw new DomainRuleException('backup_unreadable', 'This is not a complete DokanOS backup.', 422);
+        throw new DomainRuleException('backup_unreadable', 'This is not a complete Khatapati backup.', 422);
     }
 }

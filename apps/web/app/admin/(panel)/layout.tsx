@@ -62,7 +62,7 @@ function Frame({ me, children }: { me: Admin; children: ReactNode }) {
       <Button look="quiet" className="px-3 whitespace-nowrap text-ink-2! hover:bg-sunk" busy={logout.isPending} onClick={() => logout.mutate()}>{w("বের হন", "Sign out")}</Button>
     </div>
   );
-  const who = <div className="min-w-0"><p className="leading-tight font-bold">{w("DokanOS পরিচালনা", "DokanOS admin")}</p><p className="truncate text-sm text-ink-2">{me.name}</p></div>;
+  const who = <div className="min-w-0"><p className="leading-tight font-bold">{w("Khatapati পরিচালনা", "Khatapati admin")}</p><p className="truncate text-sm text-ink-2">{me.name}</p></div>;
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">

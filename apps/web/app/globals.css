@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * DokanOS design tokens.
+ * Khatapati design tokens.
  * Orange is the brand: actions, links and what is chosen. Its fill takes dark text, because white on it is hard to read;
  * orange words on paper use the darker brand-ink. Green is only for money in and things that are fine.
  * Khata red leans to crimson, away from the orange, and is only for money owed and destructive actions.
