@@ -40,7 +40,7 @@ export function PurchaseView() {
         {can("manage_purchases") && p.items.some((item) => compareQuantity(item.quantity, item.returned) > 0) && <Button onClick={() => setReturning(true)}>{t("back.start")}</Button>}
       </PageHead>
       <p className="px-4 pb-4 text-lg lg:px-8">
-        {p.supplier ? <Link className="font-medium text-green underline underline-offset-4" href={`/suppliers/view?id=${p.supplier.id}`}>{p.supplier.name}</Link> : t("purchase.supplier.none")}
+        {p.supplier ? <Link className="font-medium text-brand-ink underline underline-offset-4" href={`/suppliers/view?id=${p.supplier.id}`}>{p.supplier.name}</Link> : t("purchase.supplier.none")}
         <span className="num text-ink-2">, {day(p.occurred_at)}{p.reference && `, ${p.reference}`}{p.vat_invoice_number && `, ${t("mushak.supplier_invoice")} ${p.vat_invoice_number}${p.vat_invoice_date ? ` (${day(p.vat_invoice_date)})` : ""}`}</span>
       </p>
       <ul className="divide-y divide-line border-y border-line bg-sheet">

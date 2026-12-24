@@ -1,9 +1,11 @@
 /* The front page. It sets its own colours, so dark mode in the shop does not change it. */
 .landing {
-  --color-page: #f4f6f4; --color-sheet: #ffffff; --color-sunk: #ecefec; --color-line: #dce2dd; --color-line-strong: #b4beb6;
-  --color-ink: #14201a; --color-ink-2: #4b5a51; --color-ink-3: #66746b;
+  --color-page: #f4f5f6; --color-sheet: #ffffff; --color-sunk: #ebedef; --color-line: #dde0e3; --color-line-strong: #b5babf;
+  --color-ink: #17191c; --color-ink-2: #4c5157; --color-ink-3: #636970;
+  --color-brand: #f0600e; --color-brand-hover: #ff7a2e; --color-brand-ink: #a84000; --color-brand-soft: #ffeadd; --color-on-brand: #17191c;
   --color-green: #0b6343; --color-green-deep: #084a32; --color-green-soft: #e3f0e9;
-  --color-khata: #ab2a1f; --color-khata-soft: #faebe8; --color-amber: #855300; --color-amber-soft: #fbf0d9;
+  --color-khata: #b4123b; --color-khata-soft: #fce8ec; --color-amber: #6f5600; --color-amber-soft: #faf0bd;
+  --khata-cloth: #f0600e; --khata-edge: #c94a00;
   color-scheme: light;
 }
 
@@ -12,15 +14,15 @@
 @media (min-width: 40rem) { .landing .headline { font-size: clamp(2.875rem, 7.1vw, 6.75rem); } }
 .landing .title { font-size: clamp(2.125rem, 4.4vw, 4rem); line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; }
 .landing .lead { max-width: 40rem; font-size: clamp(1.125rem, 1.5vw, 1.375rem); line-height: 1.6; color: var(--color-ink-2); }
-.landing .cloth { background: #0b6343; color: #fff; }
-.landing .cloth :focus-visible { outline-color: #fff; }
+.landing .cloth { background: var(--color-brand); color: var(--color-on-brand); }
+.landing .cloth :focus-visible { outline-color: var(--color-on-brand); }
 
 /* The light of the day. Only the paper changes, the ink keeps its contrast. */
 .landing .sky-morning { --color-page: #e8f0f0; }
 .landing .sky-noon { --color-page: #ffffff; --color-green-soft: #e3f0e9; }
 .landing .sky-afternoon { --color-page: #f8f3e3; }
 .landing .sky-dusk { --color-page: #efd9bd; --color-line: #d9c1a2; --color-ink-2: #55483a; }
-.landing .sky-dusk .bg-sheet { --color-line: #dce2dd; --color-ink-2: #4b5a51; }
+.landing .sky-dusk .bg-sheet { --color-line: #dde0e3; --color-ink-2: #4c5157; }
 
 .landing .day-margin { padding-block: 2.5rem 0; }
 .landing .day-entry { display: grid; gap: 2rem; padding-block: 1.75rem 4rem; }
@@ -42,25 +44,25 @@
 @keyframes ink-in { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% 0 -10% 0); } }
 
 @media (max-width: 63.99rem) {
-  .landing .khata { padding: 7px; background: #084a32; border-radius: 5px; margin-inline: -0.5rem; }
+  .landing .khata { padding: 7px; background: var(--khata-edge); border-radius: 5px; margin-inline: -0.5rem; }
   .landing .khata-page { border: 0; }
-  .landing .khata-right { border-top: 2px dashed #084a32; }
+  .landing .khata-right { border-top: 2px dashed var(--khata-edge); }
 }
 @media (min-width: 64rem) {
   .landing .khata { display: grid; grid-template-columns: 1fr 1fr; }
   .landing .khata-leaf, .landing .khata-right { min-height: 33rem; }
   .landing .khata-leaf { position: relative; z-index: 1; display: grid; transform-style: preserve-3d; transform-origin: right center; }
   .landing .khata-left, .landing .khata-cover { grid-area: 1 / 1; backface-visibility: hidden; }
-  .landing .khata-left { border-right: 0; box-shadow: 0 0 0 9px #084a32; clip-path: inset(-9px 0 -9px -9px); }
-  .landing .khata-right { border-left: 0; box-shadow: 0 0 0 9px #084a32; clip-path: inset(-9px -9px -9px 0); }
+  .landing .khata-left { border-right: 0; box-shadow: 0 0 0 9px var(--khata-edge); clip-path: inset(-9px 0 -9px -9px); }
+  .landing .khata-right { border-left: 0; box-shadow: 0 0 0 9px var(--khata-edge); clip-path: inset(-9px -9px -9px 0); }
   /* Paper falls into the spine, and a thread holds it. */
   .landing .khata-left::after, .landing .khata-right::before { content: ""; position: absolute; inset-block: 0; width: 2.5rem; pointer-events: none; }
-  .landing .khata-left::after { right: 0; background: linear-gradient(to left, rgb(20 32 26 / 0.17), rgb(20 32 26 / 0.04) 35%, transparent); }
-  .landing .khata-right::before { left: 0; background: repeating-linear-gradient(to bottom, #b4beb6 0 14px, transparent 14px 26px) 0 0 / 2px 100% no-repeat, linear-gradient(to right, rgb(20 32 26 / 0.13), rgb(20 32 26 / 0.03) 35%, transparent); }
+  .landing .khata-left::after { right: 0; background: linear-gradient(to left, rgb(23 25 28 / 0.17), rgb(23 25 28 / 0.04) 35%, transparent); }
+  .landing .khata-right::before { left: 0; background: repeating-linear-gradient(to bottom, #b5babf 0 14px, transparent 14px 26px) 0 0 / 2px 100% no-repeat, linear-gradient(to right, rgb(23 25 28 / 0.13), rgb(23 25 28 / 0.03) 35%, transparent); }
   .landing .khata-cover {
     display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotateY(180deg);
-    background: #0b6343; color: #fff; border: 9px solid #084a32; margin: -9px 0 -9px -9px;
-    --color-green: #fff; --color-sheet: #0b6343;
+    background: var(--khata-cloth); color: var(--color-on-brand); border: 9px solid var(--khata-edge); margin: -9px 0 -9px -9px;
+    --color-brand: #17191c; --logo-line: var(--khata-cloth);
   }
 }
 @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
@@ -70,7 +72,7 @@
 
 .landing .screens { position: relative; padding-bottom: 12%; }
 .landing .screen-computer { width: 88%; height: auto; border: 1px solid var(--color-line-strong); border-radius: 8px; }
-.landing .screen-phone { position: absolute; right: 0; bottom: 0; width: 25%; height: auto; border: 6px solid #2b3731; border-radius: 22px; }
+.landing .screen-phone { position: absolute; right: 0; bottom: 0; width: 25%; height: auto; border: 6px solid #303438; border-radius: 22px; }
 @media (max-width: 47.99rem) {
   .landing .screens { padding-bottom: 38%; }
   .landing .screen-computer { width: 100%; }

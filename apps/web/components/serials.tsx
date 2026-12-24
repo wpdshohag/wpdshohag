@@ -46,9 +46,9 @@ export function SerialEntry({ name, value, onChange, needed, known = [] }: { nam
       )}
       {free.length > 0 && (needed === undefined || value.length < needed) && (
         <details className="mt-1">
-          <summary className="min-h-9 py-1 text-green">{t("serial.choose")} ({count(free.length)})</summary>
+          <summary className="min-h-9 py-1 text-brand-ink">{t("serial.choose")} ({count(free.length)})</summary>
           <div className="flex max-h-40 flex-wrap gap-x-4 overflow-y-auto">
-            {free.map((serial) => <button key={serial} type="button" onClick={() => add(serial)} className="num min-h-10 underline decoration-line-strong underline-offset-4 hover:text-green">{serial}</button>)}
+            {free.map((serial) => <button key={serial} type="button" onClick={() => add(serial)} className="num min-h-10 underline decoration-line-strong underline-offset-4 hover:text-brand-ink">{serial}</button>)}
           </div>
         </details>
       )}
@@ -65,7 +65,7 @@ export function SerialPick({ name, known, value, onChange }: { name: string; kno
       <legend className="sr-only">{`${t("serial.which")} ${name}`}</legend>
       {known.map((serial) => (
         <label key={serial} className="flex min-h-10 cursor-pointer items-center gap-3">
-          <input type="checkbox" className="size-5 accent-green" checked={value.includes(serial)} onChange={(e) => onChange(e.target.checked ? [...value, serial] : value.filter((s) => s !== serial))} />
+          <input type="checkbox" className="size-5 accent-brand" checked={value.includes(serial)} onChange={(e) => onChange(e.target.checked ? [...value, serial] : value.filter((s) => s !== serial))} />
           <span className="num">{serial}</span>
         </label>
       ))}

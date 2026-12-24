@@ -164,7 +164,7 @@ function PartyPage({ kind, id }: { kind: PartyKind; id: string }) {
                 <td className="num py-3 pl-4 text-ink-2 lg:pl-8">{day(entry.occurred_at)}</td>
                 <td className="py-3 pl-4">
                   {entry.document
-                    ? <Link className="font-medium text-green underline underline-offset-2" href={`/${kind === "customer" ? "sales" : "purchases"}/view?id=${entry.document.id}`}>{t(`entry.${entry.type}` as StringKey)} <span className="whitespace-nowrap">{entry.document.number}</span></Link>
+                    ? <Link className="font-medium text-brand-ink underline underline-offset-2" href={`/${kind === "customer" ? "sales" : "purchases"}/view?id=${entry.document.id}`}>{t(`entry.${entry.type}` as StringKey)} <span className="whitespace-nowrap">{entry.document.number}</span></Link>
                     : <span className="font-medium">{t(`entry.${entry.type}` as StringKey)}</span>}
                   {entry.memo && <span className="block text-sm text-ink-2">{entry.memo}</span>}
                 </td>
@@ -320,7 +320,7 @@ export function PartyForm({ kind, party, name: initialName = "", onClose, onSave
         {vat && <TextField optional label={t("mushak.national_id")} value={form.national_id} onChange={set("national_id")} maxLength={20} />}
         <TextField optional label={t("common.note")} value={form.note} onChange={set("note")} maxLength={1000} />
         <ErrorNote error={save.error} />
-        {existing && <Link href={`/${kind}s/view?id=${existing.id}`} className="font-medium text-green underline">{t("party.open_existing", { name: existing.name })}</Link>}
+        {existing && <Link href={`/${kind}s/view?id=${existing.id}`} className="font-medium text-brand-ink underline">{t("party.open_existing", { name: existing.name })}</Link>}
         <Button type="submit" look="primary" className="w-full" busy={save.isPending} disabled={!form.name.trim() || invalid}>{t("common.save")}</Button>
       </form>
     </Dialog>

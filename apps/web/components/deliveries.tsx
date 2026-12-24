@@ -109,7 +109,7 @@ export function DeliveryDialog({ delivery, onClose }: { delivery: Delivery; onCl
       <div className="space-y-4">
         <p className="flex items-center justify-between gap-3"><Tag tone={deliveryTone[delivery.status]}>{t(`delivery.${delivery.status}`)}</Tag><span className="num text-2xl font-bold">{isZero(delivery.cod_amount) ? t("delivery.prepaid") : money(delivery.cod_amount)}</span></p>
         <div>
-          <a className="num inline-flex min-h-11 items-center text-lg font-medium text-green underline underline-offset-4" href={`tel:${delivery.phone}`}>{delivery.phone}</a>
+          <a className="num inline-flex min-h-11 items-center text-lg font-medium text-brand-ink underline underline-offset-4" href={`tel:${delivery.phone}`}>{delivery.phone}</a>
           <p className="whitespace-pre-line">{delivery.address}</p>
           {delivery.note && <p className="mt-1 text-ink-2">{delivery.note}</p>}
         </div>
@@ -118,8 +118,8 @@ export function DeliveryDialog({ delivery, onClose }: { delivery: Delivery; onCl
           {dates.map(([label, at]) => <div key={label} className="flex justify-between gap-4 py-2"><dt className="text-ink-2">{t(label)}</dt><dd className="num">{fullDay(at!)}</dd></div>)}
         </dl>
         <p className="flex flex-wrap gap-x-5">
-          <Link className="py-2 font-medium text-green underline underline-offset-4" href={`/sales/view?id=${delivery.sale_id}`}>{t("pos.receipt")} {delivery.sale?.number}</Link>
-          <Link className="py-2 font-medium text-green underline underline-offset-4" href={`/sales/challan?id=${delivery.sale_id}`}>{t("challan.title")}</Link>
+          <Link className="py-2 font-medium text-brand-ink underline underline-offset-4" href={`/sales/view?id=${delivery.sale_id}`}>{t("pos.receipt")} {delivery.sale?.number}</Link>
+          <Link className="py-2 font-medium text-brand-ink underline underline-offset-4" href={`/sales/challan?id=${delivery.sale_id}`}>{t("challan.title")}</Link>
         </p>
         <ErrorNote error={move.error} />
         {open && (
@@ -211,7 +211,7 @@ function SettleForm({ owing, onClose }: { owing: Owing; onClose: () => void }) {
             <ul className="max-h-60 divide-y divide-line overflow-y-auto border-y border-line">
               {parcels.data.map((parcel) => (
                 <li key={parcel.id}><label className="flex min-h-12 cursor-pointer items-center gap-3 py-1.5">
-                  <input type="checkbox" className="size-5 shrink-0 accent-green" checked={!left.includes(parcel.id)} onChange={(e) => setLeft(e.target.checked ? left.filter((id) => id !== parcel.id) : [...left, parcel.id])} />
+                  <input type="checkbox" className="size-5 shrink-0 accent-brand" checked={!left.includes(parcel.id)} onChange={(e) => setLeft(e.target.checked ? left.filter((id) => id !== parcel.id) : [...left, parcel.id])} />
                   <span className="min-w-0 flex-1"><span className="block truncate leading-snug">{parcel.recipient}</span><span className="num text-sm text-ink-2">{parcel.sale?.number}, {day(parcel.delivered_at!)}</span></span>
                   <span className="num font-medium">{money(parcel.cod_amount)}</span>
                 </label></li>

@@ -112,7 +112,7 @@ function Return({ range, label }: { range: Range; label: string }) {
       <div className="max-w-prose space-y-2 px-4 py-5 text-ink-2 lg:px-8">
         {r.sales_without_vat > 0 && <p className="font-medium text-amber">{t("mushak.without", { count: r.sales_without_vat })}</p>}
         <p>{t("mushak.limits")}</p>
-        {can("manage_cash") && <p className="no-print">{t("mushak.pay.hint")} <Link href="/cash" className="font-medium text-green underline underline-offset-2">{t("nav.cash")}</Link></p>}
+        {can("manage_cash") && <p className="no-print">{t("mushak.pay.hint")} <Link href="/cash" className="font-medium text-brand-ink underline underline-offset-2">{t("nav.cash")}</Link></p>}
       </div>
     </div>
   );
@@ -182,7 +182,7 @@ function RegisterSheet({ id, range }: { id: string; range: Range }) {
           <Button look="primary" onClick={() => window.print()}>{t("receipt.print")}</Button>
         </div>
       </div>
-      <article className="paper-wide mx-4 border border-line-strong bg-white p-4 text-[#14201a] lg:mx-8">
+      <article className="paper-wide mx-4 border border-line-strong bg-white p-4 text-[#17191c] lg:mx-8">
         <FormHead form="মূসক-৬.২.১" title="ক্রয়-বিক্রয় হিসাব" rule="[বিধি ৪০ এর উপ-বিধি (১) এর দফা (খখ) ও বিধি ৪১(ক) দ্রষ্টব্য]" lead="(পণ্য বা সেবা প্রক্রিয়াকরণে সম্পৃক্ত নয় এমন নিবন্ধিত বা তালিকাভুক্ত ব্যক্তির জন্য প্রযোজ্য)" />
         <p className="mt-2">প্রতিষ্ঠানের নাম, ঠিকানা ও বিন: <b className="font-semibold">{[shop?.letterhead.name, shop?.letterhead.address, shop?.letterhead.vat_number].filter(Boolean).join(", ")}</b></p>
         <p>পণ্য: <b className="font-semibold">{page.name}</b> ({unit(page.unit)}), সময়: {fullDay(range.from)} থেকে {fullDay(range.to)}</p>
@@ -235,7 +235,7 @@ function Large({ range }: { range: Range }) {
           <Button look="primary" onClick={() => window.print()}>{t("receipt.print")}</Button>
         </div>
       </div>
-      <article className="paper mx-4 max-w-4xl border border-line-strong bg-white p-5 text-[#14201a] sm:px-8 lg:mx-8">
+      <article className="paper mx-4 max-w-4xl border border-line-strong bg-white p-5 text-[#17191c] sm:px-8 lg:mx-8">
         <FormHead form="মূসক-৬.১০" title="২ (দুই) লক্ষ টাকার অধিক মূল্যমানের ক্রয়-বিক্রয় চালানপত্রের তথ্য" rule="[বিধি ৪২ এর উপ-বিধি (১) দ্রষ্টব্য]" />
         <p className="mt-4">নিবন্ধিত/তালিকাভুক্ত ব্যক্তির নাম: <b className="font-semibold">{shop?.name}</b></p>
         <p>বিআইএন: <b className="font-semibold">{shop?.vat_number}</b></p>

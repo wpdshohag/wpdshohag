@@ -52,7 +52,7 @@ function Question({ id }: { id: string }) {
       <PageHead title={ticket.subject}>
         <div className="flex gap-2"><Button onClick={() => router.push("/admin/tickets")}>{w("সব প্রশ্ন", "All questions")}</Button>{ticket.status !== "closed" && <Button busy={close.isPending} onClick={() => close.mutate()}>{w("শেষ করুন", "Close")}</Button>}</div>
       </PageHead>
-      <p className="px-4 pb-4 lg:px-8"><Link className="text-green underline underline-offset-2" href={`/admin/shops?id=${ticket.shop.id}`}>{ticket.shop.name}</Link>{ticket.shop.phone && <>, <a className="num underline underline-offset-2" href={`tel:${ticket.shop.phone}`}>{ticket.shop.phone}</a></>}</p>
+      <p className="px-4 pb-4 lg:px-8"><Link className="text-brand-ink underline underline-offset-2" href={`/admin/shops?id=${ticket.shop.id}`}>{ticket.shop.name}</Link>{ticket.shop.phone && <>, <a className="num underline underline-offset-2" href={`tel:${ticket.shop.phone}`}>{ticket.shop.phone}</a></>}</p>
       <Conversation messages={ticket.messages} label={w("উত্তর", "Answer")} action={w("উত্তর দিন", "Send answer")} busy={reply.isPending} error={reply.error ?? close.error} onSend={(body, clear) => reply.mutate(body, { onSuccess: clear })} />
     </>
   );

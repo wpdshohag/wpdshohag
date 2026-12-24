@@ -120,7 +120,7 @@ function ShopDetail({ id }: { id: string }) {
           <h2 className={heading}>{w("প্রশ্ন", "Questions")}</h2>
           <ul className="divide-y divide-line">
             {shop.tickets.length === 0 && <li className="py-3 text-ink-2">{w("কোনো প্রশ্ন নেই।", "No questions.")}</li>}
-            {shop.tickets.map((ticket) => <li key={ticket.id} className="py-2"><Link className="text-green underline underline-offset-2" href={`/admin/tickets?id=${ticket.id}`}>{ticket.subject}</Link>, {t(`support.${ticket.status}`)}</li>)}
+            {shop.tickets.map((ticket) => <li key={ticket.id} className="py-2"><Link className="text-brand-ink underline underline-offset-2" href={`/admin/tickets?id=${ticket.id}`}>{ticket.subject}</Link>, {t(`support.${ticket.status}`)}</li>)}
           </ul>
         </section>
         <section>
@@ -150,7 +150,7 @@ function DaysUsed({ days, since, joined }: { days: string[]; since: string | nul
   return (
     <div>
       <p className="mb-2"><strong className="font-semibold">{w(`${count(counted)} দিনের ${count(used.size)} দিন ব্যবহার করেছে`, `Used on ${used.size} of ${counted} days`)}</strong> <span className="text-sm text-ink-2">{counted < 30 && w(`${day(from)} থেকে গোনা`, `counted from ${day(from)}`)}</span></p>
-      <div aria-hidden className="flex gap-0.5">{all.map((date) => <span key={date} title={day(date)} className={clsx("h-6 w-2 rounded-[2px] sm:w-2.5", used.has(date) ? "bg-green" : date < from ? "border border-line" : "bg-line-strong")} />)}</div>
+      <div aria-hidden className="flex gap-0.5">{all.map((date) => <span key={date} title={day(date)} className={clsx("h-6 w-2 rounded-[2px] sm:w-2.5", used.has(date) ? "bg-brand" : date < from ? "border border-line" : "bg-line-strong")} />)}</div>
     </div>
   );
 }

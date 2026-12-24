@@ -116,12 +116,12 @@ function RunForm({ month, lines, onClose }: { month: string; lines: Line[]; onCl
     <Dialog title={t("pay.run.title", { month: monthName(month) })} onClose={onClose}>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         <p className="text-ink-2">{t("pay.run.lead")}</p>
-        {lines.some((line) => line.kind === "salary" && !isZero(line.worker.cut)) && <label className="flex min-h-11 cursor-pointer items-center gap-3 font-medium"><input type="checkbox" className="size-5 shrink-0 accent-green" checked={cutting} onChange={(e) => setCutting(e.target.checked)} />{t("pay.cut.on")}</label>}
+        {lines.some((line) => line.kind === "salary" && !isZero(line.worker.cut)) && <label className="flex min-h-11 cursor-pointer items-center gap-3 font-medium"><input type="checkbox" className="size-5 shrink-0 accent-brand" checked={cutting} onChange={(e) => setCutting(e.target.checked)} />{t("pay.cut.on")}</label>}
         <ul className="divide-y divide-line border-y border-line">
           {rows.map((row) => (
             <li key={row.key} className="flex items-center gap-3 py-2">
               <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
-                <input type="checkbox" className="size-5 shrink-0 accent-green" checked={row.on} onChange={(e) => change(row.key, { on: e.target.checked })} />
+                <input type="checkbox" className="size-5 shrink-0 accent-brand" checked={row.on} onChange={(e) => change(row.key, { on: e.target.checked })} />
                 <span className="min-w-0"><span className="block truncate font-medium">{row.worker.name}</span><span className="num block text-sm text-ink-2">{[t(`pay.${row.kind}`), why(row)].filter(Boolean).join(", ")}</span></span>
               </label>
               {row.kind === "commission" ? <span className={clsx("num px-3 text-right", !row.on && "text-ink-3")}>{money(row.worker.commission_due)}</span> : (
@@ -197,7 +197,7 @@ export function WorkerView() {
         <div>
           <div className="w-fit [&>span]:text-left"><Owed balance={worker.balance} large /></div>
           <p className="mt-2 text-ink-2">{[worker.job, worker.branch?.name, t("pay.a_month", { amount: money(worker.monthly_salary) })].filter(Boolean).join(", ")}</p>
-          {worker.phone && <a className="num font-medium text-green underline underline-offset-4" href={`tel:${worker.phone}`}>{worker.phone}</a>}
+          {worker.phone && <a className="num font-medium text-brand-ink underline underline-offset-4" href={`tel:${worker.phone}`}>{worker.phone}</a>}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => setDialog("other")}>{t("pay.other")}</Button>

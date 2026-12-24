@@ -50,7 +50,7 @@ function Frame({ me, children }: { me: Admin; children: ReactNode }) {
   const badge = (item: Item) => !!item.waiting && <span className="num min-w-5 rounded-sm bg-amber px-1 text-center text-xs leading-5 font-semibold text-sheet" aria-label={w(`${count(item.waiting)}টি বাকি`, `${item.waiting} waiting`)}>{count(item.waiting)}</span>;
   const link = (item: Item, onClick?: () => void) => (
     <Link key={item.href} href={item.href} onClick={onClick} aria-current={active(item.href) ? "page" : undefined}
-      className={clsx("flex min-h-11 items-center gap-3 rounded-md px-3", active(item.href) ? "bg-green-soft font-semibold text-green-deep" : "text-ink-2 hover:bg-sunk hover:text-ink")}>
+      className={clsx("flex min-h-11 items-center gap-3 rounded-md px-3", active(item.href) ? "bg-brand-soft font-semibold text-brand-ink" : "text-ink-2 hover:bg-sunk hover:text-ink")}>
       <item.icon size={19} strokeWidth={1.9} aria-hidden /><span className="flex-1">{item.label}</span>{badge(item)}
     </Link>
   );
@@ -77,11 +77,11 @@ function Frame({ me, children }: { me: Admin; children: ReactNode }) {
       </main>
       <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-sheet pb-[env(safe-area-inset-bottom)] lg:hidden">
         {daily.map((item) => (
-          <Link key={item.href} href={item.href} aria-current={active(item.href) ? "page" : undefined} className={clsx(tab, active(item.href) ? "font-semibold text-green-deep" : "text-ink-2")}>
+          <Link key={item.href} href={item.href} aria-current={active(item.href) ? "page" : undefined} className={clsx(tab, active(item.href) ? "font-semibold text-brand-ink" : "text-ink-2")}>
             <item.icon size={21} strokeWidth={active(item.href) ? 2.3 : 1.8} aria-hidden />{item.label}<span className="absolute top-1 left-1/2 ml-2">{badge(item)}</span>
           </Link>
         ))}
-        <button type="button" className={clsx(tab, rare.some((item) => active(item.href)) ? "font-semibold text-green-deep" : "text-ink-2")} onClick={() => setMore(true)}><Menu size={21} strokeWidth={1.8} aria-hidden />{w("আরও", "More")}</button>
+        <button type="button" className={clsx(tab, rare.some((item) => active(item.href)) ? "font-semibold text-brand-ink" : "text-ink-2")} onClick={() => setMore(true)}><Menu size={21} strokeWidth={1.8} aria-hidden />{w("আরও", "More")}</button>
       </nav>
       {more && <Dialog title={me.name} onClose={() => setMore(false)}><nav className="space-y-1">{rare.map((item) => link(item, () => setMore(false)))}</nav><div className="mt-3 border-t border-line pt-3">{account}</div></Dialog>}
     </div>

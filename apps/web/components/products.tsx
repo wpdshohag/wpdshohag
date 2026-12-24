@@ -247,7 +247,7 @@ function ProductForm({ product, onClose }: { product?: Product; onClose: () => v
           </div>
         )}
         <details open={!!product || shop.business_type === "clothing" || shop.business_type === "electronics" || shop.business_type === "cosmetics"} className="border-t border-line pt-3">
-          <summary className="min-h-9 font-medium text-green">{t("product.more.all")}</summary>
+          <summary className="min-h-9 font-medium text-brand-ink">{t("product.more.all")}</summary>
           <div className="space-y-4 pt-3">
             {!product && <TextField optional label={t("size.names")} hint={t("size.names.hint")} value={form.sizes} onChange={set("sizes")} maxLength={400} />}
             {labels.length > 0 && (
@@ -274,9 +274,9 @@ function ProductForm({ product, onClose }: { product?: Product; onClose: () => v
             {labels.length === 0 && <TextField optional label={t("product.barcode")} value={form.barcode} onChange={set("barcode")} maxLength={60} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />}
             <NumberField optional decimals={3} label={t("product.min_stock")} value={form.min_stock} onChange={set("min_stock")} />
             {vat && <NumberField optional label={t("vat.product")} hint={t("vat.product.hint", { rate: quantity(vat) })} value={form.vat_rate} onChange={set("vat_rate")} error={fieldError("vat_rate")} />}
-            <label className="flex min-h-10 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 shrink-0 accent-green" checked={expiry} onChange={(e) => setExpiry(e.target.checked)} />{t("expiry.track")}</label>
+            <label className="flex min-h-10 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 shrink-0 accent-brand" checked={expiry} onChange={(e) => setExpiry(e.target.checked)} />{t("expiry.track")}</label>
             {!product && expiry && hasOpening && <TextField optional type="date" label={t("expiry.date")} value={form.expires_on} onChange={set("expires_on")} />}
-            <label className="flex min-h-10 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 shrink-0 accent-green" checked={numbered} onChange={(e) => setNumbered(e.target.checked)} />{t("serial.track")}</label>
+            <label className="flex min-h-10 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 shrink-0 accent-brand" checked={numbered} onChange={(e) => setNumbered(e.target.checked)} />{t("serial.track")}</label>
             <NumberField optional decimals={0} label={t("warranty.months")} value={form.warranty_months} onChange={set("warranty_months")} error={fieldError("warranty_months")} />
           </div>
         </details>

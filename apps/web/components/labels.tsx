@@ -89,7 +89,7 @@ export function Labels() {
             <SelectField label={t("label.paper")} value={paper} onChange={(v) => setPaper(v as Paper)}>{(Object.keys(PAPERS) as Paper[]).map((key) => <option key={key} value={key}>{t(`label.${key}`)}</option>)}</SelectField>
             <fieldset>
               <legend className="mb-1 font-medium">{t("label.show")}</legend>
-              {(["shop", "price"] as const).map((key) => <label key={key} className="flex min-h-10 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 accent-green" checked={show[key]} onChange={(e) => setShow({ ...show, [key]: e.target.checked })} />{t(`label.${key}`)}</label>)}
+              {(["shop", "price"] as const).map((key) => <label key={key} className="flex min-h-10 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 accent-brand" checked={show[key]} onChange={(e) => setShow({ ...show, [key]: e.target.checked })} />{t(`label.${key}`)}</label>)}
             </fieldset>
             <p className="text-sm text-ink-2">{t("label.hint")}</p>
             {total > MOST && <p className="font-medium text-amber">{t("label.most", { count: count(MOST) })}</p>}

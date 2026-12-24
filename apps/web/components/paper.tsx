@@ -10,7 +10,7 @@ export function Paper({ shop, title, number, date, facts, children, signatures }
 }) {
   const { fullDay } = useI18n();
   return (
-    <article className="paper mx-4 max-w-3xl border border-line-strong bg-white px-6 py-7 text-[#14201a] sm:px-10 lg:mx-8">
+    <article className="paper mx-4 max-w-3xl border border-line-strong bg-white px-6 py-7 text-[#17191c] sm:px-10 lg:mx-8">
       <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4 border-b-2 border-current pb-4">
         <div className="min-w-0">
           <h2 className="text-2xl leading-tight font-bold">{shop.name}{shop.branch && `, ${shop.branch}`}</h2>

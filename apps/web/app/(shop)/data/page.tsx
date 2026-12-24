@@ -24,12 +24,12 @@ export default function DataPage() {
             {EXPORTS.map((kind) => (
               <li key={kind} className="flex min-h-12 items-center justify-between gap-4">
                 <span className="font-medium">{t(`data.${kind}`)}</span>
-                <button type="button" disabled={get.isPending} className="min-h-11 font-medium text-green underline underline-offset-4 disabled:opacity-50" onClick={() => get.mutate(kind)}>CSV</button>
+                <button type="button" disabled={get.isPending} className="min-h-11 font-medium text-brand-ink underline underline-offset-4 disabled:opacity-50" onClick={() => get.mutate(kind)}>CSV</button>
               </li>
             ))}
           </ul>
           <div className="mt-3"><ErrorNote error={get.error} /></div>
-          <p className="mt-3 max-w-prose text-ink-2">{t("books.from_data")} <Link href="/settings#backup" className="font-medium text-green underline underline-offset-4">{t("books.title")}</Link></p>
+          <p className="mt-3 max-w-prose text-ink-2">{t("books.from_data")} <Link href="/settings#backup" className="font-medium text-brand-ink underline underline-offset-4">{t("books.title")}</Link></p>
         </Part>
       </div>
     </>
@@ -91,14 +91,14 @@ function Import() {
     <div className="max-w-3xl space-y-5">
       <Choice label={t("data.kind")} value={kind} onChange={(v) => change(() => { setKind(v); setGuess(null); setTitled(null); })} options={(["products", "customers", "suppliers"] as const).map((value) => ({ value, label: t(`data.${value}`) }))} />
       <TextArea label={t("data.paste")} rows={5} value={text} onChange={restart} placeholder={FIELDS[kind].slice(0, 4).map(label).join("\t")} />
-      <label className="inline-block cursor-pointer font-medium text-green underline underline-offset-4 has-focus-visible:outline-2">
+      <label className="inline-block cursor-pointer font-medium text-brand-ink underline underline-offset-4 has-focus-visible:outline-2">
         {t("data.file")}
         <input type="file" accept=".csv,.tsv,.txt,text/csv" className="sr-only" onChange={async (e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) restart(await file.text()); }} />
       </label>
 
       {body.length > 0 && (
         <>
-          <label className="flex cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 accent-green" checked={hasTitles} onChange={(e) => change(() => { setTitled(e.target.checked); setGuess(null); })} />{t("data.header")}</label>
+          <label className="flex cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 accent-brand" checked={hasTitles} onChange={(e) => change(() => { setTitled(e.target.checked); setGuess(null); })} />{t("data.header")}</label>
           <div>
             <h3 className="mb-2 font-medium">{t("data.columns")}</h3>
             <div className="overflow-x-auto border border-line-strong">
@@ -124,7 +124,7 @@ function Import() {
               <p className="flex flex-wrap gap-2">
                 {count("added") > 0 && <Tag tone="green">{t("data.done", { count: count("added") })}</Tag>}
                 {count("ready") > 0 && <Tag tone="green">{t("data.ready")}: {number(count("ready"))}</Tag>}
-                {count("limit") > 0 && <><Tag tone="khata">{t("data.limit")}: {number(count("limit"))}</Tag> <Link href="/plan" className="text-green underline underline-offset-4">{t("sub.see")}</Link></>}
+                {count("limit") > 0 && <><Tag tone="khata">{t("data.limit")}: {number(count("limit"))}</Tag> <Link href="/plan" className="text-brand-ink underline underline-offset-4">{t("sub.see")}</Link></>}
                 {count("exists") > 0 && <Tag>{t("data.exists")}: {number(count("exists"))}</Tag>}
                 {count("error") > 0 && <Tag tone="khata">{t("data.error")}: {number(count("error"))}</Tag>}
               </p>

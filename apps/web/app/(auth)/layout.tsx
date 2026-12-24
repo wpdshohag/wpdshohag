@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <div className="flex min-h-dvh flex-col bg-sheet px-5 py-5 sm:px-12">
         <header className="flex items-center justify-between">
           <Wordmark />
-          <button type="button" className="min-h-11 px-2 font-medium text-green" onClick={() => setLanguage(language === "bn" ? "en" : "bn")}>
+          <button type="button" className="min-h-11 px-2 font-medium text-brand-ink" onClick={() => setLanguage(language === "bn" ? "en" : "bn")}>
             {language === "bn" ? "English" : "বাংলা"}
           </button>
         </header>

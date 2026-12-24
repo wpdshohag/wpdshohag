@@ -49,7 +49,7 @@ export default function SerialsPage() {
                   <li key={sale.id} className="py-3">
                     {sale.with_customer && <p className={`text-lg font-semibold ${over ? "text-khata" : "text-green-deep"}`}>{sale.warranty_until ? t(over ? "warranty.over" : "warranty.until", { date: fullDay(sale.warranty_until) }) : t("warranty.none")}</p>}
                     <p>{sale.customer ? <Link href={`/customers/view?id=${sale.customer.id}`} className="font-medium underline underline-offset-4">{sale.customer.name}</Link> : t("common.walkin")}{sale.customer?.phone && <a href={`tel:${sale.customer.phone}`} className="num ml-2 text-ink-2 underline underline-offset-2">{sale.customer.phone}</a>}</p>
-                    <p className="text-ink-2"><Link href={`/sales/view?id=${sale.id}`} className="text-green underline underline-offset-4">{t("receipt.number")} {sale.number}</Link>, {day(sale.occurred_at)}{sale.status === "reversed" && <> <Tag>{t("receipt.cancelled")}</Tag></>}</p>
+                    <p className="text-ink-2"><Link href={`/sales/view?id=${sale.id}`} className="text-brand-ink underline underline-offset-4">{t("receipt.number")} {sale.number}</Link>, {day(sale.occurred_at)}{sale.status === "reversed" && <> <Tag>{t("receipt.cancelled")}</Tag></>}</p>
                   </li>
                 );
               })}

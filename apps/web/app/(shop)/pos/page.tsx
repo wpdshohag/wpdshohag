@@ -109,7 +109,7 @@ function Till({ start }: { start?: Start }) {
       <section aria-label={t("pos.cart")} className="hidden min-h-0 flex-col border-l border-line bg-sheet lg:flex">{bill}</section>
 
       {cart.length > 0 && (
-        <button type="button" onClick={() => setStage("bill")} className="tabs fixed inset-x-3 bottom-[calc(4.1rem+var(--bottom))] z-20 flex min-h-14 items-center justify-between rounded-md bg-green px-4 text-lg font-semibold text-sheet lg:hidden">
+        <button type="button" onClick={() => setStage("bill")} className="tabs fixed inset-x-3 bottom-[calc(4.1rem+var(--bottom))] z-20 flex min-h-14 items-center justify-between rounded-md bg-brand px-4 text-lg font-semibold text-on-brand lg:hidden">
           <span>{t("pos.cart")}, {t("pos.items", { count: cart.length })}</span><span className="num">{money(fromPaisa(total < 0n ? 0n : total))}</span>
         </button>
       )}
@@ -225,7 +225,7 @@ function Picker({ onPick, cart, onMissing, onType }: { onPick: (product: Product
                   <button type="button" onClick={() => onPick(product)} className={tileClass(!!inCart)}>
                     <span className="flex items-start justify-between gap-2">
                       <span className="line-clamp-2 leading-snug font-medium">{product.name}</span>
-                      {inCart && <span className="num rounded-sm bg-green px-1.5 font-semibold text-sheet">{quantity(parseNumber(inCart.quantity, 3) ?? "0")}</span>}
+                      {inCart && <span className="num rounded-sm bg-brand px-1.5 font-semibold text-on-brand">{quantity(parseNumber(inCart.quantity, 3) ?? "0")}</span>}
                     </span>
                     <span>
                       <span className="num block text-xl font-semibold">{money(product.sale_price)}</span>
@@ -244,7 +244,7 @@ function Picker({ onPick, cart, onMissing, onType }: { onPick: (product: Product
 
 /** In the order the sizes were written, since IDs grow with time. */
 const bySize = (group: Product[]) => [...group].sort((a, b) => (a.id < b.id ? -1 : 1));
-const tileClass = (chosen: boolean) => clsx("flex h-full min-h-28 w-full flex-col justify-between p-3 text-left hover:bg-sunk active:bg-green-soft", chosen && "bg-green-soft");
+const tileClass = (chosen: boolean) => clsx("flex h-full min-h-28 w-full flex-col justify-between p-3 text-left hover:bg-sunk active:bg-brand-soft", chosen && "bg-brand-soft");
 
 function SizeTile({ group, cart, onOpen }: { group: Product[]; cart: CartLine[]; onOpen: () => void }) {
   const { money, count } = useI18n();
@@ -255,7 +255,7 @@ function SizeTile({ group, cart, onOpen }: { group: Product[]; cart: CartLine[];
       <button type="button" aria-haspopup="dialog" onClick={onOpen} className={tileClass(chosen > 0)}>
         <span className="flex items-start justify-between gap-2">
           <span className="line-clamp-2 leading-snug font-medium">{group[0].base_name}</span>
-          {chosen > 0 && <span className="num rounded-sm bg-green px-1.5 font-semibold text-sheet">{count(chosen)}</span>}
+          {chosen > 0 && <span className="num rounded-sm bg-brand px-1.5 font-semibold text-on-brand">{count(chosen)}</span>}
         </span>
         <span>
           <span className="num block text-xl font-semibold">{money(fromPaisa(prices[0]))}{prices[0] !== prices.at(-1) && `–${money(fromPaisa(prices.at(-1)!))}`}</span>
@@ -281,7 +281,7 @@ function SizePicker({ product, cart, onPick, onClose }: { product: Product; cart
             const line = cart.find((l) => l.product.id === size.id);
             return (
               <li key={size.id}>
-                <button type="button" onClick={() => onPick(size)} className={clsx("flex min-h-14 w-full items-center justify-between gap-3 px-2 text-left hover:bg-sunk", line && "bg-green-soft")}>
+                <button type="button" onClick={() => onPick(size)} className={clsx("flex min-h-14 w-full items-center justify-between gap-3 px-2 text-left hover:bg-sunk", line && "bg-brand-soft")}>
                   <span><span className="text-lg font-semibold">{size.label ?? size.name}</span><span className={clsx("ml-3 text-sm", out ? "font-medium text-khata" : "text-ink-2")}>{out ? t("pos.out") : t("pos.left", { stock: quantity(size.stock), unit: unit(size.unit) })}</span></span>
                   <span className="num text-lg font-semibold">{money(size.sale_price)}</span>
                 </button>
@@ -310,7 +310,7 @@ function Bill({ cart, setCart, discount, setDiscount, subtotal, total, ready, qu
         <h2 className="text-lg font-semibold">{t("pos.cart")}</h2>
         {cart.length > 0 && <button type="button" onClick={onClear} className="text-ink-2 underline underline-offset-4">{t("pos.clear")}</button>}
       </div>
-      {quote && <p className="border-b border-line bg-green-soft px-4 py-2 text-green-deep">{t("quote.on_bill", { number: quote })}</p>}
+      {quote && <p className="border-b border-line bg-brand-soft px-4 py-2 text-brand-ink">{t("quote.on_bill", { number: quote })}</p>}
       <ul className="min-h-24 flex-1 divide-y divide-line overflow-y-auto">
         {cart.length === 0 && <li className="px-4 py-8 text-ink-2">{t("pos.empty")}</li>}
         {cart.map(({ product, quantity, serials }) => (
@@ -347,7 +347,7 @@ function Bill({ cart, setCart, discount, setDiscount, subtotal, total, ready, qu
             <span>{total !== subtotal && total >= 0n && <s className="num mr-2 text-ink-3">{money(fromPaisa(subtotal))}</s>}<strong className="num text-3xl font-bold">{money(fromPaisa(total < 0n ? 0n : total))}</strong></span>
           </div>
           <Button look="primary" className="min-h-14 w-full text-xl" disabled={!ready} onClick={onPay}>{t("pos.pay")}</Button>
-          {!quote && <button type="button" disabled={!ready} onClick={onQuote} className="min-h-9 w-full font-medium text-green underline underline-offset-4 disabled:opacity-50">{t("quote.make")}</button>}
+          {!quote && <button type="button" disabled={!ready} onClick={onQuote} className="min-h-9 w-full font-medium text-brand-ink underline underline-offset-4 disabled:opacity-50">{t("quote.make")}</button>}
         </div>
       )}
     </>
@@ -470,7 +470,7 @@ function Payment({ total, cart, discount, customer, setCustomer, clientId, quote
             <span className="block truncate font-medium">{customer?.name ?? t(due > 0n ? "pos.customer.need" : "common.walkin")}</span>
             {customer && !isZero(customer.balance) && <span className="num text-sm text-ink-2">{t("pos.prev_due")} {money(customer.balance)}</span>}
           </span>
-          <span className="font-medium text-green">{t("pos.customer.pick")}</span>
+          <span className="font-medium text-brand-ink">{t("pos.customer.pick")}</span>
         </button>
         {sellers.length > 0 && <SelectField label={t("pos.seller")} value={seller} onChange={change(setSeller)}><option value="">{t("pos.seller.none")}</option>{sellers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</SelectField>}
         {!invalid && difference !== 0n && (

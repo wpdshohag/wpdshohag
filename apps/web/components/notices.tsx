@@ -51,7 +51,7 @@ export function NoticeBell() {
         aria-label={unseen ? `${t("nav.notices")}, ${t("notice.new")} ${count(unseen)}` : t("nav.notices")}
         className={clsx("relative grid size-11 shrink-0 place-items-center rounded-md hover:bg-sunk hover:text-ink", open ? "bg-sunk text-ink" : "text-ink-2")}>
         <Bell size={21} strokeWidth={1.9} aria-hidden />
-        {unseen > 0 && <span aria-hidden className="num absolute top-1 right-1 min-w-4.5 rounded-sm bg-green px-1 text-center text-xs leading-4.5 font-semibold text-sheet">{count(unseen)}</span>}
+        {unseen > 0 && <span aria-hidden className="num absolute top-1 right-1 min-w-4.5 rounded-sm bg-brand px-1 text-center text-xs leading-4.5 font-semibold text-on-brand">{count(unseen)}</span>}
       </button>
       {open && (
         <div role="dialog" aria-label={t("nav.notices")} className="absolute inset-x-0 top-full flex max-h-[70dvh] flex-col overflow-hidden border-y border-line-strong bg-sheet shadow-lg sm:left-auto sm:mt-1 sm:w-96 sm:rounded-md sm:border">
@@ -94,7 +94,7 @@ export function NoticeList({ onLeave }: { onLeave: () => void }) {
                 <button type="button" autoFocus={n.id === last} onClick={() => setChosen(n.id)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-sunk">
                   <span className="min-w-0 flex-1">
                     <span className={clsx("line-clamp-2", fresh?.has(n.id) && "font-semibold")}>{text(n)}</span>
-                    <span className="num text-sm text-ink-2">{day(n.created_at)}</span> {fresh?.has(n.id) && <Tag tone="green">{t("notice.new")}</Tag>}
+                    <span className="num text-sm text-ink-2">{day(n.created_at)}</span> {fresh?.has(n.id) && <Tag tone="brand">{t("notice.new")}</Tag>}
                   </span>
                   <ChevronRight size={18} className="shrink-0 text-ink-3" aria-hidden />
                 </button>
