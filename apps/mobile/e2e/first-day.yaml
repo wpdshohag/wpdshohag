@@ -52,6 +52,9 @@ appId: com.floeb.khatapati
 - waitForAnimationToEnd
 - takeScreenshot: 10-customer
 - tapOn: { id: "collect" }
+- waitForAnimationToEnd
+- copyTextFrom: "এখন বাকি ৳.*"
+- runScript: { file: left.js, env: { PAID: "300" } }
 - tapOn: { id: "amount" }
 - inputText: "300"
 - takeScreenshot: 11-collect
@@ -59,7 +62,7 @@ appId: com.floeb.khatapati
 - tapOn: { id: "save-payment" }
 - extendedWaitUntil: { notVisible: { id: "save-payment" }, timeout: 15000 }
 - waitForAnimationToEnd
-- assertVisible: "৳১,৪১৩"
+- assertVisible: "${output.left}"
 - takeScreenshot: 12-collected
 - back
 - runFlow: { when: { notVisible: { id: "tab-Products" } }, commands: [back] }
@@ -85,6 +88,9 @@ appId: com.floeb.khatapati
 - inputText: "not-the-password"
 - hideKeyboard
 - tapOn: { id: "delete-account" }
+- extendedWaitUntil: { visible: "সত্যিই মুছবেন.", timeout: 15000 }
+- takeScreenshot: 15-delete-sure
+- tapOn: "হ্যাঁ, মুছতে বলুন"
 - extendedWaitUntil: { visible: "নম্বর বা পাসওয়ার্ড মিলছে না.", timeout: 15000 }
 - back
 

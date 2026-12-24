@@ -10,9 +10,16 @@ test("an owner deletes the account on the public page, and logging in again take
   await field(page, "মোবাইল নম্বর").fill(phone);
   await field(page, "পাসওয়ার্ড").fill("not-this-one");
   await click(page, "অ্যাকাউন্ট মুছতে বলুন");
+  await expect(page.getByRole("dialog")).toContainText(phone);
+  await click(page, "বাতিল");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  expect(await call(page, "GET", "auth/me")).toBeTruthy();
+  await click(page, "অ্যাকাউন্ট মুছতে বলুন");
+  await click(page, "হ্যাঁ, মুছতে বলুন");
   await expect(page.getByText("নম্বর বা পাসওয়ার্ড মিলছে না।")).toBeVisible();
   await field(page, "পাসওয়ার্ড").fill(password);
   await click(page, "অ্যাকাউন্ট মুছতে বলুন");
+  await click(page, "হ্যাঁ, মুছতে বলুন");
   await expect(page.getByText("অনুরোধ নেওয়া হয়েছে।")).toBeVisible();
   await expect(call(page, "GET", "auth/me")).rejects.toThrow("401");
 

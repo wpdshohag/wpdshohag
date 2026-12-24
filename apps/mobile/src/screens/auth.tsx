@@ -4,7 +4,7 @@ import Eye from "lucide-react-native/icons/eye";
 import EyeOff from "lucide-react-native/icons/eye-off";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState, type ReactNode } from "react";
-import { BackHandler, KeyboardAvoidingView, Linking, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { Alert, BackHandler, KeyboardAvoidingView, Linking, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Me } from "@web/api";
 import { parseNumber, toEnglishDigits } from "@web/money";
@@ -231,13 +231,18 @@ export function DeleteAccountScreen() {
     await api("POST", "auth/delete", { phone: me.phone, password });
     await forgetPhone();
   }, { onSuccess: () => { toast(t("delete.done")); setToken(null); client.clear(); } });
+  // The phone may fill in a saved password, and then only this question stands between a tap and the deletion.
+  const ask = () => Alert.alert(t("delete.sure"), t("delete.sure.body", { phone: me.phone }), [
+    { text: t("common.cancel"), style: "cancel" },
+    { text: t("delete.yes"), style: "destructive", onPress: () => remove.mutate() },
+  ], { cancelable: true });
   if (waiting > 0) return <Page padded><Note>{t("offline.logout", { count: waiting })}</Note></Page>;
   return (
     <Page padded>
       <View style={{ gap: 12 }}>{(["delete.shop", "delete.staff", "delete.wait"] as const).map((key) => <Txt key={key} size="large">{t(key)}</Txt>)}</View>
       <PasswordField testID="delete-password" value={password} onChange={setPassword} />
       <ErrorNote error={remove.error} />
-      <Button large look="danger" testID="delete-account" label={t("delete.do")} busy={remove.isPending} disabled={!password} onPress={() => remove.mutate()} />
+      <Button large look="danger" testID="delete-account" label={t("delete.do")} busy={remove.isPending} disabled={!password} onPress={ask} />
     </Page>
   );
 }

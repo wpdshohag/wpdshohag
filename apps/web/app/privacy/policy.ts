@@ -4,7 +4,7 @@ type Policy = { title: string; date: string; lead: string; sections: { id: strin
 const bn: Policy = {
   title: "প্রাইভেসি পলিসি",
   date: "কার্যকর: ২৫ ডিসেম্বর ২০২৬",
-  lead: "Khatapati (khatapati.floeb.com ওয়েবসাইট আর Android অ্যাপ) দোকানের বিক্রি, বাকি, স্টক আর লাভের হিসাব রাখে। কী তথ্য নেওয়া হয়, কেন, আর আপনি কীভাবে তা মুছতে পারেন, এখানে লেখা আছে। আমরা কারও তথ্য বিক্রি করি না, অ্যাপে বিজ্ঞাপন নেই, আর বিজ্ঞাপন বা অ্যানালিটিক্স কোম্পানির কোনো কোড নেই।",
+  lead: "Khatapati (khatapati.floeb.com ওয়েবসাইট আর Android অ্যাপ) দোকানের বিক্রি, বাকি, স্টক আর লাভের হিসাব রাখে। কী তথ্য নেওয়া হয়, কেন, আর আপনি কীভাবে তা মুছতে পারেন, এখানে লেখা আছে। আমরা কারও তথ্য বিক্রি করি না, আর অ্যাপে কোনো বিজ্ঞাপন নেই।",
   sections: [
     { id: "collect", title: "যে তথ্য রাখা হয়", list: [
       ["আপনার অ্যাকাউন্ট", "নাম, মোবাইল নম্বর আর পাসওয়ার্ড। পাসওয়ার্ড এমনভাবে রাখা হয় যে আমরাও পড়তে পারি না।"],
@@ -25,6 +25,7 @@ const bn: Policy = {
       ["SMS কোম্পানি", "লগইনের কোড বা তাগাদা পাঠাতে ফোন নম্বর আর বার্তা।"],
       ["পেমেন্ট গেটওয়ে", "ওয়েবসাইটে অনলাইনে প্ল্যান কিনলে সেই পেমেন্টের তথ্য।"],
       ["AI সেবা", "শুধু ওয়েবসাইটে, মালিক নিজে চালু করলে: লেখা প্রশ্ন আর উত্তরের জন্য দরকারি হিসাব।"],
+      ["Google", "অ্যাপের বারকোড স্ক্যানার Google-এর ML Kit দিয়ে চলে। ছবি ফোনের ভেতরেই পড়া হয়, কোথাও যায় না। তবে ML Kit নিজের মান দেখতে কিছু কারিগরি তথ্য Google-কে পাঠায়: ফোনের মডেল ও Android ভার্সন, অ্যাপের ভার্সন, এই ইনস্টলের একটা নম্বর, স্ক্যানের গতি আর ভুলের কোড।"],
       ["আইন", "আইনত বাধ্য হলে সরকারি কর্তৃপক্ষ।"],
     ] },
     { id: "safe", title: "নিরাপত্তা", body: ["ফোন থেকে সার্ভার পর্যন্ত সব তথ্য এনক্রিপ্ট হয়ে (HTTPS) যায়। প্রতিটি দোকানের তথ্য ডেটাবেসেও আলাদা করে আটকানো।"] },
@@ -43,7 +44,7 @@ const bn: Policy = {
 const en: Policy = {
   title: "Privacy policy",
   date: "In force from 25 December 2026",
-  lead: "Khatapati (the website khatapati.floeb.com and the Android app) keeps a shop's sales, credit, stock and profit. This page says what we collect, why, and how you can have it erased. We do not sell anyone's data. The app has no advertising, and no code from advertising or analytics companies.",
+  lead: "Khatapati (the website khatapati.floeb.com and the Android app) keeps a shop's sales, credit, stock and profit. This page says what we collect, why, and how you can have it erased. We do not sell anyone's data, and there is no advertising.",
   sections: [
     { id: "collect", title: "What we keep", list: [
       ["Your account", "name, mobile number and password. The password is stored in a form that we cannot read either."],
@@ -64,6 +65,7 @@ const en: Policy = {
       ["SMS company", "the phone number and the message, to send a sign-in code or a reminder."],
       ["Payment gateway", "details of the payment, if you buy a plan online on the website."],
       ["AI service", "only on the website, and only if the owner turns it on: the written question and the figures needed to answer it."],
+      ["Google", "the barcode scanner in the app is Google's ML Kit. The picture is read on the phone and goes nowhere. To watch its own quality, ML Kit sends Google technical data: phone model and Android version, app version, a number for this installation, scanning speed and error codes."],
       ["The law", "public authorities, when the law obliges us."],
     ] },
     { id: "safe", title: "Security", body: ["All data travels encrypted (HTTPS) between your phone and the server. The database itself also keeps each shop's records apart."] },

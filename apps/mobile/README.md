@@ -58,5 +58,6 @@ on an Android emulator against a real API: a cash sale, a receipt, a Baki paymen
 4. Upload it in Play Console. Google then signs what phones get with its own key (Play App Signing).
 
 Before the first upload, and whenever the app starts to collect or send something new, check that three things still agree: `apps/web/app/privacy/policy.ts`,
-the Data safety form in Play Console, and what the app does. Google signs in with the account that `php artisan dokanos:review-account` makes;
+the Data safety form in Play Console, and what the app does. The barcode scanner (Google's ML Kit) sends Google technical data of its own;
+both name it, and Google lists it at https://developers.google.com/ml-kit/android-data-disclosure. Google signs in with the account that `php artisan dokanos:review-account` makes;
 its password is in `~/khatapati-play-review.txt` on the server. `POST /auth/delete` waits 14 days, and `dokanos:daily` then deletes (`AccountEraser`).
