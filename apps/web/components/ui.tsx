@@ -114,7 +114,9 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
     const dialog = ref.current;
     dialog?.showModal();
     // showModal() focuses the close button. A form should start at its first box instead.
-    dialog?.querySelector<HTMLElement>("[data-focus], input:not([type=radio]):not([type=checkbox])")?.focus();
+    // On a phone that opens the keyboard, so a list with small boxes, such as the bill, is left alone there.
+    const box = "input:not([type=radio]):not([type=checkbox])";
+    dialog?.querySelector<HTMLElement>(matchMedia("(pointer: coarse)").matches ? `[data-focus], form ${box}` : `[data-focus], ${box}`)?.focus();
     return () => dialog?.close();
   }, []);
   return (
