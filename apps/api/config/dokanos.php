@@ -35,6 +35,12 @@ return [
         'fingerprints' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('ANDROID_FINGERPRINTS'))))),
     ],
 
+    'mobile' => [
+        // The newest build of apps/mobile that this site gives out. An older app on a phone then offers the download.
+        'version' => 1,
+        'file' => '/dokanos-app.apk',
+    ],
+
     'sms' => [
         // none, log (local only), bulksmsbd or smsnetbd. An account typed in the platform panel comes first.
         'driver' => env('SMS_DRIVER', 'none'),

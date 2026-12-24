@@ -1,14 +1,6 @@
-export class ApiError extends Error {
-  constructor(
-    public status: number,
-    public code: string,
-    message: string,
-    public fields: Record<string, string[]> = {},
-    public details: Record<string, string> = {},
-  ) {
-    super(message);
-  }
-}
+import { ApiError } from "./errors";
+
+export { ApiError, isUnreachable } from "./errors";
 
 const SHOP_KEY = "dokanos.shop";
 export const currentShop = () => (typeof window === "undefined" ? null : localStorage.getItem(SHOP_KEY));
@@ -29,9 +21,6 @@ function csrfToken() {
   const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/);
   return match ? decodeURIComponent(match[1]) : null;
 }
-
-/** True when the answer never came. The request may still have reached the server. */
-export const isUnreachable = (error: unknown) => error instanceof ApiError && error.code === "offline";
 
 type Connection = { online: boolean; since: number };
 let connection: Connection = { online: true, since: 0 };

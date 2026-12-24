@@ -1,4 +1,5 @@
-import { api, ApiError, isUnreachable, type Me, type Page, type Party, type Product, type Sale } from "../api";
+import { api, type ApiError, type Me, type Page, type Party, type Product, type Sale } from "../api";
+import { judge } from "./local";
 import { loadSnapshot, putQueued, queuedSales, removeQueued, saveSnapshot, snapshotKey, type Place, type QueuedSale, type Seller } from "./store";
 
 /** Protocol: apps/docs/offline-sync.md. */
@@ -19,15 +20,6 @@ export async function enqueue(sale: QueuedSale) {
   // Asks the browser not to clear this site's storage when space runs low.
   void navigator.storage?.persist?.().catch(() => false);
   announceQueue();
-}
-
-export type Verdict = "synced" | "failed" | "wait";
-/** Only a clear answer about the sale itself may take it out of the queue. */
-export function judge(error: unknown): Verdict {
-  if (!error) return "synced";
-  if (!(error instanceof ApiError) || isUnreachable(error)) return "wait";
-  if (error.status >= 500 || [401, 408, 419, 429].includes(error.status) || error.code === "password_change_required") return "wait";
-  return "failed";
 }
 
 /** Sends waiting sales one by one, oldest first. Safe to call at any time and from several tabs. */
