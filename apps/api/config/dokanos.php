@@ -37,7 +37,7 @@ return [
 
     'mobile' => [
         // The newest build of apps/mobile that this site gives out. An older app on a phone then offers the download.
-        'version' => 3,
+        'version' => 1,
         'file' => '/dokanos-app.apk',
     ],
 
