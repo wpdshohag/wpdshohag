@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import { useToast } from "@/components/providers";
 import { currentShop } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import { mayLeave, newAddress } from "@/lib/moved";
+import { mayLeave, newAddress, opens } from "@/lib/moved";
 import { settle, untouched, touch } from "@/lib/touched";
 
 const CHECK_EVERY = 15 * 60_000;
@@ -45,13 +45,13 @@ export function KeepCurrent() {
 
   // The old address. The page leaves once nothing is being done on it and every sale kept here has reached the server.
   useEffect(() => {
-    if (!newAddress(location, false)) return;
+    const home = newAddress(location, false);
+    if (!home) return;
     let gone = false;
     const leave = async () => {
       if (gone || !untouched() || document.querySelector("dialog[open]") || client.isMutating() > 0) return;
-      // Without internet the new address cannot open, and this one still can.
-      const reachable = await fetch("/up", { cache: "no-store", signal: AbortSignal.timeout(8_000) }).then((r) => r.ok).catch(() => false);
-      if (!reachable || gone || !(await mayLeave().catch(() => false)) || !untouched()) return;
+      // Until the new address opens on this device, the page stays here, where everything works.
+      if (!(await opens(home)) || gone || !(await mayLeave().catch(() => false)) || !untouched()) return;
       gone = true;
       // The panel has a sign-in of its own.
       location.replace(newAddress(location, currentShop() !== null && !location.pathname.startsWith("/admin"))!);

@@ -51,3 +51,15 @@ test("a visitor at the old address gets the same page at the new one", async ({ 
   await page.goto("/welcome");
   await expect(page).toHaveURL(`${home}/welcome`);
 });
+
+test("the old address keeps its pages while the new one does not open", async ({ page }) => {
+  let asked = 0;
+  await page.route(/^https:\/\/(dokanos|khatapati)\.floeb\.com\//, async (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin === home) { asked++; return route.abort("addressunreachable"); }
+    await pass(route, url);
+  });
+  await page.goto("/welcome");
+  await expect.poll(() => asked, { timeout: 25_000 }).toBeGreaterThan(1);
+  expect(page.url()).toBe(`${old}/welcome`);
+});
