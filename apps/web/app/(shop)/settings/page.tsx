@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Invitations, PasswordForm } from "@/components/account-gate";
+import { GoogleAccount } from "@/components/google";
 import { BranchList } from "@/components/branches";
 import { ShopBooks } from "@/components/shop-books";
 import { useToast } from "@/components/providers";
@@ -44,17 +45,18 @@ export default function SettingsPage() {
           <p className="num mb-4 text-ink-2">{me.phone}, {t(`role.${shop.role}` as StringKey)}</p>
           {me.shops.length > 1 && <div className="mb-4 max-w-sm"><SelectField label={t("settings.switch")} value={shop.id} onChange={switchShop}>{me.shops.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</SelectField></div>}
           {me.invitations.length > 0 && <div className="mb-6 border-y border-line-strong pt-4"><Invitations me={me} /></div>}
+          <GoogleAccount me={me} onPassword={() => setChanging(true)} />
           <ErrorNote error={logout.error} />
           {unsent > 0 && <p className="mb-3 rounded-md bg-amber-soft px-3 py-2 font-medium text-amber">{t("offline.logout", { count: unsent })} <Link href="/waiting" className="underline underline-offset-4">{t("home.view_all")}</Link></p>}
           <div className="flex flex-wrap items-center gap-4">
-            <Button onClick={() => setChanging(true)}>{t("password.change")}</Button>
+            <Button onClick={() => setChanging(true)}>{t(me.has_password === false ? "password.set" : "password.change")}</Button>
             <Button busy={logout.isPending} disabled={unsent > 0} onClick={() => logout.mutate()}>{t("auth.logout")}</Button>
             <Link href="/delete-account" className="py-2 font-medium text-khata underline underline-offset-4">{t("delete.title")}</Link>
             <Link href="/setup" className="py-2 font-medium text-brand-ink underline underline-offset-4">{t("settings.new_shop")}</Link>
           </div>
         </Group>
       </div>
-      {changing && <Dialog title={t("password.change")} onClose={() => setChanging(false)}><PasswordForm onDone={() => setChanging(false)} /></Dialog>}
+      {changing && <Dialog title={t(me.has_password === false ? "password.set" : "password.change")} onClose={() => setChanging(false)}><PasswordForm onDone={() => setChanging(false)} /></Dialog>}
     </>
   );
 }

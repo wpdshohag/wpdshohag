@@ -11,6 +11,7 @@ import { parseNumber, toEnglishDigits } from "@web/money";
 import { shopTypes } from "@web/shop-types";
 import type { StringKey } from "@web/strings";
 import { api, rememberShop, server, setToken, wasSignedOut } from "../api";
+import { GoogleButton, type GoogleAnswer, type NewGoogle } from "../google";
 import { useI18n } from "../i18n";
 import type { Props } from "../nav";
 import { useQueue, useSave, useSession } from "../session";
@@ -69,16 +70,20 @@ function useWelcome() {
 }
 
 export function AuthFlow() {
-  const [step, setStep] = useState<"login" | "register" | "reset">("login");
+  const [step, setStep] = useState<"login" | "register" | "reset" | NewGoogle>("login");
   useEffect(() => {
     if (step === "login") return;
     const back = BackHandler.addEventListener("hardwareBackPress", () => { setStep("login"); return true; });
     return () => back.remove();
   }, [step]);
-  return step === "login" ? <Login onSignup={() => setStep("register")} onReset={() => setStep("reset")} /> : <Verify key={step} purpose={step} onLogin={() => setStep("login")} />;
+  const back = () => setStep("login");
+  if (typeof step === "object") return <Verify key="google" purpose="google" google={step} onLogin={back} />;
+  return step === "login" ? <Login onGoogle={setStep} onSignup={() => setStep("register")} onReset={() => setStep("reset")} /> : <Verify key={step} purpose={step} onLogin={back} onGoogle={setStep} />;
 }
 
-function Login({ onSignup, onReset }: { onSignup: () => void; onReset: () => void }) {
+const withGoogle = (answer: GoogleAnswer) => api<SignedIn>("POST", "auth/google", { ...answer, device: device() });
+
+function Login({ onSignup, onReset, onGoogle }: { onGoogle: (person: NewGoogle) => void; onSignup: () => void; onReset: () => void }) {
   const { t, o } = useI18n();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -93,6 +98,7 @@ function Login({ onSignup, onReset }: { onSignup: () => void; onReset: () => voi
       <PasswordField testID="password" value={password} onChange={setPassword} error={missing(password)} />
       <ErrorNote error={login.error} />
       <Button large look="primary" testID="login" label={t("auth.login")} busy={login.isPending} onPress={() => { setTried(true); if (phone.trim() && password) login.mutate(); }} />
+      <GoogleButton divided send={withGoogle} onDone={welcome} onNew={onGoogle} />
       <View style={{ gap: 6 }}>
         <Button large label={t("auth.signup")} onPress={onSignup} />
         <Button look="quiet" label={t("auth.forgot")} onPress={onReset} />
@@ -101,13 +107,13 @@ function Login({ onSignup, onReset }: { onSignup: () => void; onReset: () => voi
   );
 }
 
-/** Sign-up and password reset: prove the phone number, then set a password. */
-function Verify({ purpose, onLogin }: { purpose: "register" | "reset"; onLogin: () => void }) {
+/** Sign-up and password reset: prove the phone number, then set a password. Someone new from Google proves the number and needs no password. */
+function Verify({ purpose, google, onLogin, onGoogle }: { purpose: "register" | "reset" | "google"; google?: NewGoogle; onLogin: () => void; onGoogle?: (person: NewGoogle) => void }) {
   const { t, o, count } = useI18n();
   const toast = useToast();
   const register = purpose === "register";
   const [step, setStep] = useState<"phone" | "code">("phone");
-  const [form, setForm] = useState({ phone: "", name: "", code: "", password: "" });
+  const [form, setForm] = useState({ phone: "", name: google?.name ?? "", code: "", password: "" });
   const [testCode, setTestCode] = useState<string | null>(null);
   // The server sends one code a minute to a number.
   const [wait, setWait] = useState(0);
@@ -121,28 +127,29 @@ function Verify({ purpose, onLogin }: { purpose: "register" | "reset"; onLogin: 
   const send = useSave(() => api<{ data: { test_code: string | null } }>("POST", "auth/otp", { phone: form.phone, purpose }), {
     onSuccess: ({ data }) => { setTestCode(data.test_code); setStep("code"); setWait(60); },
   });
-  const finish = useSave(() => api<SignedIn>("POST", register ? "auth/register" : "auth/password", {
-    phone: form.phone, code: toEnglishDigits(form.code), password: form.password, device: device(), ...(register && { name: form.name.trim() }),
+  const finish = useSave(() => api<SignedIn>("POST", google ? "auth/google" : register ? "auth/register" : "auth/password", {
+    phone: form.phone, code: toEnglishDigits(form.code), device: device(), ...(google ? { credential: google.credential, nonce: google.nonce } : { password: form.password }), ...(purpose !== "reset" && { name: form.name.trim() }),
   }), { onSuccess: welcome });
   const sendError = useFieldError(send.error);
   const finishError = useFieldError(finish.error);
   return (
-    <Front title={t(register ? "auth.signup.title" : "auth.reset.title")}>
+    <Front title={t(google ? "google.phone.title" : register ? "auth.signup.title" : "auth.reset.title")} lead={google && step === "phone" ? t("google.phone.lead") : undefined}>
       {step === "phone" ? (
         <>
           <Field label={t("common.phone")} hint={t("auth.phone.hint")} keyboardType="phone-pad" autoComplete="tel" value={form.phone} onChange={set("phone")} error={sendError("phone")} />
           <ErrorNote error={send.error} />
           <Button large look="primary" label={t("auth.send_code")} busy={send.isPending} disabled={!form.phone.trim()} onPress={() => send.mutate()} />
-          {register && <Txt size="small" tone="ink2" style={{ textAlign: "center" }}>{t("privacy.accept")} <Txt size="small" w="semibold" tone="brandInk" accessibilityRole="link" onPress={() => void Linking.openURL(`${server}/privacy`).catch(() => toast(o("open.failed")))}>{t("privacy.read")}</Txt></Txt>}
+          {purpose !== "reset" && <Txt size="small" tone="ink2" style={{ textAlign: "center" }}>{t("privacy.accept")} <Txt size="small" w="semibold" tone="brandInk" accessibilityRole="link" onPress={() => void Linking.openURL(`${server}/privacy`).catch(() => toast(o("open.failed")))}>{t("privacy.read")}</Txt></Txt>}
+          {register && <GoogleButton divided send={withGoogle} onDone={welcome} onNew={onGoogle} />}
         </>
       ) : (
         <>
           {testCode ? <Note>{t("auth.code.test", { code: testCode })}</Note> : <Txt>{t("auth.code.sent", { phone: form.phone })}</Txt>}
           <Field big label={t("auth.code")} keyboardType="number-pad" autoComplete="sms-otp" maxLength={6} value={form.code} onChange={set("code")} error={finishError("code")} />
-          {register && <Field label={t("auth.your_name")} autoComplete="name" maxLength={120} value={form.name} onChange={set("name")} error={finishError("name")} />}
-          <PasswordField fresh hint={t("auth.password.hint")} value={form.password} onChange={set("password")} error={finishError("password") && t("auth.password.hint")} />
+          {purpose !== "reset" && <Field label={t("auth.your_name")} autoComplete="name" maxLength={120} value={form.name} onChange={set("name")} error={finishError("name")} />}
+          {!google && <PasswordField fresh hint={t("auth.password.hint")} value={form.password} onChange={set("password")} error={finishError("password") && t("auth.password.hint")} />}
           <ErrorNote error={finish.error ?? send.error} />
-          <Button large look="primary" label={t(register ? "auth.finish" : "common.save")} busy={finish.isPending} disabled={form.code.length < 6 || form.password.length < 8 || (register && !form.name.trim())} onPress={() => finish.mutate()} />
+          <Button large look="primary" label={t(google ? "auth.login" : register ? "auth.finish" : "common.save")} busy={finish.isPending} disabled={form.code.length < 6 || (!google && form.password.length < 8) || (purpose !== "reset" && !form.name.trim())} onPress={() => finish.mutate()} />
           <Button label={wait > 0 ? t("auth.resend_in", { seconds: count(wait) }) : t("auth.resend")} busy={send.isPending} disabled={wait > 0} onPress={() => send.mutate()} />
           <Button look="quiet" label={t("auth.change_phone")} onPress={() => { setStep("phone"); setTestCode(null); finish.reset(); send.reset(); }} />
         </>
@@ -197,17 +204,19 @@ function PasswordForm({ first, onDone }: { first?: boolean; onDone?: () => void 
   const { t } = useI18n();
   const toast = useToast();
   const client = useQueryClient();
+  // Someone who came with Google has no password to type.
+  const none = client.getQueryData<Me>(["me"])?.has_password === false;
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
-  const save = useSave(() => api<{ data: Me }>("POST", "auth/change-password", { current, password }), {
+  const save = useSave(() => api<{ data: Me }>("POST", "auth/change-password", { ...(!none && { current }), password }), {
     onSuccess: ({ data }) => { client.setQueryData(["me"], data); toast(t("password.changed")); onDone?.(); },
   });
   return (
     <>
-      <PasswordField label={t(first ? "team.password" : "password.current")} value={current} onChange={setCurrent} />
+      {none ? <Txt size="large">{t("password.set.lead")}</Txt> : <PasswordField label={t(first ? "team.password" : "password.current")} value={current} onChange={setCurrent} />}
       <PasswordField fresh label={t("password.new")} hint={t("auth.password.hint")} value={password} onChange={setPassword} />
       <ErrorNote error={save.error} />
-      <Button large look="primary" label={t("password.change")} busy={save.isPending} disabled={!current || password.length < 8} onPress={() => save.mutate()} />
+      <Button large look="primary" label={t(none ? "password.set" : "password.change")} busy={save.isPending} disabled={(!none && !current) || password.length < 8} onPress={() => save.mutate()} />
     </>
   );
 }
@@ -219,9 +228,28 @@ export function PasswordScreen({ navigation }: Props<"Password">) {
   return <Page padded><PasswordForm onDone={() => navigation.goBack()} /></Page>;
 }
 
-/** Google Play asks for this in every app where people sign up. The server waits two weeks, and signing in takes it back. */
-export function DeleteAccountScreen() {
+/** Connect a Google account, or take it off again. */
+export function GoogleScreen({ navigation }: Props<"Google">) {
   const { t } = useI18n();
+  const { me } = useSession();
+  const client = useQueryClient();
+  const toast = useToast();
+  const [password, setPassword] = useState("");
+  const done = ({ data }: { data: Me }) => { client.setQueryData(["me"], data); toast(t("common.saved")); navigation.goBack(); };
+  const unlink = useSave(() => api<{ data: Me }>("DELETE", "auth/google"), { onSuccess: done });
+  return (
+    <Page padded>
+      <Txt size="title" w="semibold">{me.google ?? t("google.none")}</Txt>
+      {me.has_password === false ? <><Txt size="large">{t("google.password_first")}</Txt><Button large look="primary" label={t("password.set")} onPress={() => navigation.replace("Password")} /></>
+        : me.google ? <><Txt size="large">{t("google.unlink.lead", { email: me.google })}</Txt><ErrorNote error={unlink.error} /><Button large label={t("google.unlink")} busy={unlink.isPending} onPress={() => unlink.mutate()} /></>
+        : <><Txt size="large">{t("google.link.lead")}</Txt><PasswordField value={password} onChange={setPassword} />{password !== "" && <GoogleButton send={(answer) => api<{ data: Me }>("PUT", "auth/google", { ...answer, password })} onDone={done} />}</>}
+    </Page>
+  );
+}
+
+/** Google Play asks for this in every app where people sign up. The server waits two weeks, and signing in takes it back. */
+export function DeleteAccountScreen({ navigation }: Props<"DeleteAccount">) {
+  const { t, o } = useI18n();
   const client = useQueryClient();
   const toast = useToast();
   const { me } = useSession();
@@ -240,9 +268,13 @@ export function DeleteAccountScreen() {
   return (
     <Page padded>
       <View style={{ gap: 12 }}>{(["delete.shop", "delete.staff", "delete.wait"] as const).map((key) => <Txt key={key} size="large">{t(key)}</Txt>)}</View>
-      <PasswordField testID="delete-password" value={password} onChange={setPassword} />
-      <ErrorNote error={remove.error} />
-      <Button large look="danger" testID="delete-account" label={t("delete.do")} busy={remove.isPending} disabled={!password} onPress={ask} />
+      {me.has_password === false ? <><Txt size="large" w="semibold">{o("delete.no_password")}</Txt><Button large label={t("password.set")} onPress={() => navigation.navigate("Password")} /></> : (
+        <>
+          <PasswordField testID="delete-password" value={password} onChange={setPassword} />
+          <ErrorNote error={remove.error} />
+          <Button large look="danger" testID="delete-account" label={t("delete.do")} busy={remove.isPending} disabled={!password} onPress={ask} />
+        </>
+      )}
     </Page>
   );
 }

@@ -22,7 +22,7 @@ import type { StringKey } from "@web/strings";
 import { ApiError, hasToken, watchToken } from "./api";
 import { I18nProvider, useI18n } from "./i18n";
 import { useGo, type Screens, type Tabs } from "./nav";
-import { AuthFlow, DeleteAccountScreen, FirstPasswordScreen, InvitationScreen, PasswordScreen, SetupScreen } from "./screens/auth";
+import { AuthFlow, DeleteAccountScreen, FirstPasswordScreen, GoogleScreen, InvitationScreen, PasswordScreen, SetupScreen } from "./screens/auth";
 import { BillScreen } from "./screens/bill";
 import { BakiScreen, CollectScreen, CustomerFormScreen, CustomerScreen, RemindScreen } from "./screens/customers";
 import { HomeScreen } from "./screens/home";
@@ -108,6 +108,7 @@ function Shop() {
           <Stack.Screen name="ProductForm" component={ProductFormScreen} options={({ route }) => title(route.params?.product ? "product.edit" : "product.add")} />
           <Stack.Screen name="Count" component={CountScreen} options={title("product.count")} />
           <Stack.Screen name="Password" component={PasswordScreen} options={title("password.change")} />
+          <Stack.Screen name="Google" component={GoogleScreen} options={title("google.title")} />
           <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={title("delete.title")} />
         </Stack.Navigator>
       </NavigationContainer>

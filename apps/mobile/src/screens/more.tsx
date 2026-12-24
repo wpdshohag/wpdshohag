@@ -1,5 +1,6 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
+import CircleUser from "lucide-react-native/icons/circle-user";
 import CloudUpload from "lucide-react-native/icons/cloud-upload";
 import FileLock from "lucide-react-native/icons/file-lock";
 import Globe from "lucide-react-native/icons/globe";
@@ -14,18 +15,19 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { StringKey } from "@web/strings";
 import { api, build, isUnreachable, play, server, setToken, version } from "../api";
 import { useI18n } from "../i18n";
+import { useGoogleClient } from "../google";
 import { useGo } from "../nav";
-import { useQueue, useSave, useSession } from "../session";
+import { useAppInfo, useQueue, useSave, useSession } from "../session";
 import { Sheet } from "../sheet";
 import { forgetPhone } from "../store";
 import { useTheme } from "../theme";
 import { Avatar, Button, Choice, ErrorNote, Group, IconTile, Note, Page, Row, Tag, Txt, useToast } from "../ui";
 
 /** Without a store, the app itself has to say that there is a newer one. Google Play does that for its own copy. */
-export const useNewer = () => useQuery({
-  enabled: !play, queryKey: ["app"], staleTime: 6 * 3600_000, retry: false,
-  queryFn: () => api<{ data: { version: number; url: string } }>("GET", "app").then(({ data }) => (data.version > build && data.url.startsWith("https://") ? data : null)),
-}).data;
+export function useNewer() {
+  const app = useAppInfo().data;
+  return !play && app && app.version > build && app.url.startsWith("https://") ? app : null;
+}
 
 export function MoreScreen() {
   const { t, o, language, setLanguage, count } = useI18n();
@@ -35,6 +37,7 @@ export function MoreScreen() {
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const newer = useNewer();
+  const google = useGoogleClient();
   const open = (url: string) => void Linking.openURL(url).catch(() => toast(o("open.failed")));
   const [leaving, setLeaving] = useState(false);
   const waiting = useQueue().filter((sale) => sale.userId === me.id && sale.state !== "synced").length;
@@ -54,7 +57,8 @@ export function MoreScreen() {
       <Group>
         {can("sell") && item(t("nav.sales"), ReceiptText, () => go.navigate("Sales"))}
         {can("sell") && item(t("offline.title"), CloudUpload, () => go.navigate("Waiting"), { note: waiting ? count(waiting) : undefined })}
-        {item(t("password.change"), KeyRound, () => go.navigate("Password"))}
+        {item(t(me.has_password === false ? "password.set" : "password.change"), KeyRound, () => go.navigate("Password"))}
+        {(google || me.google) && item(t("google.title"), CircleUser, () => go.navigate("Google"))}
         {!play && item(o("more.web.open"), Globe, () => open(server))}
         {item(o("more.privacy"), FileLock, () => open(`${server}/privacy`), { last: true })}
       </Group>

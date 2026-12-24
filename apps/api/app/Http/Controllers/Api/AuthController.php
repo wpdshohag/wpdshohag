@@ -9,6 +9,7 @@ use App\Models\Membership;
 use App\Models\User;
 use App\Services\AccountEraser;
 use App\Services\Audit;
+use App\Services\GoogleSignIn;
 use App\Services\OtpService;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
@@ -25,7 +26,7 @@ class AuthController extends Controller
         $this->normalizePhone($request);
         $data = $request->validate([
             'phone' => ['required', self::phoneRule()],
-            'purpose' => ['required', Rule::in(['register', 'reset'])],
+            'purpose' => ['required', Rule::in(['register', 'reset', 'google'])],
         ]);
 
         return $this->data(['expires_in' => 300, 'test_code' => $otp->send($data['phone'], $data['purpose'])]);
@@ -50,7 +51,7 @@ class AuthController extends Controller
         $details = ['phone_verified_at' => now(), 'managed_by' => null, 'must_change_password' => false] + collect($data)->except('code')->all();
         if ($user) {
             // A shop made this account for an employee. The person who holds the number takes it over.
-            $user->forceFill($details + ['remember_token' => null])->save();
+            $user->forceFill($details + ['remember_token' => null, 'google_id' => null, 'google_email' => null])->save();
             $user->signOutEverywhere();
         } else {
             $user = User::create($details);
@@ -65,6 +66,78 @@ class AuthController extends Controller
         $data = $request->validate(['phone' => ['required', 'string'], 'password' => ['required', 'string']]);
 
         return $this->signIn($request, $this->whoKnows($data['phone'], $data['password']));
+    }
+
+    /**
+     * Signs in with Google. A Google account nobody has here yet must first prove a mobile number with a code, because
+     * shops, staff and SMS all go by the number. That code is worth as much as a password reset, so it may also open the
+     * account that already has the number.
+     */
+    public function google(Request $request, GoogleSignIn $google, OtpService $otp)
+    {
+        $this->normalizePhone($request);
+        $data = $request->validate([
+            'credential' => ['required', 'string', 'max:4096'], 'nonce' => ['required', 'string', 'min:16', 'max:128'],
+            'phone' => ['sometimes', 'required', self::phoneRule()],
+            'code' => ['required_with:phone', 'digits:6'],
+            'name' => ['sometimes', 'nullable', 'string', 'max:120'],
+        ]);
+        $person = $google->identify($data['credential'], $data['nonce']);
+        $link = ['google_id' => $person['id'], 'google_email' => $person['email']];
+        if ($user = User::where('google_id', $person['id'])->first()) {
+            $user->forceFill($link)->save();
+
+            return $this->signIn($request, $user);
+        }
+        if (! isset($data['phone'])) {
+            throw new DomainRuleException('google_new', 'This Google account needs a mobile number first.', 409, ['name' => $person['name'] ?? '']);
+        }
+        $otp->consume($data['phone'], 'google', $data['code']);
+
+        $user = User::where('phone', $data['phone'])->first();
+        if ($user?->phone_verified_at) {
+            if ($user->google_id !== null) {
+                throw new DomainRuleException('google_other', 'This number already signs in with another Google account.', 409);
+            }
+            $user->forceFill($link)->save();
+
+            return $this->signIn($request, $user);
+        }
+        $details = $link + ['name' => ($data['name'] ?? null) ?: ($person['name'] ?? $data['phone']), 'phone' => $data['phone'], 'password' => null, 'phone_verified_at' => now(), 'managed_by' => null, 'must_change_password' => false, 'remember_token' => null];
+        // A shop may have made this account for an employee. The person who holds the number takes it over.
+        $user ??= new User;
+        $user->forceFill($details)->save();
+        $user->signOutEverywhere();
+
+        return $this->signIn($request, $user, 201);
+    }
+
+    /** An unlocked phone on the counter is not enough to give someone else's Google account the keys, so this asks for the password. */
+    public function linkGoogle(Request $request, GoogleSignIn $google)
+    {
+        $data = $request->validate(['credential' => ['required', 'string', 'max:4096'], 'nonce' => ['required', 'string', 'min:16', 'max:128'], 'password' => ['required', 'string']]);
+        $user = $request->user();
+        $user->mustHavePassword();
+        if (! Hash::check($data['password'], $user->password)) {
+            throw new DomainRuleException('password_wrong', 'The current password is wrong.');
+        }
+        $person = $google->identify($data['credential'], $data['nonce']);
+        if (User::where('google_id', $person['id'])->whereKeyNot($user->id)->exists()) {
+            throw new DomainRuleException('google_taken', 'This Google account belongs to another account here.', 409);
+        }
+        $user->forceFill(['google_id' => $person['id'], 'google_email' => $person['email']])->save();
+
+        return $this->data($this->profile($user));
+    }
+
+    public function unlinkGoogle(Request $request)
+    {
+        $user = $request->user();
+        // Without either there would be no way in but an SMS.
+        $user->mustHavePassword();
+        $user->forceFill(['google_id' => null, 'google_email' => null])->save();
+
+        return $this->data($this->profile($user));
     }
 
     /**
@@ -105,7 +178,9 @@ class AuthController extends Controller
         $user = User::where('phone', $data['phone'])->first()
             ?? throw new DomainRuleException('otp_invalid', 'The code is wrong or has expired.');
 
-        $user->forceFill(['password' => $data['password'], 'remember_token' => null, 'phone_verified_at' => now(), 'managed_by' => null, 'must_change_password' => false])->save();
+        $user->forceFill(['password' => $data['password'], 'remember_token' => null, 'phone_verified_at' => now(), 'managed_by' => null, 'must_change_password' => false,
+            // Whoever got in before must not keep a way back through a Google account of theirs.
+            'google_id' => null, 'google_email' => null])->save();
         $user->signOutEverywhere();
 
         return $this->signIn($request, $user);
@@ -128,9 +203,9 @@ class AuthController extends Controller
 
     public function changePassword(Request $request)
     {
-        $data = $request->validate(['current' => ['required', 'string'], 'password' => ['required', Password::min(8), 'different:current']]);
+        $data = $request->validate(['current' => [Rule::requiredIf($request->user()->password !== null), 'nullable', 'string'], 'password' => ['required', Password::min(8), 'different:current']]);
         $user = $request->user();
-        if (! Hash::check($data['current'], $user->password)) {
+        if ($user->password !== null && ! Hash::check($data['current'], $user->password)) {
             throw new DomainRuleException('password_wrong', 'The current password is wrong.');
         }
         $user->forceFill(['password' => $data['password'], 'must_change_password' => false, 'remember_token' => null])->save();
@@ -218,6 +293,8 @@ class AuthController extends Controller
         [$closed, $memberships] = $memberships->partition(fn (Membership $m) => $m->tenant->archived_at !== null);
 
         return $user->only('id', 'name', 'phone', 'language', 'must_change_password') + [
+            'has_password' => $user->password !== null,
+            'google' => $user->google_id === null ? null : ($user->google_email ?? 'Google'),
             'invitations' => $memberships->where('is_invited', true)->map(fn (Membership $m) => ['shop_id' => $m->tenant_id, 'name' => $m->tenant->name, 'role' => $m->role->value])->values()->all(),
             'shops' => $memberships->where('is_invited', false)
                 ->map(fn (Membership $m) => [

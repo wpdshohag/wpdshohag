@@ -40,7 +40,7 @@ jobs:
         id: apk
         with:
           path: apps/mobile/${{ matrix.file }}
-          key: mobile-apk-${{ matrix.name }}-${{ hashFiles('apps/mobile/src/**', 'apps/mobile/assets/**', 'apps/mobile/*.*', '!apps/mobile/README.md', 'apps/web/lib/**', '.github/workflows/mobile.yml') }}
+          key: mobile-apk-${{ matrix.name }}-${{ hashFiles('apps/mobile/src/**', 'apps/mobile/modules/**', 'apps/mobile/assets/**', 'apps/mobile/*.*', '!apps/mobile/README.md', 'apps/web/lib/**', '.github/workflows/mobile.yml') }}
       - if: steps.apk.outputs.cache-hit != 'true'
         uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
@@ -53,7 +53,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: mobile-gradle-${{ matrix.name }}-${{ hashFiles('apps/mobile/package-lock.json', 'apps/mobile/app.config.ts') }}
+          key: mobile-gradle-${{ matrix.name }}-${{ hashFiles('apps/mobile/package-lock.json', 'apps/mobile/app.config.ts', 'apps/mobile/modules/**/build.gradle') }}
           restore-keys: mobile-gradle-${{ matrix.name }}-
       - if: steps.apk.outputs.cache-hit != 'true'
         run: npm ci && npm run prebuild
@@ -88,6 +88,8 @@ jobs:
           php artisan migrate --force --quiet
           php artisan tinker --execute 'App\Models\User::create(["name" => "Shamim", "phone" => "01700000001", "password" => "test-pass-1", "language" => "bn", "phone_verified_at" => now()]);'
           php artisan dokanos:demo 01700000001
+          # A made-up client ID: the button must show, which proves that its Android part is in the app. Nobody signs in with it.
+          php artisan tinker --execute 'App\Models\PlatformSetting::write(App\Services\GoogleSignIn::SETTING, ["client_id" => "1-test.apps.googleusercontent.com", "android" => true]);'
           # PHP's own server, as in the website's tests. `artisan serve` reads its log and stops when lines of two workers mix.
           cd public && PHP_CLI_SERVER_WORKERS=4 nohup php -S 0.0.0.0:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > /tmp/server.log 2>&1 &
         working-directory: apps/api

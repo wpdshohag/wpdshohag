@@ -8,6 +8,7 @@ const bn: Policy = {
   sections: [
     { id: "collect", title: "যে তথ্য রাখা হয়", list: [
       ["আপনার অ্যাকাউন্ট", "নাম, মোবাইল নম্বর আর পাসওয়ার্ড। পাসওয়ার্ড এমনভাবে রাখা হয় যে আমরাও পড়তে পারি না।"],
+      ["Google দিয়ে ঢুকলে", "শুধু আপনি এই পথ বেছে নিলে: Google অ্যাকাউন্টের ইমেইল ও পরিচয় নম্বর, আর শুরুতে নামটা, যা আপনি বদলাতে পারেন। আপনার Gmail, কন্টাক্ট বা অন্য কিছু আমরা দেখতে পাই না।"],
       ["দোকান", "নাম, ধরন, ঠিকানা, ফোন, আর দিলে ভ্যাট নম্বর।"],
       ["দোকানের হিসাব", "পণ্য, স্টক, বিক্রি, কেনা, খরচ, জমা, বাকি আর কর্মচারীর হাজিরা ও বেতন, যা আপনি বা আপনার কর্মচারী লেখেন।"],
       ["ক্রেতা ও মহাজন", "নাম, ফোন, ঠিকানা, নোট আর লেনদেন, যতটুকু আপনি লেখেন।"],
@@ -26,12 +27,13 @@ const bn: Policy = {
       ["পেমেন্ট গেটওয়ে", "ওয়েবসাইটে অনলাইনে প্ল্যান কিনলে সেই পেমেন্টের তথ্য।"],
       ["AI সেবা", "শুধু ওয়েবসাইটে, মালিক নিজে চালু করলে: লেখা প্রশ্ন আর উত্তরের জন্য দরকারি হিসাব।"],
       ["Google", "অ্যাপের বারকোড স্ক্যানার Google-এর ML Kit দিয়ে চলে। ছবি ফোনের ভেতরেই পড়া হয়, কোথাও যায় না। তবে ML Kit নিজের মান দেখতে কিছু কারিগরি তথ্য Google-কে পাঠায়: ফোনের মডেল ও Android ভার্সন, অ্যাপের ভার্সন, এই ইনস্টলের একটা নম্বর, স্ক্যানের গতি আর ভুলের কোড।"],
+      ["Google দিয়ে লগইন", "লগইন ও নতুন অ্যাকাউন্টের পাতায় Google-এর বাটন থাকলে সেটা Google থেকেই আসে, তাই Google আপনার IP ঠিকানা ও ব্রাউজারের তথ্য পায়। বাটন চাপলে Google জানে আপনি Khatapati-তে ঢুকছেন। দোকানের কোনো হিসাব Google-এর কাছে যায় না।"],
       ["আইন", "আইনত বাধ্য হলে সরকারি কর্তৃপক্ষ।"],
     ] },
     { id: "safe", title: "নিরাপত্তা", body: ["ফোন থেকে সার্ভার পর্যন্ত সব তথ্য এনক্রিপ্ট হয়ে (HTTPS) যায়। প্রতিটি দোকানের তথ্য ডেটাবেসেও আলাদা করে আটকানো।"] },
     { id: "delete", title: "তথ্য কত দিন থাকে, কীভাবে মোছে", body: [
       "অ্যাকাউন্ট যত দিন আছে, তথ্য তত দিন থাকে। অ্যাপের আরও > অ্যাকাউন্ট মুছুন থেকে, অথবা নিচের পাতা থেকে মোছার অনুরোধ করা যায়। ১৪ দিনের মধ্যে আবার লগইন করলে অনুরোধ বাতিল হয়।",
-      "১৪ দিন পর আপনার নাম, নম্বর, পাসওয়ার্ড আর আপনার মালিকানার দোকানের সব হিসাব চিরতরে মুছে যায়। আপনার যাচাই না হওয়া কোনো পেমেন্ট থাকলে সেটা মেটার পর মোছা হয়।",
+      "১৪ দিন পর আপনার নাম, নম্বর, পাসওয়ার্ড, Google-এর ইমেইল ও পরিচয় নম্বর আর আপনার মালিকানার দোকানের সব হিসাব চিরতরে মুছে যায়। আপনার যাচাই না হওয়া কোনো পেমেন্ট থাকলে সেটা মেটার পর মোছা হয়।",
       "থেকে যায় শুধু এটুকু: আপনি আমাদের যে প্ল্যানের টাকা দিয়েছেন তার বিল, নাম ও নম্বর ছাড়া, কারণ সেটা আমাদের নিজের হিসাব। আর অন্যের দোকানে কাজ করে থাকলে সেই দোকানের লেনদেন, আপনার অ্যাকাউন্টের নাম ও নম্বর ছাড়া। দোকান নিজে কর্মচারীর তালিকায় বা কাগজে যা লিখেছে, সেটা সেই দোকানের। হোস্টিংয়ের ব্যাকআপ কপিতে মোছা তথ্য আরও কিছুদিন থাকতে পারে।",
     ] },
     { id: "customers", title: "আপনি যদি কোনো দোকানের ক্রেতা হন", body: ["আপনার নাম আর বাকির হিসাব লিখেছে সেই দোকান। দেখতে, ঠিক করতে বা মুছতে আগে দোকানদারকে বলুন। তাতে কাজ না হলে আমাদের জানান।"] },
@@ -48,6 +50,7 @@ const en: Policy = {
   sections: [
     { id: "collect", title: "What we keep", list: [
       ["Your account", "name, mobile number and password. The password is stored in a form that we cannot read either."],
+      ["If you sign in with Google", "only if you choose to: the email and ID number of your Google account, and at the start your name, which you can change. We cannot see your Gmail, contacts or anything else."],
       ["The shop", "name, type, address, phone and, if you give it, the VAT number."],
       ["The shop's accounts", "products, stock, sales, purchases, expenses, payments, credit, and staff attendance and wages, as you or your staff write them."],
       ["Customers and suppliers", "name, phone, address, notes and transactions, as far as you write them."],
@@ -66,12 +69,13 @@ const en: Policy = {
       ["Payment gateway", "details of the payment, if you buy a plan online on the website."],
       ["AI service", "only on the website, and only if the owner turns it on: the written question and the figures needed to answer it."],
       ["Google", "the barcode scanner in the app is Google's ML Kit. The picture is read on the phone and goes nowhere. To watch its own quality, ML Kit sends Google technical data: phone model and Android version, app version, a number for this installation, scanning speed and error codes."],
+      ["Sign in with Google", "where the login and sign-up pages show Google's button, it comes from Google itself, so Google receives your IP address and browser details. If you use it, Google knows that you sign in to Khatapati. None of the shop's accounts go to Google."],
       ["The law", "public authorities, when the law obliges us."],
     ] },
     { id: "safe", title: "Security", body: ["All data travels encrypted (HTTPS) between your phone and the server. The database itself also keeps each shop's records apart."] },
     { id: "delete", title: "How long we keep it, and how to erase it", body: [
       "We keep your data for as long as you have an account. To erase it, choose More > Delete account in the app, or use the page below. Logging in again within 14 days cancels the request.",
-      "After 14 days your name, number and password, and all accounts of the shops you own, are erased for good. If a payment of yours has not been checked yet, this happens once it is settled.",
+      "After 14 days your name, number, password and Google email and ID, and all accounts of the shops you own, are erased for good. If a payment of yours has not been checked yet, this happens once it is settled.",
       "Only this stays: bills for plans you paid us for, without your name or number, because they belong to our own accounts; and, if you worked in someone else's shop, that shop's transactions without the name and number of your account. What a shop itself wrote in its staff list or papers belongs to that shop. Erased data may remain for a while in backup copies of the hosting.",
     ] },
     { id: "customers", title: "If you are a customer of a shop", body: ["Your name and credit were written by that shop. To see, correct or erase them, ask the shopkeeper first. If that does not help, tell us."] },

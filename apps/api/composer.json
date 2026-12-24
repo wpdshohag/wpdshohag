@@ -9,6 +9,7 @@
         "php": "^8.3",
         "anthropic-ai/sdk": "^1.25",
         "brick/math": "^1.0",
+        "firebase/php-jwt": "^7.3",
         "laravel/framework": "^13.17",
         "laravel/sanctum": "^4.5",
         "laravel/tinker": "^3.0"

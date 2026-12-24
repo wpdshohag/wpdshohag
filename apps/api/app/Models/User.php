@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\DomainRuleException;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -15,9 +16,9 @@ class User extends Authenticatable
 
     protected $fillable = ['name', 'phone', 'password', 'language', 'phone_verified_at', 'managed_by', 'must_change_password'];
 
-    protected $attributes = ['managed_by' => null, 'must_change_password' => false, 'delete_after' => null];
+    protected $attributes = ['managed_by' => null, 'must_change_password' => false, 'delete_after' => null, 'google_id' => null, 'google_email' => null];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'google_id'];
 
     protected function casts(): array
     {
@@ -27,6 +28,14 @@ class User extends Authenticatable
     public function memberships(): HasMany
     {
         return $this->hasMany(Membership::class);
+    }
+
+    /** Someone who signed up with Google has none yet, and a few things ask for it. */
+    public function mustHavePassword(): void
+    {
+        if ($this->password === null) {
+            throw new DomainRuleException('password_missing', 'Choose a password first.', 409);
+        }
     }
 
     /** Ends every browser session and every phone sign-in, except the one named. */

@@ -3,6 +3,7 @@ appId: com.floeb.khatapati
 ---
 - launchApp: { clearState: true }
 - extendedWaitUntil: { visible: { id: "phone" }, timeout: 60000 }
+- extendedWaitUntil: { visible: { id: "google" }, timeout: 20000 }
 - takeScreenshot: 01-login
 - tapOn: { id: "phone" }
 - inputText: "01700000001"

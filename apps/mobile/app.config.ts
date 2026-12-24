@@ -8,12 +8,12 @@ const server = process.env.DOKAN_SERVER ?? "https://khatapati.floeb.com";
  */
 const play = process.env.DOKAN_STORE === "play";
 /** Raise it for every APK that is given out, together with "mobile.version" in apps/api/config/dokanos.php. */
-const build = 4;
+const build = 5;
 
 const config: ExpoConfig = {
   name: "Khatapati",
   slug: "dokanos",
-  version: "1.3.0",
+  version: "1.4.0",
   orientation: "default",
   icon: "./assets/icon.png",
   userInterfaceStyle: "automatic",

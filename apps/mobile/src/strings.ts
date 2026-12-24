@@ -1,6 +1,7 @@
 /** What only this app says: [Bangla, English]. Everything else comes from apps/web/lib/strings.ts. */
 export const own = {
   "front.ended": ["আগের লগইনটা আর চলছে না। আবার লগইন করুন।", "Your earlier login has ended. Please log in again."],
+  "delete.no_password": ["মুছতে পাসওয়ার্ড লাগে। আপনি Google দিয়ে ঢুকেছেন, তাই আগে একটা পাসওয়ার্ড বসান।", "Deleting needs a password. You came in with Google, so set one first."],
   "home.baki": ["বাকি জমা", "Collect Baki"],
   "home.sales": ["রসিদ", "Receipts"],
   "home.goods": ["পণ্য যোগ", "Add product"],

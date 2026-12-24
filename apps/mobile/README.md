@@ -40,6 +40,18 @@ DOKAN_SERVER=http://10.0.2.2:8000 npm run android    # on an emulator; needs the
 `npm test` covers the bill, sending waiting sales, and numbers and dates. `.github/workflows/mobile.yml` also builds the app and runs `e2e/first-day.yaml`
 on an Android emulator against a real API: a cash sale, a receipt, a Baki payment, then a sale in airplane mode that must arrive exactly once.
 
+## Sign in with Google
+
+`modules/google-sign-in` opens Google's account window (Android Credential Manager) and returns an ID token. The server checks it (`GoogleSignIn`), so there is no secret
+in the app. The button shows once `/admin/settings` holds the **web** client ID and the tick for the app. In the same Google Cloud project, each copy of the app needs
+an Android client ID of its own, by package and SHA-1, or Google refuses it:
+
+| Copy | Package | SHA-1 |
+| --- | --- | --- |
+| Website APK | `com.floeb.dokanos.app` | of the owner's APK key |
+| Play, before upload (a test on your own phone) | `com.floeb.khatapati` | of the upload key |
+| Play, as phones get it | `com.floeb.khatapati` | Play Console > Test and release > App integrity > App signing key |
+
 ## Give out a new APK
 
 1. Raise `build` in `app.config.ts` and `mobile.version` in `apps/api/config/dokanos.php` together. Phones then offer the update by themselves.

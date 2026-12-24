@@ -51,6 +51,7 @@ final class AccountEraser
             $user->forceFill([
                 'name' => self::NAME, 'phone' => 'x'.Str::lower(Str::random(13)), 'password' => Str::random(40), 'phone_verified_at' => null,
                 'managed_by' => null, 'must_change_password' => false, 'remember_token' => null, 'delete_after' => null,
+                'google_id' => null, 'google_email' => null,
             ])->save();
 
             return true;
