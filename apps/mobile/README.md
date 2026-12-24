@@ -31,7 +31,7 @@ DOKAN_SERVER=http://localhost:8000 npm run preview   # the screens in a browser;
 DOKAN_SERVER=http://10.0.2.2:8000 npm run android    # on an emulator; needs the Android SDK and JDK 17
 ```
 
-`DOKAN_SERVER` is fixed when the app is built. Without it, the app talks to `https://dokanos.floeb.com`.
+`DOKAN_SERVER` is fixed when the app is built. Without it, the app talks to `https://khatapati.floeb.com`.
 
 ## Tests
 

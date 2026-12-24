@@ -1,7 +1,7 @@
 import type { ExpoConfig } from "expo/config";
 
 /** The server the app talks to. A build for testing may name another one, also without HTTPS. */
-const server = process.env.DOKAN_SERVER ?? "https://dokanos.floeb.com";
+const server = process.env.DOKAN_SERVER ?? "https://khatapati.floeb.com";
 /** Raise it for every APK that is given out, together with "mobile.version" in apps/api/config/dokanos.php. */
 const build = 3;
 
