@@ -52,9 +52,10 @@ function useWelcome() {
   const client = useQueryClient();
   return async ({ data, token }: SignedIn) => {
     await rememberMe(data).catch(() => {});
-    setToken(token);
     client.clear();
     client.setQueryData(["me"], data);
+    // Last, because this opens the shop.
+    setToken(token);
   };
 }
 

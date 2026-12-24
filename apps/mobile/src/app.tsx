@@ -15,11 +15,11 @@ import House from "lucide-react-native/icons/house";
 import Menu from "lucide-react-native/icons/menu";
 import PackageIcon from "lucide-react-native/icons/package";
 import ShoppingBasket from "lucide-react-native/icons/shopping-basket";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { Pressable, View } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import type { StringKey } from "@web/strings";
-import { ApiError, hasToken, onSignedOut } from "./api";
+import { ApiError, hasToken, watchToken } from "./api";
 import { I18nProvider, useI18n } from "./i18n";
 import { useGo, type Screens, type Tabs } from "./nav";
 import { AuthFlow, FirstPasswordScreen, InvitationScreen, PasswordScreen, SetupScreen } from "./screens/auth";
@@ -62,20 +62,18 @@ export function App() {
 /** Decides what this phone may open. The server checks every request again. */
 function Gate() {
   const { c, isDark } = useTheme();
-  const me = useMe();
-  // The token itself is no React state, so losing it has to be told.
-  const [, redraw] = useState(0);
-  useEffect(() => onSignedOut(() => redraw((n) => n + 1)), []);
+  const signedIn = useSyncExternalStore(watchToken, hasToken);
   useEffect(() => { void SystemUI.setBackgroundColorAsync(c.page).catch(() => {}); }, [c.page]);
-  const page = () => {
-    if (!hasToken()) return <AuthFlow />;
-    if (!me.data) return <View style={{ flex: 1, justifyContent: "center" }}>{me.error ? <LoadError error={me.error} retry={() => me.refetch()} /> : <Loading />}</View>;
-    if (me.data.must_change_password) return <FirstPasswordScreen />;
-    if (me.data.invitations.length > 0) return <InvitationScreen key={me.data.invitations[0].shop_id} me={me.data} />;
-    if (me.data.shops.length === 0) return <SetupScreen me={me.data} />;
-    return <SessionProvider key={me.data.id} me={me.data}><Shop /></SessionProvider>;
-  };
-  return <View style={{ flex: 1, backgroundColor: c.page }}><StatusBar style={isDark ? "light" : "dark"} />{page()}</View>;
+  return <View style={{ flex: 1, backgroundColor: c.page }}><StatusBar style={isDark ? "light" : "dark"} />{signedIn ? <SignedIn /> : <AuthFlow />}</View>;
+}
+
+function SignedIn() {
+  const me = useMe();
+  if (!me.data) return <View style={{ flex: 1, justifyContent: "center" }}>{me.error ? <LoadError error={me.error} retry={() => me.refetch()} /> : <Loading />}</View>;
+  if (me.data.must_change_password) return <FirstPasswordScreen />;
+  if (me.data.invitations.length > 0) return <InvitationScreen key={me.data.invitations[0].shop_id} me={me.data} />;
+  if (me.data.shops.length === 0) return <SetupScreen me={me.data} />;
+  return <SessionProvider key={me.data.id} me={me.data}><Shop /></SessionProvider>;
 }
 
 const Stack = createNativeStackNavigator<Screens>();

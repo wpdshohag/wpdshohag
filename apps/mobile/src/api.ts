@@ -8,14 +8,19 @@ const { server, build } = Constants.expoConfig!.extra as { server: string; build
 export { build, server };
 
 let token = readToken();
-const signedOut = new Set<() => void>();
+let ended = false;
+const tokenWatchers = new Set<() => void>();
 export const hasToken = () => token !== null;
-export function setToken(next: string | null) {
+/** The screens follow the token itself, so no order of answers can leave someone on the wrong side of the door. */
+export const watchToken = (watcher: () => void) => { tokenWatchers.add(watcher); return () => { tokenWatchers.delete(watcher); }; };
+/** True after the server refused a token this phone had, for example because the password was changed elsewhere. */
+export const wasSignedOut = () => ended;
+export function setToken(next: string | null, refused = false) {
   token = next;
+  ended = refused;
   writeToken(next);
+  tokenWatchers.forEach((watcher) => watcher());
 }
-/** Runs when the server no longer knows this phone, for example after the password was changed elsewhere. */
-export const onSignedOut = (watcher: () => void) => { signedOut.add(watcher); return () => { signedOut.delete(watcher); }; };
 
 export const currentShop = () => preference("shop");
 export const rememberShop = (id: string | null) => prefer("shop", id);
@@ -72,10 +77,7 @@ export async function api<T>(method: string, path: string, body?: unknown, optio
   report(true);
 
   if (!response.ok) {
-    if (response.status === 401 && sent && sent === token) {
-      setToken(null);
-      signedOut.forEach((watcher) => watcher());
-    }
+    if (response.status === 401 && sent && sent === token) setToken(null, true);
     const code = json?.code ?? (json?.errors ? "validation" : response.status === 401 ? "signed_out" : response.status === 404 ? "not_found" : "server");
     throw new ApiError(response.status, code, json?.message ?? "", json?.errors, json?.details);
   }
