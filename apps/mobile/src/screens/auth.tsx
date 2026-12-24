@@ -4,7 +4,7 @@ import Eye from "lucide-react-native/icons/eye";
 import EyeOff from "lucide-react-native/icons/eye-off";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState, type ReactNode } from "react";
-import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
+import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Me } from "@web/api";
 import { parseNumber, toEnglishDigits } from "@web/money";
@@ -17,7 +17,7 @@ import { useSave } from "../session";
 import { rememberMe } from "../store";
 import { useTheme } from "../theme";
 import { Button, Choice, ErrorNote, Field, IconButton, Note, NumberField, Page, Txt, useFieldError, useToast } from "../ui";
-import { Logo } from "../logo";
+import { Awning, Logo } from "../logo";
 
 export function PasswordField({ label, ...rest }: { label?: string; value: string; onChange: (value: string) => void; hint?: string; error?: string; fresh?: boolean; testID?: string }) {
   const { t } = useI18n();
@@ -30,29 +30,22 @@ export function PasswordField({ label, ...rest }: { label?: string; value: strin
   );
 }
 
-/** The pages before the shop opens: the brand on top, the task on a sheet over it. */
+/** The pages before the shop opens: the shop's awning on top, the name, then the task. */
 function Front({ title, lead, children }: { title: string; lead?: string; children: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const { c } = useTheme();
-  const { language, setLanguage, o } = useI18n();
+  const { language, setLanguage } = useI18n();
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.page }}>
       <StatusBar style="dark" />
-      <ScrollView keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never" contentContainerStyle={{ flexGrow: 1 }}>
-        <View style={{ backgroundColor: "#f0600e", paddingTop: insets.top + 14, paddingHorizontal: 22, paddingBottom: 62, overflow: "hidden" }}>
-          <View style={{ position: "absolute", right: -46, bottom: -58, opacity: 0.14, transform: [{ rotate: "-10deg" }] }}><Logo size={230} inverse /></View>
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setLanguage(language === "bn" ? "en" : "bn")} style={{ alignSelf: "flex-end", backgroundColor: "#ffffff33", borderRadius: 20, paddingHorizontal: 16, paddingVertical: 7 }}>
-            <Txt w="semibold" tone="onBrand">{language === "bn" ? "English" : "বাংলা"}</Txt>
-          </Pressable>
-          <View style={{ marginTop: 26, gap: 12 }}>
-            <Logo size={52} inverse />
-            <View>
-              <Txt w="bold" tone="onBrand" style={{ fontSize: 34, lineHeight: 44 }}>DokanOS</Txt>
-              <Txt size="large" w="medium" tone="onBrand">{o("front.line")}</Txt>
-            </View>
-          </View>
-        </View>
-        <View style={{ flexGrow: 1, marginTop: -30, borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: c.page, paddingHorizontal: 22, paddingTop: 28, paddingBottom: insets.bottom + 24, gap: 18 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never" contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 24 }}>
+        <Awning height={insets.top + 74} />
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setLanguage(language === "bn" ? "en" : "bn")} style={{ position: "absolute", top: insets.top + 12, right: 18, backgroundColor: "#ffffffe6", borderRadius: 20, paddingHorizontal: 16, paddingVertical: 7 }}>
+          <Txt w="semibold" style={{ color: "#1b1816" }}>{language === "bn" ? "English" : "বাংলা"}</Txt>
+        </Pressable>
+        <View style={{ alignItems: "center", paddingTop: 26 }}><Logo width={Math.min(width - 64, 340)} /></View>
+        <View style={{ paddingHorizontal: 22, paddingTop: 30, gap: 18 }}>
           <View style={{ gap: 2 }}><Txt accessibilityRole="header" size="figure" w="bold">{title}</Txt>{lead && <Txt tone="ink2">{lead}</Txt>}</View>
           {children}
         </View>

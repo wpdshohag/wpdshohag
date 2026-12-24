@@ -1,4 +1,4 @@
-# DokanOS mobile app
+# Khatapati mobile app
 
 A native Android app for the counter: selling, Baki, stock and today's figures. React Native 0.88 with Expo SDK 58.
 iPhone is not built now. Nothing in the code stands in its way, but it has never been tried there.
