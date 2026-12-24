@@ -2,7 +2,9 @@
 
 /*
  * DokanOS design tokens.
- * Bottle green is for actions and money in. Khata red is only for money owed and destructive actions.
+ * Orange is the brand: actions, links and what is chosen. Its fill takes dark text, because white on it is hard to read;
+ * orange words on paper use the darker brand-ink. Green is only for money in and things that are fine.
+ * Khata red leans to crimson, away from the orange, and is only for money owed and destructive actions.
  * Structure comes from ruled lines, as in a paper khata, not from floating cards.
  */
 @theme {
@@ -10,21 +12,26 @@
 
   --color-*: initial;
   --color-white: #ffffff;
-  --color-page: #f4f6f4;
+  --color-page: #f4f5f6;
   --color-sheet: #ffffff;
-  --color-sunk: #ecefec;
-  --color-line: #dce2dd;
-  --color-line-strong: #b4beb6;
-  --color-ink: #14201a;
-  --color-ink-2: #4b5a51;
-  --color-ink-3: #66746b;
+  --color-sunk: #ebedef;
+  --color-line: #dde0e3;
+  --color-line-strong: #b5babf;
+  --color-ink: #17191c;
+  --color-ink-2: #4c5157;
+  --color-ink-3: #636970;
+  --color-brand: #f0600e;
+  --color-brand-hover: #ff7a2e;
+  --color-brand-ink: #a84000;
+  --color-brand-soft: #ffeadd;
+  --color-on-brand: #17191c;
   --color-green: #0b6343;
   --color-green-deep: #084a32;
   --color-green-soft: #e3f0e9;
-  --color-khata: #ab2a1f;
-  --color-khata-soft: #faebe8;
-  --color-amber: #855300;
-  --color-amber-soft: #fbf0d9;
+  --color-khata: #b4123b;
+  --color-khata-soft: #fce8ec;
+  --color-amber: #6f5600;
+  --color-amber-soft: #faf0bd;
 
   --radius-*: initial;
   --radius-sm: 3px;
@@ -33,21 +40,26 @@
 }
 
 :root[data-theme="dark"], .landing .night {
-  --color-page: #101613;
-  --color-sheet: #171f1b;
-  --color-sunk: #202a25;
-  --color-line: #2b3731;
-  --color-line-strong: #4d5d54;
-  --color-ink: #e9efeb;
-  --color-ink-2: #b0bdb5;
-  --color-ink-3: #8f9d95;
+  --color-page: #121315;
+  --color-sheet: #1a1c1f;
+  --color-sunk: #24272a;
+  --color-line: #303438;
+  --color-line-strong: #565c62;
+  --color-ink: #eceef0;
+  --color-ink-2: #b5babf;
+  --color-ink-3: #949aa0;
+  --color-brand: #ff7a2e;
+  --color-brand-hover: #ff9a5c;
+  --color-brand-ink: #ff9a5c;
+  --color-brand-soft: #3a2314;
+  --color-on-brand: #17191c;
   --color-green: #4fbf90;
   --color-green-deep: #79d3ad;
   --color-green-soft: #18352a;
-  --color-khata: #f08a7c;
-  --color-khata-soft: #3b1f1b;
-  --color-amber: #e3b45a;
-  --color-amber-soft: #362a12;
+  --color-khata: #ff8a9d;
+  --color-khata-soft: #40191f;
+  --color-amber: #e0c04f;
+  --color-amber-soft: #332c10;
   color-scheme: dark;
 }
 
@@ -80,11 +92,11 @@
     button:not(:disabled), a, label:has(input[type=radio]) { transition: opacity 120ms; }
     button:not(:disabled):active, a:active, label:has(input[type=radio]):active { opacity: 0.55; transition: none; }
   }
-  :focus-visible { outline: 2px solid var(--color-green); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
   ::placeholder { color: var(--color-ink-3); opacity: 1; }
   h1, h2, h3 { text-wrap: balance; }
   dialog { color: inherit; }
-  dialog::backdrop { background: rgb(10 20 15 / 0.45); }
+  dialog::backdrop { background: rgb(15 17 20 / 0.45); }
 }
 
 @utility num {

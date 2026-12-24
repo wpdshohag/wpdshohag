@@ -134,7 +134,7 @@ function Care({ list }: { list: { data?: Page<AdminShop>; error: unknown; refetc
     <section className="pt-9">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 px-4 pb-3 lg:px-8">
         <h2 className="text-lg font-semibold">{w("যাদের সাথে কথা বলা দরকার", "Shops to talk to")}</h2>
-        {total > CARE_SHOWN && <Link href="/admin/shops?filter=care" className="text-green underline underline-offset-4">{w(`সব ${count(total)}টি দেখুন`, `See all ${total}`)}</Link>}
+        {total > CARE_SHOWN && <Link href="/admin/shops?filter=care" className="text-brand-ink underline underline-offset-4">{w(`সব ${count(total)}টি দেখুন`, `See all ${total}`)}</Link>}
       </div>
       {list.error ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading rows={3} /> : total === 0
         ? <p className="border-y border-line bg-sheet px-4 py-5 text-ink-2 lg:px-8">{w("এখন কাউকে ফোন করার দরকার নেই। কারও মেয়াদ ফুরিয়ে এলে বা কেউ ৭ দিন না ঢুকলে এখানে আসবে।", "Nobody needs a call now. A shop shows here when its time is nearly over, or when it was not opened for 7 days.")}</p>
@@ -190,7 +190,7 @@ function Newest() {
         <ul className="divide-y divide-line">
           {list.data.data.slice(0, SHOPS_SHOWN).map((shop) => (
             <li key={shop.id}>
-              <Link href={`/admin/shops?id=${shop.id}`} className="flex items-baseline justify-between gap-4 py-2.5 hover:text-green">
+              <Link href={`/admin/shops?id=${shop.id}`} className="flex items-baseline justify-between gap-4 py-2.5 hover:text-brand-ink">
                 <span className="min-w-0"><span className="block truncate font-medium">{shop.name}</span><span className="block truncate text-sm text-ink-2">{[shop.owner?.name, t(`type.${shop.business_type}` as StringKey)].filter(Boolean).join(", ")}</span></span>
                 <span className="num text-sm text-ink-2">{day(shop.created_at)}</span>
               </Link>
@@ -230,7 +230,7 @@ function Activity() {
 function Section({ title, link, children }: { title: string; link?: [string, string]; children: ReactNode }) {
   return (
     <section className="min-w-0">
-      <div className="flex items-baseline justify-between gap-4 border-b border-line-strong pb-1.5"><h2 className="text-lg font-semibold">{title}</h2>{link && <Link href={link[0]} className="text-green underline underline-offset-4">{link[1]}</Link>}</div>
+      <div className="flex items-baseline justify-between gap-4 border-b border-line-strong pb-1.5"><h2 className="text-lg font-semibold">{title}</h2>{link && <Link href={link[0]} className="text-brand-ink underline underline-offset-4">{link[1]}</Link>}</div>
       {children}
     </section>
   );
@@ -244,7 +244,7 @@ function Bars({ rows }: { rows: { key: string; label: string; value: number; tex
       {rows.map((row) => (
         <li key={row.key}>
           <span className="flex justify-between gap-4"><span className={row.value ? undefined : "text-ink-2"}>{row.label}</span><span className="num font-medium">{row.text}</span></span>
-          <span aria-hidden className="mt-1 block h-1.5 bg-sunk"><span className="block h-full rounded-r-[3px] bg-green" style={{ width: `${(row.value / top) * 100}%` }} /></span>
+          <span aria-hidden className="mt-1 block h-1.5 bg-sunk"><span className="block h-full rounded-r-[3px] bg-brand" style={{ width: `${(row.value / top) * 100}%` }} /></span>
         </li>
       ))}
     </ul>

@@ -29,7 +29,7 @@ export default function LoginPage() {
       <ErrorNote error={login.error} />
       <Button type="submit" look="primary" className="w-full text-lg" busy={login.isPending}>{t("auth.login")}</Button>
       <p className="flex flex-wrap justify-between gap-2 pt-2">
-        <Link className="py-2 font-medium text-green underline underline-offset-4" href="/signup">{t("auth.signup")}</Link>
+        <Link className="py-2 font-medium text-brand-ink underline underline-offset-4" href="/signup">{t("auth.signup")}</Link>
         <Link className="py-2 text-ink-2 underline underline-offset-4" href="/reset">{t("auth.forgot")}</Link>
       </p>
     </form>

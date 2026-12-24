@@ -17,7 +17,7 @@ export function Conversation({ messages, label, action, busy, error, onSend }: {
         {messages.map((message) => (
           <li key={message.id} className="px-4 py-4 lg:px-8">
             <p className="mb-1 flex flex-wrap items-baseline gap-x-3">
-              <span className={message.from === "platform" ? "font-semibold text-green-deep" : "font-semibold"}>{message.from === "platform" ? "DokanOS" : message.name}</span>
+              <span className={message.from === "platform" ? "font-semibold text-brand-ink" : "font-semibold"}>{message.from === "platform" ? "DokanOS" : message.name}</span>
               <span className="num text-sm text-ink-2">{day(message.created_at)}, {time(message.created_at)}</span>
             </p>
             <p className="max-w-prose break-words whitespace-pre-wrap">{message.body}</p>

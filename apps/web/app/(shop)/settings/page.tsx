@@ -49,7 +49,7 @@ export default function SettingsPage() {
           <div className="flex flex-wrap items-center gap-4">
             <Button onClick={() => setChanging(true)}>{t("password.change")}</Button>
             <Button busy={logout.isPending} disabled={unsent > 0} onClick={() => logout.mutate()}>{t("auth.logout")}</Button>
-            <Link href="/setup" className="py-2 font-medium text-green underline underline-offset-4">{t("settings.new_shop")}</Link>
+            <Link href="/setup" className="py-2 font-medium text-brand-ink underline underline-offset-4">{t("settings.new_shop")}</Link>
           </div>
         </Group>
       </div>
@@ -72,7 +72,7 @@ function ShopForm({ details }: { details: ShopDetails }) {
   const set = (field: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [field]: value }));
   const limit = parseNumber(form.limit);
   const rate = parseNumber(form.vat_rate);
-  const check = "mt-1 size-5 accent-green";
+  const check = "mt-1 size-5 accent-brand";
   const save = useSave(() => api("PATCH", "shop", {
     name: form.name.trim(), business_type: form.business_type, phone: form.phone.trim() || null, address: form.address.trim() || null, allow_negative_stock: negative, cashier_discount_limit: limit,
     auto_reminders: auto, vat_rate: charges ? rate : null, vat_number: form.vat_number.trim() || null,
@@ -92,7 +92,7 @@ function ShopForm({ details }: { details: ShopDetails }) {
       <Group title={t("settings.rules")}>
         <div className="space-y-4">
           <NumberField label={t("settings.discount")} value={form.limit} onChange={set("limit")} error={fieldError("cashier_discount_limit")} className="max-w-28" />
-          <label className="flex cursor-pointer gap-3"><input type="checkbox" className="mt-1 size-5 accent-green" checked={negative} onChange={(e) => setNegative(e.target.checked)} /><span><span className="font-medium">{t("settings.negative")}</span><span className="block text-ink-2">{t("settings.negative.hint")}</span></span></label>
+          <label className="flex cursor-pointer gap-3"><input type="checkbox" className="mt-1 size-5 accent-brand" checked={negative} onChange={(e) => setNegative(e.target.checked)} /><span><span className="font-medium">{t("settings.negative")}</span><span className="block text-ink-2">{t("settings.negative.hint")}</span></span></label>
           <label className="flex cursor-pointer gap-3"><input type="checkbox" className={check} checked={auto} onChange={(e) => setAuto(e.target.checked)} /><span><span className="font-medium">{t("settings.auto_reminders")}</span><span className="block text-ink-2">{t(!details.sms ? "settings.auto_reminders.off" : details.plan.features.includes("auto_reminders") ? "settings.auto_reminders.hint" : "settings.auto_reminders.plan")}</span></span></label>
         </div>
       </Group>

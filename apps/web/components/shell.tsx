@@ -68,7 +68,7 @@ function Frame({ children }: { children: ReactNode }) {
 
   const link = (item: Item, onClick?: () => void) => (
     <Link key={item.href} href={item.href} onClick={onClick} aria-current={active(item) ? "page" : undefined}
-      className={clsx("flex min-h-11 items-center gap-3 rounded-md px-3", active(item) ? "bg-green-soft font-semibold text-green-deep" : "text-ink-2 hover:bg-sunk hover:text-ink")}>
+      className={clsx("flex min-h-11 items-center gap-3 rounded-md px-3", active(item) ? "bg-brand-soft font-semibold text-brand-ink" : "text-ink-2 hover:bg-sunk hover:text-ink")}>
       <item.icon size={19} strokeWidth={1.9} aria-hidden /> {t(item.label)}
     </Link>
   );
@@ -92,7 +92,7 @@ function Frame({ children }: { children: ReactNode }) {
         </div>
         <BranchSwitch className="mb-3" />
         {can("sell") && (
-          <Link href="/pos" className="mb-3 flex min-h-12 items-center justify-center gap-2 rounded-md bg-green text-lg font-semibold text-sheet hover:bg-green-deep">
+          <Link href="/pos" className="mb-3 flex min-h-12 items-center justify-center gap-2 rounded-md bg-brand text-lg font-semibold text-on-brand hover:bg-brand-hover">
             <ShoppingBasket size={20} aria-hidden /> {t("nav.pos")}
           </Link>
         )}
@@ -108,9 +108,9 @@ function Frame({ children }: { children: ReactNode }) {
       <nav className="tabs no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-sheet pb-(--bottom) lg:hidden">
         {tabs.filter((item) => !item.needs || can(item.needs)).map((item) => (
           <Link key={item.href} href={item.href} aria-current={active(item) ? "page" : undefined}
-            className={clsx(tab, active(item) ? "font-semibold text-green-deep" : "text-ink-2")}>
+            className={clsx(tab, active(item) ? "font-semibold text-brand-ink" : "text-ink-2")}>
             {item.href === "/pos"
-              ? <span className="-mt-5 grid size-11 place-items-center rounded-full bg-green text-sheet ring-4 ring-sheet"><item.icon size={22} aria-hidden /></span>
+              ? <span className="-mt-5 grid size-11 place-items-center rounded-full bg-brand text-on-brand ring-4 ring-sheet"><item.icon size={22} aria-hidden /></span>
               : <item.icon size={21} strokeWidth={active(item) ? 2.3 : 1.8} aria-hidden />}
             {t(item.label)}
           </Link>

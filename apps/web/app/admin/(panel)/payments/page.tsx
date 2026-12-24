@@ -37,7 +37,7 @@ export default function AdminPayments() {
               <p className="num w-28 text-2xl font-bold">{money(payment.amount)}</p>
               <div className="min-w-60 flex-1">
                 <p>{payment.transaction_id && <span className="num text-lg font-semibold select-all">{payment.transaction_id}</span>} {way(payment)}{payment.sender && <span className="num">, {payment.sender}</span>}</p>
-                <p className="text-ink-2">{payment.shop ? <Link className="text-green underline underline-offset-2" href={`/admin/shops?id=${payment.shop.id}`}>{payment.shop.name}</Link> : w("মুছে ফেলা দোকান", "Erased shop")}, {planName(payment.invoice.plan)}, {count(payment.invoice.months)} {w("মাস", "months")}, <span className="num whitespace-normal">{payment.invoice.number}, {day(payment.created_at)} {time(payment.created_at)}</span></p>
+                <p className="text-ink-2">{payment.shop ? <Link className="text-brand-ink underline underline-offset-2" href={`/admin/shops?id=${payment.shop.id}`}>{payment.shop.name}</Link> : w("মুছে ফেলা দোকান", "Erased shop")}, {planName(payment.invoice.plan)}, {count(payment.invoice.months)} {w("মাস", "months")}, <span className="num whitespace-normal">{payment.invoice.number}, {day(payment.created_at)} {time(payment.created_at)}</span></p>
                 {problem(payment) && <p className="font-medium text-khata">{problem(payment)}</p>}
                 {payment.note && <p className="text-ink-2">{payment.note}</p>}
               </div>

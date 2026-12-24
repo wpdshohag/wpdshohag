@@ -40,7 +40,7 @@ export function Columns({ title, points, reading, whole, short, ticks = 7, child
             <button key={point.key} type="button" aria-label={`${point.label}: ${point.text}`}
               className="group relative flex min-w-0 flex-1 items-end justify-center px-px"
               onMouseEnter={() => setPicked(index)} onFocus={() => setPicked(index)} onBlur={() => setPicked(null)} onClick={() => setPicked(index)}>
-              <span className={clsx("w-full max-w-6 rounded-t-[4px] bg-green", chosen !== null && chosen !== index && "opacity-45")}
+              <span className={clsx("w-full max-w-6 rounded-t-[4px] bg-brand", chosen !== null && chosen !== index && "opacity-45")}
                 style={{ height: point.value > 0 ? `max(2px, ${(point.value / top) * 100}%)` : 0 }} />
             </button>
           ))}

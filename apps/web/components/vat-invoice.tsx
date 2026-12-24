@@ -42,7 +42,7 @@ export function VatInvoice() {
         {papers.credit_notes.length > 0 && (
           <nav aria-label={t("mushak.papers")} className="flex flex-wrap gap-x-6 px-4 pb-3 lg:px-8">
             {[undefined, ...papers.credit_notes].map((of) => (
-              <Link key={of?.number ?? "invoice"} href={page(of)} aria-current={of === note ? "page" : undefined} className={clsx("inline-flex min-h-11 items-center", of === note ? "font-semibold" : "text-green underline underline-offset-4")}>
+              <Link key={of?.number ?? "invoice"} href={page(of)} aria-current={of === note ? "page" : undefined} className={clsx("inline-flex min-h-11 items-center", of === note ? "font-semibold" : "text-brand-ink underline underline-offset-4")}>
                 {of ? `${t("mushak.credit_note")} ${of.number}` : t("mushak.invoice")}
               </Link>
             ))}
@@ -85,7 +85,7 @@ const right = clsx(cell, "num text-right");
 
 function Sheet({ form, copy, children }: { form: string; copy: string; children: ReactNode }) {
   return (
-    <article className="paper mx-4 max-w-4xl overflow-x-auto border border-line-strong bg-white px-5 py-6 text-[#14201a] sm:px-8 lg:mx-8 print:text-[12px]">
+    <article className="paper mx-4 max-w-4xl overflow-x-auto border border-line-strong bg-white px-5 py-6 text-[#17191c] sm:px-8 lg:mx-8 print:text-[12px]">
       <div className="min-w-[44rem] print:min-w-0 print:pt-px">
         <div className="flex items-start justify-between gap-4">
           <span className="w-28 text-sm">{copy}</span>

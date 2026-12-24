@@ -23,7 +23,7 @@ export function Landing() {
   const href = member ? "/" : "/signup";
   const start = member ? c.nav.open : c.nav.start;
   const sections = [["#day", c.nav.day], ["#shops", c.nav.shops], ["#price", c.nav.price], ["#questions", c.nav.questions]];
-  const cta = "inline-flex min-h-13 items-center justify-center rounded-md bg-green px-7 text-lg font-semibold text-sheet hover:bg-green-deep";
+  const cta = "inline-flex min-h-13 items-center justify-center rounded-md bg-brand px-7 text-lg font-semibold text-on-brand hover:bg-brand-hover";
 
   return (
     <div className="landing bg-page text-ink">
@@ -33,7 +33,7 @@ export function Landing() {
           <nav aria-label={c.nav.menu} className="mr-4 hidden gap-1 lg:flex">{sections.map(([to, label]) => <a key={to} href={to} className="flex min-h-11 items-center px-3 text-ink-2 hover:text-ink">{label}</a>)}</nav>
           <button type="button" lang={language === "bn" ? "en" : "bn"} className="min-h-11 px-2 text-ink-2 hover:text-ink" onClick={() => setLanguage(language === "bn" ? "en" : "bn")}>{c.other}</button>
           {!member && <Link href="/login" className="flex min-h-11 items-center px-2 font-medium">{c.nav.login}</Link>}
-          <Link href={href} className="hidden min-h-11 items-center rounded-md bg-green px-4 font-semibold text-sheet hover:bg-green-deep sm:flex">{start}</Link>
+          <Link href={href} className="hidden min-h-11 items-center rounded-md bg-brand px-4 font-semibold text-on-brand hover:bg-brand-hover sm:flex">{start}</Link>
         </div>
       </header>
 
@@ -56,7 +56,7 @@ export function Landing() {
           <div className="wrap">
             <div className="grid gap-4 border-t border-line-strong pt-12 lg:grid-cols-2 lg:gap-16 lg:pt-20"><h2 className="title">{c.real.title}</h2><div className="lg:self-end">
               <p className="lead">{c.real.body}</p>
-              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2"><a href={apk} download className="inline-flex min-h-13 items-center gap-2 rounded-md bg-green px-6 text-lg font-semibold text-page hover:bg-green-deep"><Download size={20} aria-hidden /> {c.real.app}</a><p className="max-w-72 text-ink-2">{c.real.appNote}</p></div>
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2"><a href={apk} download className="inline-flex min-h-13 items-center gap-2 rounded-md bg-brand px-6 text-lg font-semibold text-on-brand hover:bg-brand-hover"><Download size={20} aria-hidden /> {c.real.app}</a><p className="max-w-72 text-ink-2">{c.real.appNote}</p></div>
             </div></div>
             <figure className="mt-12">
               <div className="screens">
@@ -97,7 +97,7 @@ export function Landing() {
         <section className="cloth py-18 lg:py-36">
           <div className="wrap">
             <h2 className="title mb-12">{c.promise.title}</h2>
-            <ul className="grid gap-x-16 lg:grid-cols-2">{c.promise.rows.map(([title, body]) => <li key={title} className="border-t border-white/35 py-7"><h3 className="text-2xl leading-snug font-bold">{title}</h3><p className="mt-2 max-w-prose text-lg text-white/85">{body}</p></li>)}</ul>
+            <ul className="grid gap-x-16 lg:grid-cols-2">{c.promise.rows.map(([title, body]) => <li key={title} className="border-t border-on-brand/30 py-7"><h3 className="text-2xl leading-snug font-bold">{title}</h3><p className="mt-2 max-w-prose text-lg text-on-brand">{body}</p></li>)}</ul>
           </div>
         </section>
 
@@ -118,7 +118,7 @@ export function Landing() {
         </section>
 
         <section className="cloth py-24 lg:py-40">
-          <div className="wrap"><h2 className="headline max-w-5xl">{c.end.title}</h2><p className="mt-6 text-xl text-white/85">{c.end.body}</p><Link href={href} className="mt-8 inline-flex min-h-14 items-center rounded-md bg-white px-8 text-xl font-bold text-green-deep hover:bg-green-soft">{start}</Link></div>
+          <div className="wrap"><h2 className="headline max-w-5xl">{c.end.title}</h2><p className="mt-6 text-xl text-on-brand">{c.end.body}</p><Link href={href} className="mt-8 inline-flex min-h-14 items-center rounded-md bg-on-brand px-8 text-xl font-bold text-white hover:bg-ink-2">{start}</Link></div>
         </section>
       </main>
 

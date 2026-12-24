@@ -67,8 +67,8 @@ function Purchase({ c }: { c: Copy["day"]["purchase"] }) {
       <Line label={c.item} value={money("3600")} />
       <Line label={c.paid} value={money("2000")} />
       <Line label={c.due} value={money("1600")} className="text-khata" />
-      <div className="border-t border-line-strong bg-green-soft px-5 py-4">
-        <p className="flex items-baseline justify-between gap-4"><span className="font-semibold">{c.average}</span><span className="num text-3xl font-extrabold text-green-deep">{money("70.50")}</span></p>
+      <div className="border-t border-line-strong bg-brand-soft px-5 py-4">
+        <p className="flex items-baseline justify-between gap-4"><span className="font-semibold">{c.average}</span><span className="num text-3xl font-extrabold text-brand-ink">{money("70.50")}</span></p>
         <p className="mt-1 text-ink-2">{c.old}. {c.now}.</p>
       </div>
     </Sheet>
@@ -103,7 +103,7 @@ function Offline({ c }: { c: Copy["day"]["offline"] }) {
             </li>
           ))}
         </ul>
-        <div className="p-3"><button type="button" onClick={sell} className="min-h-12 w-full rounded-md bg-green font-semibold text-sheet hover:bg-green-deep">{c.sell}</button></div>
+        <div className="p-3"><button type="button" onClick={sell} className="min-h-12 w-full rounded-md bg-brand font-semibold text-on-brand hover:bg-brand-hover">{c.sell}</button></div>
       </Sheet>
       <p role="status" className="mt-3 text-ink-2">{online ? c.done : c.hint}</p>
     </div>

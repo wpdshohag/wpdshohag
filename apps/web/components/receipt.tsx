@@ -82,7 +82,7 @@ export function Receipt() {
           </section>
         )}
       </div>
-      <article className="receipt mx-4 max-w-sm border border-line-strong bg-white px-5 py-6 text-[#14201a] lg:mx-8">
+      <article className="receipt mx-4 max-w-sm border border-line-strong bg-white px-5 py-6 text-[#17191c] lg:mx-8">
         <header className="text-center">
           <h2 className="text-xl font-bold">{sale.shop.name}</h2>
           {sale.shop.branch && <p className="font-medium">{sale.shop.branch}</p>}

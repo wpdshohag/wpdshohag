@@ -67,7 +67,7 @@ export function AssistantView() {
         {mine.map((question) => (
           <li key={question.key}>
             <h2><button type="button" aria-expanded={open === question} onClick={() => setOpen(open === question ? null : question)} className="flex min-h-13 w-full items-center justify-between gap-4 px-4 text-left text-lg font-medium hover:bg-sunk lg:px-8">
-              {t(`ask.${question.key}` as StringKey)}<span aria-hidden className="text-2xl leading-none text-green">{open === question ? "−" : "+"}</span>
+              {t(`ask.${question.key}` as StringKey)}<span aria-hidden className="text-2xl leading-none text-brand-ink">{open === question ? "−" : "+"}</span>
             </button></h2>
             {open === question && <Answer question={question} scope={scope} />}
           </li>
@@ -99,7 +99,7 @@ function Answer({ question, scope }: { question: Ready; scope: Scope }) {
           ))}
         </dl>
       )}
-      {lines.length > shown.length && <button type="button" onClick={() => setAll(true)} className="min-h-10 font-medium text-green underline underline-offset-4">{t("ask.more", { count: lines.length - shown.length })}</button>}
+      {lines.length > shown.length && <button type="button" onClick={() => setAll(true)} className="min-h-10 font-medium text-brand-ink underline underline-offset-4">{t("ask.more", { count: lines.length - shown.length })}</button>}
     </div>
   );
 }
@@ -161,7 +161,7 @@ function Chat({ state }: { state: State }) {
       </div>
       <div aria-live="polite" className="bg-sheet">{now.map(block)}</div>
       {before.length > 0 && <details className="mt-4 border-y border-line bg-sheet"><summary className="min-h-12 px-4 py-3 font-medium lg:px-8">{t("ask.before")}</summary>{before.map(block)}</details>}
-      <p className="max-w-prose px-4 pt-5 text-sm text-ink-2 lg:px-8">{t("ask.note")} {can("manage_shop") && <button type="button" className="font-medium text-green underline underline-offset-4" disabled={off.isPending} onClick={() => off.mutate()}>{t("ask.off")}</button>}</p>
+      <p className="max-w-prose px-4 pt-5 text-sm text-ink-2 lg:px-8">{t("ask.note")} {can("manage_shop") && <button type="button" className="font-medium text-brand-ink underline underline-offset-4" disabled={off.isPending} onClick={() => off.mutate()}>{t("ask.off")}</button>}</p>
     </section>
   );
 }

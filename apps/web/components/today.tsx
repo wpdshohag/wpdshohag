@@ -131,7 +131,7 @@ function SetupSteps() {
           <li key={step.href} className="border-b border-line last:border-0">
             {step.done
               ? <span className="flex min-h-12 items-center gap-3 text-ink-3"><Check size={18} className="text-green" aria-hidden /><span className="line-through">{step.label}</span></span>
-              : <Link href={step.href} className={clsx("flex min-h-12 items-center justify-between gap-3 hover:bg-sunk", index === next && "font-semibold text-green-deep")}><span className="pl-[1.875rem]">{step.label}</span><ChevronRight size={18} aria-hidden /></Link>}
+              : <Link href={step.href} className={clsx("flex min-h-12 items-center justify-between gap-3 hover:bg-sunk", index === next && "font-semibold text-brand-ink")}><span className="pl-[1.875rem]">{step.label}</span><ChevronRight size={18} aria-hidden /></Link>}
           </li>
         ))}
       </ol>
@@ -145,7 +145,7 @@ function Section({ title, href, children }: { title: string; href?: string; chil
     <section className="pt-7">
       <div className="flex items-baseline justify-between px-4 pb-2 lg:px-8 xl:[aside_&]:px-5">
         <h2 className="text-lg font-semibold">{title}</h2>
-        {href && <Link href={href} className="py-1 text-green underline underline-offset-4">{t("home.view_all")}</Link>}
+        {href && <Link href={href} className="py-1 text-brand-ink underline underline-offset-4">{t("home.view_all")}</Link>}
       </div>
       <div className="border-y border-line bg-sheet">{children}</div>
     </section>

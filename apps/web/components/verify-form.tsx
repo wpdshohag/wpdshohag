@@ -63,7 +63,7 @@ export function VerifyForm({ purpose }: { purpose: "register" | "reset" }) {
           <Button look="quiet" onClick={() => { setStep("phone"); setTestCode(null); finish.reset(); send.reset(); }}>{t("auth.change_phone")}</Button>
         </form>
       )}
-      <p className="pt-6 text-ink-2">{t("auth.have")} <Link href="/login" className="font-medium text-green underline underline-offset-4">{t("auth.login")}</Link></p>
+      <p className="pt-6 text-ink-2">{t("auth.have")} <Link href="/login" className="font-medium text-brand-ink underline underline-offset-4">{t("auth.login")}</Link></p>
     </>
   );
 }

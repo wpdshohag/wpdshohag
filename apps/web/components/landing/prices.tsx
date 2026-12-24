@@ -35,7 +35,7 @@ export function Prices({ c, start, href }: { c: Copy["price"]; start: string; hr
             <h3 className="text-xl font-semibold">{language === "bn" ? plan.name_bn : plan.name_en}</h3>
             <p className="mt-1 mb-4"><span className="num text-5xl font-extrabold">{money(plan.monthly_price)}</span>{!isZero(plan.monthly_price) && <span className="text-ink-2"> {c.month}</span>}</p>
             <dl className="max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-6">{rows.map(([label, value]) => <div key={label} className="flex justify-between gap-3 border-t border-line py-2"><dt className="text-ink-2">{label}</dt><dd className="num font-medium">{value(plan)}</dd></div>)}</dl>
-            <p className="border-t border-line pt-2 text-green empty:hidden sm:min-h-6">{plan.features.includes("auto_reminders") && c.reminders}</p>
+            <p className="border-t border-line pt-2 text-brand-ink empty:hidden sm:min-h-6">{plan.features.includes("auto_reminders") && c.reminders}</p>
           </li>
         ))}
       </ul>

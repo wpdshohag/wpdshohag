@@ -38,7 +38,7 @@ export function ShopBooks() {
       </Part>
       <Part title={t("books.restore")} lead={t("books.restore.lead")}>
         <ErrorNote error={pick.error} />
-        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-line-strong bg-sheet px-4 font-medium hover:bg-sunk has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-green">
+        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-line-strong bg-sheet px-4 font-medium hover:bg-sunk has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
           {t("books.restore.pick")}
           <input type="file" className="sr-only" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) pick.mutate(file); }} />
         </label>
@@ -114,7 +114,7 @@ function Confirm({ step, onClose }: { step: Step; onClose: () => void }) {
         )}
         <p>{t(`books.${step.kind}.what`)}</p>
         <p className="text-ink-2">{t("books.safe")}</p>
-        {step.kind === "reset" && <button type="button" disabled={backup.isPending} className="min-h-11 font-medium text-green underline underline-offset-4 disabled:opacity-50" onClick={() => backup.mutate()}>{t(backup.isPending ? "books.backup.busy" : "books.backup.first")}</button>}
+        {step.kind === "reset" && <button type="button" disabled={backup.isPending} className="min-h-11 font-medium text-brand-ink underline underline-offset-4 disabled:opacity-50" onClick={() => backup.mutate()}>{t(backup.isPending ? "books.backup.busy" : "books.backup.first")}</button>}
         <ErrorNote error={backup.error} />
         {unsent > 0 ? (
           <p className="rounded-md bg-amber-soft px-3 py-2 font-medium text-amber">{t("books.unsent", { count: unsent })} <Link href="/waiting" className="underline underline-offset-4">{t("home.view_all")}</Link></p>

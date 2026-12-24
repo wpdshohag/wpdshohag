@@ -32,14 +32,14 @@ export default function InstalmentsPage() {
                 <Button look="primary" onClick={() => setOpen(plan)}>{t("plan.collect")}</Button>
               </div>
               <details className="mt-1">
-                <summary className="min-h-9 py-1 text-green">{t("receipt.number")} {plan.number}</summary>
+                <summary className="min-h-9 py-1 text-brand-ink">{t("receipt.number")} {plan.number}</summary>
                 <ol className="max-w-lg divide-y divide-line">
                   {plan.schedule.map((part) => {
                     const settled = paisa(part.paid) >= paisa(part.amount);
                     return <li key={part.position} className={clsx("num flex justify-between gap-4 py-1.5", settled && "text-ink-3")}><span>{t("plan.part", { number: part.position })}, {fullDay(part.due_on)}{!isZero(part.paid) && `, ${settled ? t("plan.paid") : t("plan.partly", { amount: money(part.paid) })}`}</span><span className={clsx(settled && "line-through")}>{money(part.amount)}</span></li>;
                   })}
                 </ol>
-                <Link href={`/sales/view?id=${plan.sale_id}`} className="inline-flex min-h-10 items-center text-green underline underline-offset-4">{t("pos.receipt")}</Link>
+                <Link href={`/sales/view?id=${plan.sale_id}`} className="inline-flex min-h-10 items-center text-brand-ink underline underline-offset-4">{t("pos.receipt")}</Link>
               </details>
             </li>
           ))}

@@ -14,7 +14,7 @@ export function PasswordField({ value, onChange, autoComplete, hint, error, labe
       {(props) => (
         <div className="relative">
           <input {...props} required type={visible ? "text" : "password"} autoComplete={autoComplete} className={`${inputClass} pr-20`} value={value} onChange={(e) => onChange(e.target.value)} />
-          <button type="button" className="absolute inset-y-0 right-0 px-3 font-medium text-green" onClick={() => setVisible(!visible)}>{t(visible ? "common.hide" : "common.show")}</button>
+          <button type="button" className="absolute inset-y-0 right-0 px-3 font-medium text-brand-ink" onClick={() => setVisible(!visible)}>{t(visible ? "common.hide" : "common.show")}</button>
         </div>
       )}
     </Field>

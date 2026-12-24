@@ -45,7 +45,7 @@ export function Contact({ shop, wide }: { shop: Pick<AdminShop, "name" | "owner"
     trial_ending: w(`${shop.name}-এর ফ্রি ট্রায়াল ${date} শেষ হবে। কেমন লাগছে? কোথাও আটকালে জানান, দেখিয়ে দেব।`, `The free trial of ${shop.name} ends on ${date}. How is it going? Tell us if anything is unclear.`),
     quiet: w(`${shop.name}-এর হিসাব কয়েক দিন ধরে লেখা হয়নি। কোথাও অসুবিধা হচ্ছে কি? জানালে সাহায্য করব।`, `${shop.name} has not been opened for some days. Is something in the way? We are glad to help.`),
   }[shop.care.reason] : "";
-  const look = clsx("inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md border border-line-strong bg-sheet font-medium hover:bg-green-soft", wide && "px-4");
+  const look = clsx("inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md border border-line-strong bg-sheet font-medium hover:bg-brand-soft", wide && "px-4");
   return (
     <span className="flex shrink-0 gap-2" lang={language}>
       <a className={look} href={`tel:${phone}`} aria-label={w(`${name}-কে ফোন করুন`, `Call ${name}`)} title={phone}><Phone size={18} strokeWidth={1.9} aria-hidden />{wide && w("ফোন", "Call")}</a>

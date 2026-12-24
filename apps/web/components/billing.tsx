@@ -80,8 +80,8 @@ export function Billing() {
           <thead className="border-b border-line-strong text-sm text-ink-2"><tr><th className="py-2 pl-8 text-left font-medium">{t("sub.plan")}</th><th className="px-3 text-right font-medium">{t("sub.month")}</th><th className="px-3 text-right font-medium">{t("sub.products")}</th><th className="px-3 text-right font-medium">{t("sub.staff")}</th><th className="px-3 text-right font-medium">{t("sub.branches")}</th><th className="px-3 text-right font-medium">SMS</th>{assistant && <th className="px-3 text-right font-medium">{t("sub.questions")}</th>}<th className="pr-8" /></tr></thead>
           <tbody className="divide-y divide-line">
             {plans.map((offer) => (
-              <tr key={offer.id} className={offer.id === current.plan ? "bg-green-soft" : undefined}>
-                <th scope="row" className="py-3 pl-8 text-left text-lg font-semibold">{name(offer)} {offer.id === current.plan && <Tag tone="green">{t("sub.current")}</Tag>}{offer.features.includes("auto_reminders") && <span className="block text-sm font-normal text-ink-2">{t("sub.auto_reminders")}</span>}</th>
+              <tr key={offer.id} className={offer.id === current.plan ? "bg-brand-soft" : undefined}>
+                <th scope="row" className="py-3 pl-8 text-left text-lg font-semibold">{name(offer)} {offer.id === current.plan && <Tag tone="brand">{t("sub.current")}</Tag>}{offer.features.includes("auto_reminders") && <span className="block text-sm font-normal text-ink-2">{t("sub.auto_reminders")}</span>}</th>
                 <td className={clsx(cell, "text-lg font-semibold")}>{money(offer.monthly_price)}</td><td className={cell}>{amount(offer.max_products)}</td><td className={cell}>{amount(offer.max_staff)}</td><td className={cell}>{amount(offer.max_branches)}</td><td className={cell}>{count(offer.monthly_sms)}</td>{assistant && <td className={cell}>{count(offer.monthly_questions)}</td>}
                 <td className="py-2 pr-8 text-right">{!isZero(offer.monthly_price) && <Buy {...{ offer, current, name, onClick: () => setBuying(offer) }} />}</td>
               </tr>
@@ -90,8 +90,8 @@ export function Billing() {
         </table>
         <ul className="divide-y divide-line md:hidden">
           {plans.map((offer) => (
-            <li key={offer.id} className={clsx("px-4 py-4", offer.id === current.plan && "bg-green-soft")}>
-              <p className="flex items-baseline justify-between gap-3"><span className="text-lg font-semibold">{name(offer)} {offer.id === current.plan && <Tag tone="green">{t("sub.current")}</Tag>}</span><span><span className="num text-xl font-bold">{money(offer.monthly_price)}</span> <span className="text-sm text-ink-2">{t("sub.month")}</span></span></p>
+            <li key={offer.id} className={clsx("px-4 py-4", offer.id === current.plan && "bg-brand-soft")}>
+              <p className="flex items-baseline justify-between gap-3"><span className="text-lg font-semibold">{name(offer)} {offer.id === current.plan && <Tag tone="brand">{t("sub.current")}</Tag>}</span><span><span className="num text-xl font-bold">{money(offer.monthly_price)}</span> <span className="text-sm text-ink-2">{t("sub.month")}</span></span></p>
               <p className="num mt-1 whitespace-normal text-ink-2">{t("sub.products")}: {amount(offer.max_products)}, {t("sub.staff")}: {amount(offer.max_staff)}, {t("sub.branches")}: {amount(offer.max_branches)}, SMS: {t("sub.per_month", { count: offer.monthly_sms })}{assistant && offer.monthly_questions > 0 && `, ${t("sub.questions")}: ${t("sub.per_month", { count: offer.monthly_questions })}`}</p>
               {offer.features.includes("auto_reminders") && <p className="text-ink-2">{t("sub.auto_reminders")}</p>}
               {!isZero(offer.monthly_price) && <div className="mt-3"><Buy {...{ offer, current, name, onClick: () => setBuying(offer) }} /></div>}

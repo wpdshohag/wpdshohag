@@ -13,10 +13,10 @@ import { useTitleSlot } from "./phone-frame";
 
 type ButtonLook = "primary" | "plain" | "danger" | "quiet";
 const looks: Record<ButtonLook, string> = {
-  primary: "bg-green text-sheet hover:bg-green-deep font-semibold",
+  primary: "bg-brand text-on-brand hover:bg-brand-hover font-semibold",
   plain: "border border-line-strong bg-sheet hover:bg-sunk font-medium",
   danger: "bg-khata text-sheet hover:brightness-90 font-semibold",
-  quiet: "text-green hover:bg-green-soft font-medium",
+  quiet: "text-brand-ink hover:bg-brand-soft font-medium",
 };
 export const buttonClass = (look: ButtonLook = "plain", className?: string) =>
   clsx("inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 leading-tight transition-colors disabled:opacity-50", looks[look], className);
@@ -31,7 +31,7 @@ export function Button({ look = "plain", busy, className, children, ...rest }: B
 }
 
 /** A way to a related page, above a list. On a phone it looks like something to tap. */
-export const sideLinkClass = "inline-flex min-h-10 shrink-0 items-center rounded-md bg-sunk px-3 font-medium text-ink lg:bg-transparent lg:px-0 lg:font-normal lg:text-green lg:underline lg:underline-offset-4";
+export const sideLinkClass = "inline-flex min-h-10 shrink-0 items-center rounded-md bg-sunk px-3 font-medium text-ink lg:bg-transparent lg:px-0 lg:font-normal lg:text-brand-ink lg:underline lg:underline-offset-4";
 
 export const inputClass = "min-h-11 w-full rounded-md border border-line-strong bg-sheet px-3 aria-[invalid=true]:border-khata";
 
@@ -94,8 +94,8 @@ export function Choice<T extends string>({ label, value, options, onChange, hide
       <div className={clsx("flex flex-wrap gap-2", hideLabel && "[scrollbar-width:none] max-lg:-m-1 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:p-1")}>
         {options.map((option) => (
           <label key={option.value} className={clsx(
-            "relative inline-flex shrink-0 min-h-11 cursor-pointer items-center rounded-md border px-3.5 font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-green",
-            option.value === value ? "border-green bg-green-soft text-green-deep" : "border-line-strong bg-sheet hover:bg-sunk",
+            "relative inline-flex shrink-0 min-h-11 cursor-pointer items-center rounded-md border px-3.5 font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand",
+            option.value === value ? "border-brand bg-brand-soft text-brand-ink" : "border-line-strong bg-sheet hover:bg-sunk",
           )}>
             <input type="radio" name={name} className="sr-only" checked={option.value === value} onChange={() => onChange(option.value)} />
             {option.label}
@@ -219,10 +219,10 @@ export function Pager({ page, pages, onChange }: { page: number; pages: number; 
   );
 }
 
-export function Tag({ tone = "neutral", children }: { tone?: "neutral" | "khata" | "amber" | "green"; children: ReactNode }) {
+export function Tag({ tone = "neutral", children }: { tone?: "neutral" | "khata" | "amber" | "green" | "brand"; children: ReactNode }) {
   return (
     <span className={clsx("inline-block rounded-sm px-1.5 text-sm leading-6 font-medium whitespace-nowrap", {
-      neutral: "bg-sunk text-ink-2", khata: "bg-khata-soft text-khata", amber: "bg-amber-soft text-amber", green: "bg-green-soft text-green-deep",
+      neutral: "bg-sunk text-ink-2", khata: "bg-khata-soft text-khata", amber: "bg-amber-soft text-amber", green: "bg-green-soft text-green-deep", brand: "bg-brand-soft text-brand-ink",
     }[tone])}>{children}</span>
   );
 }
@@ -250,7 +250,7 @@ export function DateField({ label, value, onChange, days, required }: { required
     <div>
       <TextField optional={!required} required={required} type="date" label={label} value={value} onChange={onChange} />
       <div className="mt-2 flex flex-wrap gap-x-4">
-        {days.map((count) => <button key={count} type="button" className="num min-h-9 text-green underline underline-offset-4" onClick={() => onChange(dhakaDate(count))}>{t("common.in_days", { count })}, {day(dhakaDate(count))}</button>)}
+        {days.map((count) => <button key={count} type="button" className="num min-h-9 text-brand-ink underline underline-offset-4" onClick={() => onChange(dhakaDate(count))}>{t("common.in_days", { count })}, {day(dhakaDate(count))}</button>)}
       </div>
     </div>
   );

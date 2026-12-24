@@ -63,11 +63,11 @@ export function Khata({ c }: { c: Copy["till"] }) {
               const left = p.stock - (books.sold[p.id] ?? 0) - inBill;
               return (
                 <button key={p.id} type="button" disabled={left <= 0} onClick={() => change(p.id, 1)} aria-label={fill(c.add, { name: c.products[p.id] })}
-                  className={clsx("relative px-3 py-3 text-left transition-colors active:bg-green-soft disabled:opacity-50 sm:px-5", index % 3 && "border-l border-line", index > 2 && "border-t border-line", inBill ? "bg-green-soft" : "hover:bg-page")}>
+                  className={clsx("relative px-3 py-3 text-left transition-colors active:bg-brand-soft disabled:opacity-50 sm:px-5", index % 3 && "border-l border-line", index > 2 && "border-t border-line", inBill ? "bg-brand-soft" : "hover:bg-page")}>
                   <span className="block font-medium">{c.products[p.id]}</span>
                   <span className="num block text-xl font-bold">{money(p.price)}</span>
                   <span className="num block text-sm text-ink-2">{fill(c.left, { stock: `${count(left)} ${c.units[p.unit]}` })}</span>
-                  {inBill > 0 && <span className="num absolute top-3 right-3 min-w-6 rounded-sm bg-green px-1.5 text-center text-sm leading-6 font-semibold text-sheet max-sm:top-2 max-sm:right-2">{count(inBill)}</span>}
+                  {inBill > 0 && <span className="num absolute top-3 right-3 min-w-6 rounded-sm bg-brand px-1.5 text-center text-sm leading-6 font-semibold text-on-brand max-sm:top-2 max-sm:right-2">{count(inBill)}</span>}
                 </button>
               );
             })}
@@ -85,7 +85,7 @@ export function Khata({ c }: { c: Copy["till"] }) {
           <div className="px-5 pb-5 sm:px-7">
             <p className="mb-3 flex items-baseline justify-between border-t border-line-strong pt-2"><span className="font-semibold">{c.total}</span><span className="num text-3xl font-extrabold">{money(fromPaisa(total))}</span></p>
             <div className="grid gap-2 sm:grid-cols-2">
-              <button type="button" disabled={!total} onClick={() => sell(false)} className="min-h-12 rounded-md bg-green px-3 font-semibold text-sheet hover:bg-green-deep disabled:opacity-45">{c.cash}</button>
+              <button type="button" disabled={!total} onClick={() => sell(false)} className="min-h-12 rounded-md bg-brand px-3 font-semibold text-on-brand hover:bg-brand-hover disabled:opacity-45">{c.cash}</button>
               <button type="button" disabled={!total} onClick={() => sell(true)} className="min-h-12 rounded-md border border-khata px-3 font-semibold text-khata hover:bg-khata-soft disabled:opacity-45">{c.credit}</button>
             </div>
           </div>

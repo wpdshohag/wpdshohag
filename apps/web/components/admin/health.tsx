@@ -22,7 +22,7 @@ export function Health({ smsThisMonth }: { smsThisMonth: number }) {
   if (!health.data) return <Loading rows={4} />;
   const { sms, database, ...now } = health.data;
   const size = (bytes: number) => (bytes < GB ? `${count(Math.max(1, Math.round(bytes / 1024 ** 2)))} MB` : `${count(Math.round(bytes / GB))} GB`);
-  const settings = <Link href="/admin/settings" className="font-medium text-green underline underline-offset-2">{w("সেটিংস", "Settings")}</Link>;
+  const settings = <Link href="/admin/settings" className="font-medium text-brand-ink underline underline-offset-2">{w("সেটিংস", "Settings")}</Link>;
   const ways: Record<string, string> = { transfer: w("bKash/Nagad-এ পাঠানো", "bKash/Nagad transfer"), sslcommerz: "SSLCommerz" };
 
   const lines: { name: string; bad: boolean; value: string; fix?: ReactNode }[] = [

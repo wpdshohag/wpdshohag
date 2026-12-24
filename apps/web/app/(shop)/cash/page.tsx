@@ -66,7 +66,7 @@ export default function CashPage() {
             {[...data.rows].reverse().map((row) => (
               <tr key={row.id}>
                 <td className="py-2.5 pl-4 lg:pl-8">
-                  {row.sale_id ? <Link className="font-medium text-green underline underline-offset-2" href={`/sales/view?id=${row.sale_id}`}>{label(row)} {row.number}</Link> : <span className="font-medium">{label(row)}</span>}
+                  {row.sale_id ? <Link className="font-medium text-brand-ink underline underline-offset-2" href={`/sales/view?id=${row.sale_id}`}>{label(row)} {row.number}</Link> : <span className="font-medium">{label(row)}</span>}
                   <span className="block text-sm text-ink-2">{[time(row.occurred_at), row.party, row.memo, row.user_name].filter(Boolean).join(", ")}</span>
                 </td>
                 <td className={clsx(cell, "text-green")}>{!isZero(row.received) && money(row.received)}</td>

@@ -66,7 +66,7 @@ function Access({ role, setRole, custom, setCustom, usual }: { role: Role; setRo
         {every.map((permission) => (
           <li key={permission}>
             <label className={clsx("flex min-h-10 items-center gap-2.5", custom && "cursor-pointer", !list.includes(permission) && "text-ink-3")}>
-              <input type="checkbox" className="size-5 shrink-0 accent-green" disabled={!custom} checked={list.includes(permission)}
+              <input type="checkbox" className="size-5 shrink-0 accent-brand" disabled={!custom} checked={list.includes(permission)}
                 onChange={(e) => setCustom(e.target.checked ? [...list, permission] : list.filter((p) => p !== permission))} />
               {t(`can.${permission}` as StringKey)}
             </label>
