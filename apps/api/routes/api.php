@@ -46,7 +46,7 @@ Route::get('plans', [BillingController::class, 'offers'])->middleware('throttle:
 // The phone app asks whether there is a newer one. Some hosts drop the Authorization header, and then no phone stays
 // signed in, so a deploy can ask here whether a token gets through.
 Route::get('app', fn (Request $request) => response()->json(['data' => ['version' => config('dokanos.mobile.version'), 'url' => url(config('dokanos.mobile.file')), 'token_arrives' => $request->bearerToken() !== null,
-    'google' => GoogleSignIn::settings()]]))->middleware('throttle:60,1');
+    'google' => GoogleSignIn::settings()]]))->middleware('throttle:60,1,app'); // A count of its own: limits without a name share one per person.
 
 // Called by the payment company, so no one is signed in. See BillingController::callback.
 Route::post('billing/sslcommerz/{result}', [BillingController::class, 'callback'])->whereIn('result', ['success', 'fail', 'cancel', 'ipn'])->middleware('throttle:120,1');

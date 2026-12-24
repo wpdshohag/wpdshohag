@@ -168,6 +168,15 @@ test('GOO-8: a reset by SMS and a deleted account both cut the Google account of
     expect($user->fresh())->google_id->toBeNull()->google_email->toBeNull();
 });
 
+test('GOO-9: asking whether Google is on uses up none of the tries a person has for other things', function () {
+    $shop = shop();
+    $shop->user->refresh();
+    foreach (range(1, 15) as $_) {
+        $shop->get('app')->assertOk();
+    }
+    $shop->post('auth/change-password', ['current' => 'secret-pass', 'password' => 'another-one'])->assertOk();
+});
+
 test('GOO-9: the platform turns it on with a client ID, and everyone sees that it is on', function () {
     $admin = platformAdmin();
     $admin('PUT', 'settings/google', ['client_id' => 'GOCSPX-a-secret', 'android' => false])->assertStatus(422);

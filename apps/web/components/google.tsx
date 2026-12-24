@@ -31,7 +31,13 @@ const load = () => (loading ??= new Promise<void>((resolve, reject) => {
   document.head.append(script);
 }));
 
-const useGoogle = () => useQuery({ queryKey: ["app"], staleTime: Infinity, retry: false, queryFn: () => api<{ data: AppInfo }>("GET", "app").then((r) => r.data.google) }).data ?? null;
+/** Asked without cookies. An answer with a new session could otherwise cross the one that a login is just getting. */
+async function appInfo(): Promise<AppInfo> {
+  const response = await fetch("/api/v1/app", { credentials: "omit", headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error(`app: ${response.status}`);
+  return (await response.json()).data;
+}
+const useGoogle = () => useQuery({ queryKey: ["app"], staleTime: Infinity, retry: false, queryFn: appInfo }).data?.google ?? null;
 /** Google refuses to sign anyone in inside the window of another app, such as our first Android app. */
 const insideApp = () => /; wv\)/.test(navigator.userAgent);
 
