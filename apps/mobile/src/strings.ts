@@ -1,6 +1,5 @@
 /** What only this app says: [Bangla, English]. Everything else comes from apps/web/lib/strings.ts. */
 export const own = {
-  "front.line": ["দোকানের সব হিসাব, এক অ্যাপে", "All your shop's accounts, in one app"],
   "front.ended": ["আগের লগইনটা আর চলছে না। আবার লগইন করুন।", "Your earlier login has ended. Please log in again."],
   "home.baki": ["বাকি জমা", "Collect Baki"],
   "home.sales": ["রসিদ", "Receipts"],

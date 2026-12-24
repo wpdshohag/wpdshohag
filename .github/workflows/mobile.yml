@@ -87,7 +87,8 @@ jobs:
           php artisan migrate --force --quiet
           php artisan tinker --execute 'App\Models\User::create(["name" => "Shamim", "phone" => "01700000001", "password" => "test-pass-1", "language" => "bn", "phone_verified_at" => now()]);'
           php artisan dokanos:demo 01700000001
-          PHP_CLI_SERVER_WORKERS=4 nohup php artisan serve --host 0.0.0.0 > /tmp/server.log 2>&1 &
+          # PHP's own server, as in the website's tests. `artisan serve` reads its log and stops when lines of two workers mix.
+          cd public && PHP_CLI_SERVER_WORKERS=4 nohup php -S 0.0.0.0:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > /tmp/server.log 2>&1 &
         working-directory: apps/api
       - run: |
           curl -fsSL https://github.com/mobile-dev-inc/maestro/releases/latest/download/maestro.zip -o /tmp/maestro.zip
@@ -106,7 +107,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
           script: apps/mobile/e2e/run.sh "$PWD/emulator.apk" "$PWD/shots"
       - if: always()
-        run: tail -50 /tmp/server.log | grep -v "~" || true
+        run: grep -vE "Accepted|Closing" /tmp/server.log | tail -60 || true
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: mobile-screens, path: shots }
