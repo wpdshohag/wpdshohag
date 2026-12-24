@@ -1,6 +1,6 @@
 import X from "lucide-react-native/icons/x";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from "react-native";
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { dhakaDate } from "@web/date";
 import { parseNumber } from "@web/money";
@@ -194,10 +194,20 @@ export function Page({ children, footer, refresh, padded }: { children: ReactNod
     </KeyboardAvoidingView>
   );
 }
+/** An open keyboard covers the phone's own buttons, so no space has to be left for them. */
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(() => Keyboard.isVisible());
+  useEffect(() => {
+    const events = [Keyboard.addListener("keyboardDidShow", () => setOpen(true)), Keyboard.addListener("keyboardDidHide", () => setOpen(false))];
+    return () => events.forEach((event) => event.remove());
+  }, []);
+  return open;
+}
 export function Footer({ children }: { children: ReactNode }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
-  return <View style={{ gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 12, backgroundColor: c.sheet, borderTopWidth: 1, borderColor: c.line }}>{children}</View>;
+  const typing = useKeyboardOpen();
+  return <View style={{ gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: (typing ? 0 : insets.bottom) + 12, backgroundColor: c.sheet, borderTopWidth: 1, borderColor: c.line }}>{children}</View>;
 }
 
 export function SearchBox({ value, onChange, placeholder, onSubmit, style }: { value: string; onChange: (value: string) => void; placeholder: string; onSubmit?: () => void; style?: StyleProp<ViewStyle> }) {
