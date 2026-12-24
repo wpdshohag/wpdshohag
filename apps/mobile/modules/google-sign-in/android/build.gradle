@@ -19,5 +19,6 @@ dependencies {
   implementation 'androidx.credentials:credentials:1.6.0'
   // Phones older than Android 14 ask Google Play services instead of the system.
   implementation 'androidx.credentials:credentials-play-services-auth:1.6.0'
-  implementation 'com.google.android.libraries.identity.googleid:googleid:1.2.1'
+  // Newer ones are compiled with a Kotlin that React Native 0.88 cannot read (2.2).
+  implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
 }
