@@ -1,6 +1,17 @@
 /** Every interface string: [Bangla, English]. */
 export const strings = {
   "app.tagline": ["দোকানের পুরো হিসাব, এক জায়গায়", "Your complete digital shop manager"],
+  "app.get": ["অ্যাপ নামান", "Get the app"], "app.short": ["অ্যাপ", "App"], "app.title": ["ফোনে DokanOS অ্যাপ বসান", "Put the DokanOS app on your phone"],
+  "app.started": ["অ্যাপ নামছে", "The app is downloading"], "app.again": ["না নামলে আবার নামান", "Download again"], "app.file": ["এই কম্পিউটারে APK ফাইল নামান", "Download the APK file here"],
+  "app.code": ["ফোনের ক্যামেরা এই কোডের ওপর ধরুন। Android বা iPhone যেটাই হোক, বাকিটা ফোনেই দেখিয়ে দেবে।", "Point your phone's camera at this code. The phone then shows the rest, on Android and iPhone."], "app.code.label": ["অ্যাপের QR কোড", "QR code for the app"],
+  "app.android.open": ["ডাউনলোড শেষ হলে dokanos.apk ফাইলটা খুলুন।", "When the download ends, open the file dokanos.apk."],
+  "app.android.allow": ["ফোন অনুমতি চাইলে সেটিংস থেকে অনুমতি দিন, তারপর Install চাপুন।", "If the phone asks, allow it in the settings, then tap Install."],
+  "app.android.login": ["অ্যাপ খুলে একই নম্বর দিয়ে লগইন করুন।", "Open the app and log in with the same number."],
+  "app.android.note": ["অ্যাপটা Play Store-এ নেই বলে ফোন অনুমতি চায়। Facebook বা Messenger-এর ভেতর থেকে না নামলে পাতাটা Chrome-এ খুলুন। Android ৮ বা তার পরের ফোনে চলে।", "The phone asks because the app is not on the Play Store. If it does not download inside Facebook or Messenger, open this page in Chrome. For Android 8 and later."],
+  "app.iphone.title": ["iPhone-এ DokanOS বসান", "Put DokanOS on your iPhone"], "app.iphone.open": ["পাতাটা Safari-তে খুলুন।", "Open this page in Safari."],
+  "app.iphone.share": ["শেয়ার চিহ্নে চাপুন। না দেখলে আগে তিন ফোঁটায় চাপুন।", "Tap the share sign. If you do not see it, tap the three dots first."],
+  "app.iphone.add": ["Add to Home Screen, তারপর Add চাপুন।", "Tap Add to Home Screen, then Add."],
+  "app.iphone.why": ["iPhone-এ আলাদা ফাইল নামাতে হয় না। আইকনে চাপলে DokanOS পুরো পর্দায় অ্যাপের মতো খুলবে।", "An iPhone needs no file. The icon opens DokanOS on the full screen, like any app."],
   "nav.home": ["আজকের হিসাব", "Today"], "nav.pos": ["বিক্রি করুন", "New sale"], "nav.sales": ["বিক্রির তালিকা", "Sales"],
   "nav.products": ["পণ্য ও স্টক", "Products & stock"], "nav.customers": ["বাকি খাতা", "Baki khata"], "nav.suppliers": ["মহাজন", "Suppliers"],
   "nav.purchases": ["মাল কেনা", "Purchases"], "nav.expenses": ["খরচ", "Expenses"], "nav.reports": ["লাভ-ক্ষতি", "Profit & loss"],

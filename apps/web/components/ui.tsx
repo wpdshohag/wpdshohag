@@ -124,7 +124,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       className="sheet m-auto max-h-(--sheet) w-full max-w-lg overflow-y-auto overscroll-contain rounded-lg bg-sheet p-0 max-sm:mb-(--keyboard) max-sm:max-w-none max-sm:rounded-b-none">
       <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-sheet py-2 pr-2 pl-5">
         <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
-        <Button look="quiet" onClick={onClose}>{t("common.close")}</Button>
+        <Button look="quiet" className="shrink-0 whitespace-nowrap" onClick={onClose}>{t("common.close")}</Button>
       </div>
       <div className="p-5 max-sm:pb-[calc(1.25rem+var(--bottom))]">{children}</div>
     </dialog>

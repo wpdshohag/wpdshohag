@@ -2,6 +2,7 @@
 
 import { ArrowDown, Download, Plus } from "lucide-react";
 import Link from "next/link";
+import { GetAppButton, useGetApp } from "@/components/get-app";
 import { Logo, Wordmark } from "@/components/logo";
 import { useBelongs } from "@/lib/belongs";
 import { useI18n } from "@/lib/i18n";
@@ -11,15 +12,13 @@ import { Khata } from "./khata";
 import { Prices, useOffers } from "./prices";
 import "./landing.css";
 
-/** Put on the server by deploy/cpanel.sh. */
-const apk = "/dokanos.apk";
-
 /** The public front page. Its colours do not follow dark mode: the page itself goes from morning to night. */
 export function Landing() {
   const { language, setLanguage } = useI18n();
   const c = copy[language];
   const phone = useOffers().data?.support_phone;
   const member = useBelongs();
+  const app = useGetApp();
   const href = member ? "/" : "/signup";
   const start = member ? c.nav.open : c.nav.start;
   const sections = [["#day", c.nav.day], ["#shops", c.nav.shops], ["#price", c.nav.price], ["#questions", c.nav.questions]];
@@ -28,11 +27,13 @@ export function Landing() {
   return (
     <div className="landing bg-page text-ink">
       <header className="sticky top-0 z-20 border-b border-line bg-page">
-        <div className="wrap flex h-16 items-center gap-2 sm:gap-4">
-          <a href="#top" aria-label="DokanOS" className="mr-auto"><Wordmark /></a>
+        <div className="wrap flex h-16 items-center gap-1 sm:gap-4">
+          {/* The narrowest phones keep the mark and leave out the name. */}
+          <a href="#top" aria-label="DokanOS" className="mr-auto max-[359px]:*:text-[0px]"><Wordmark /></a>
           <nav aria-label={c.nav.menu} className="mr-4 hidden gap-1 lg:flex">{sections.map(([to, label]) => <a key={to} href={to} className="flex min-h-11 items-center px-3 text-ink-2 hover:text-ink">{label}</a>)}</nav>
-          <button type="button" lang={language === "bn" ? "en" : "bn"} className="min-h-11 px-2 text-ink-2 hover:text-ink" onClick={() => setLanguage(language === "bn" ? "en" : "bn")}>{c.other}</button>
+          <button type="button" lang={language === "bn" ? "en" : "bn"} className="min-h-11 px-2 text-ink-2 hover:text-ink" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} aria-label={c.other}><span className="sm:hidden">{c.otherShort}</span><span className="max-sm:hidden">{c.other}</span></button>
           {!member && <Link href="/login" className="flex min-h-11 items-center px-2 font-medium">{c.nav.login}</Link>}
+          {app.offered && <GetAppButton link={app.link} className="min-h-11" />}
           <Link href={href} className="hidden min-h-11 items-center rounded-md bg-brand px-4 font-semibold text-on-brand hover:bg-brand-hover sm:flex">{start}</Link>
         </div>
       </header>
@@ -56,7 +57,7 @@ export function Landing() {
           <div className="wrap">
             <div className="grid gap-4 border-t border-line-strong pt-12 lg:grid-cols-2 lg:gap-16 lg:pt-20"><h2 className="title">{c.real.title}</h2><div className="lg:self-end">
               <p className="lead">{c.real.body}</p>
-              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2"><a href={apk} download className="inline-flex min-h-13 items-center gap-2 rounded-md bg-brand px-6 text-lg font-semibold text-on-brand hover:bg-brand-hover"><Download size={20} aria-hidden /> {c.real.app}</a><p className="max-w-72 text-ink-2">{c.real.appNote}</p></div>
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2"><a {...app.link} className="inline-flex min-h-13 items-center gap-2 rounded-md bg-brand px-6 text-lg font-semibold text-on-brand hover:bg-brand-hover"><Download size={20} aria-hidden /> {c.real.app}</a><p className="max-w-72 text-ink-2">{c.real.appNote}</p></div>
             </div></div>
             <figure className="mt-12">
               <div className="screens">
@@ -125,10 +126,11 @@ export function Landing() {
       <footer className="border-t border-line">
         <div className="wrap flex flex-wrap items-center gap-x-8 gap-y-4 py-8 text-ink-2">
           <span className="flex items-center gap-2"><Logo size={22} /> {c.end.made}</span>
-          <nav aria-label={c.nav.menu} className="flex flex-wrap gap-x-5 lg:ml-auto">{sections.map(([to, label]) => <a key={to} href={to} className="flex min-h-11 items-center hover:text-ink">{label}</a>)}<a href={apk} download className="flex min-h-11 items-center hover:text-ink">{c.real.app}</a></nav>
+          <nav aria-label={c.nav.menu} className="flex flex-wrap gap-x-5 lg:ml-auto">{sections.map(([to, label]) => <a key={to} href={to} className="flex min-h-11 items-center hover:text-ink">{label}</a>)}<a {...app.link} className="flex min-h-11 items-center hover:text-ink">{c.real.app}</a></nav>
           {phone && <a href={`tel:${phone}`} className="num flex min-h-11 items-center font-medium text-ink">{c.end.phone}: {phone}</a>}
         </div>
       </footer>
+      {app.sheet}
     </div>
   );
 }
