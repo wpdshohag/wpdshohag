@@ -8,6 +8,7 @@ Many shops share one installation, and each shop sees only its own records.
 | `api` | Laravel 13 REST API (`/api/v1`) on PostgreSQL. It also serves the built interface. |
 | `web` | Next.js 16 interface, exported as static files into `api/public/app`. Installable, and sells without internet. |
 | `android` | [Android app](android/README.md): opens the installed interface full screen. Built in CI. |
+| `mobile` | [Native Android app](mobile/README.md) for selling, Baki and stock, in React Native. It will replace `android`. |
 | `docs` | [Offline sales: the sync protocol](docs/offline-sync.md), [backup, restore and starting again](docs/backup.md) |
 
 ## Run it locally
@@ -41,6 +42,7 @@ For interface work, run `npm run dev` in `apps/web` next to `php artisan serve` 
 |---|---|---|
 | `apps/api: vendor/bin/pest` | Accounting, tenant isolation, permissions, idempotency, parallel sales, returns, cash book, staff, offline sales, import and export, backup, restore and reset, sizes, expiry, serial numbers, instalments, purchase returns, plans and payments, platform panel, SMS, notices, VAT and its forms, branches and transfers, quotations, deliveries, wages, attendance, commission, the assistant | database `dokanos_test` |
 | `apps/web: npm test` | Exact money arithmetic, pasted tables, offline stock and sync rules | |
+| `apps/mobile: npm test` | The bill, sending waiting sales, numbers and dates. CI also drives the app on an Android emulator | |
 | `apps/web: npm run e2e` | A shopkeeper's first day, staff, returns, cash count, sizes, expiry, IMEI, instalments, buying a plan, support, VAT, VAT forms, a second branch, quotation to courier settlement, wages, attendance, commission, backup and reset, ready-made questions, selling without internet and the front page, in a real browser, phone and computer | database `dokanos_e2e` (wiped on each run), a build |
 
 ## How the money stays right

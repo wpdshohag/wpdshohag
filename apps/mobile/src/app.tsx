@@ -17,7 +17,7 @@ import PackageIcon from "lucide-react-native/icons/package";
 import ShoppingBasket from "lucide-react-native/icons/shopping-basket";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import type { StringKey } from "@web/strings";
 import { ApiError, hasToken, onSignedOut } from "./api";
 import { I18nProvider, useI18n } from "./i18n";
@@ -122,41 +122,50 @@ function Main() {
   const { can } = useSession();
   const newer = useNewer();
   const insets = useSafeAreaInsets();
+  const notice = useNotice();
   return (
     <View style={{ flex: 1 }}>
-      <Tab.Navigator screenOptions={{
-        headerShown: false, tabBarActiveTintColor: c.brandInk, tabBarInactiveTintColor: c.ink2, tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 20 }, tabBarHideOnKeyboard: true,
-        tabBarStyle: { backgroundColor: c.sheet, borderTopColor: c.line, elevation: 0, height: 64 + insets.bottom, paddingTop: 6 }, tabBarAllowFontScaling: false,
-        tabBarButton: ({ ref: _, href: __, ...props }) => <Pressable {...props} android_ripple={{ color: c.ripple, borderless: true, radius: 44 }} />,
-      }}>
-        <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarButtonTestID: "tab-Home", title: t("nav.home.short"), tabBarIcon: ({ color }) => <House size={23} color={color} /> }} />
-        {can("collect_due") && <Tab.Screen name="Baki" component={BakiScreen} options={{ tabBarButtonTestID: "tab-Baki", title: t("nav.customers.short"), tabBarIcon: ({ color }) => <BookUser size={23} color={color} /> }} />}
-        {can("sell") && <Tab.Screen name="Sell" component={SellScreen} options={{ tabBarButtonTestID: "tab-Sell", title: t("nav.pos.short"), tabBarIcon: () => <View style={{ backgroundColor: c.brand, borderRadius: 16, width: 56, height: 32, alignItems: "center", justifyContent: "center" }}><ShoppingBasket size={22} color={c.onBrand} /></View> }} />}
-        <Tab.Screen name="Products" component={ProductsScreen} options={{ tabBarButtonTestID: "tab-Products", title: t("nav.products.short"), tabBarIcon: ({ color }) => <PackageIcon size={23} color={color} /> }} />
-        <Tab.Screen name="More" component={MoreScreen} options={{ tabBarButtonTestID: "tab-More", title: t("nav.more"), tabBarBadge: newer ? "" : undefined, tabBarBadgeStyle: { backgroundColor: c.brand, minWidth: 10, maxHeight: 10 }, tabBarIcon: ({ color }) => <Menu size={23} color={color} /> }} />
-      </Tab.Navigator>
-      <OfflineBar />
+      {notice && <NoticeBar {...notice} />}
+      {/* The line takes the place under the clock, so the screens below it need no space there. */}
+      <SafeAreaInsetsContext.Provider value={notice ? { ...insets, top: 0 } : insets}>
+        <Tab.Navigator screenOptions={{
+          headerShown: false, tabBarActiveTintColor: c.brandInk, tabBarInactiveTintColor: c.ink2, tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 20 }, tabBarHideOnKeyboard: true,
+          tabBarStyle: { backgroundColor: c.sheet, borderTopColor: c.line, elevation: 0, height: 64 + insets.bottom, paddingTop: 6 }, tabBarAllowFontScaling: false,
+          tabBarButton: ({ ref: _, href: __, ...props }) => <Pressable {...props} android_ripple={{ color: c.ripple, borderless: true, radius: 44 }} />,
+        }}>
+          <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarButtonTestID: "tab-Home", title: t("nav.home.short"), tabBarIcon: ({ color }) => <House size={23} color={color} /> }} />
+          {can("collect_due") && <Tab.Screen name="Baki" component={BakiScreen} options={{ tabBarButtonTestID: "tab-Baki", title: t("nav.customers.short"), tabBarIcon: ({ color }) => <BookUser size={23} color={color} /> }} />}
+          {can("sell") && <Tab.Screen name="Sell" component={SellScreen} options={{ tabBarButtonTestID: "tab-Sell", title: t("nav.pos.short"), tabBarIcon: () => <View style={{ backgroundColor: c.brand, borderRadius: 16, width: 56, height: 32, alignItems: "center", justifyContent: "center" }}><ShoppingBasket size={22} color={c.onBrand} /></View> }} />}
+          <Tab.Screen name="Products" component={ProductsScreen} options={{ tabBarButtonTestID: "tab-Products", title: t("nav.products.short"), tabBarIcon: ({ color }) => <PackageIcon size={23} color={color} /> }} />
+          <Tab.Screen name="More" component={MoreScreen} options={{ tabBarButtonTestID: "tab-More", title: t("nav.more"), tabBarBadge: newer ? "" : undefined, tabBarBadgeStyle: { backgroundColor: c.brand, minWidth: 10, maxHeight: 10 }, tabBarIcon: ({ color }) => <Menu size={23} color={color} /> }} />
+        </Tab.Navigator>
+      </SafeAreaInsetsContext.Provider>
     </View>
   );
 }
 
-/** One line at the top when the internet is gone, or when a sale on this phone needs attention. */
-function OfflineBar() {
+type Notice = { text: string; bad: boolean };
+/** What to say when the internet is gone, or when a sale on this phone needs attention. */
+function useNotice(): Notice | null {
   const { t } = useI18n();
-  const { c } = useTheme();
-  const { me, can } = useSession();
-  const go = useGo();
-  const insets = useSafeAreaInsets();
+  const { me } = useSession();
   const online = useOnline();
   const mine = useQueue().filter((sale) => sale.userId === me.id);
   const pending = mine.filter((sale) => sale.state === "pending").length;
   const failed = mine.filter((sale) => sale.state === "failed").length;
-  if (online && !pending && !failed) return null;
-  const tone = failed ? "khata" : "amber";
-  const text = failed ? t("offline.failed", { count: failed }) : [!online && t("offline.banner.plain"), pending > 0 && t("offline.waiting", { count: pending })].filter(Boolean).join(" ");
+  if (failed) return { bad: true, text: t("offline.failed", { count: failed }) };
+  if (online && !pending) return null;
+  return { bad: false, text: [!online && t("offline.banner.plain"), pending > 0 && t("offline.waiting", { count: pending })].filter(Boolean).join(" ") };
+}
+
+function NoticeBar({ text, bad }: Notice) {
+  const { c } = useTheme();
+  const { can } = useSession();
+  const go = useGo();
+  const insets = useSafeAreaInsets();
   return (
-    <Pressable accessibilityRole="button" disabled={!can("sell")} onPress={() => go.navigate("Waiting")} style={{ position: "absolute", top: 0, left: 0, right: 0, paddingTop: insets.top, backgroundColor: failed ? c.khataSoft : c.amberSoft }}>
-      <Txt size="small" w="medium" tone={tone} numberOfLines={1} style={{ textAlign: "center", paddingVertical: 5, paddingHorizontal: 12 }}>{text}</Txt>
+    <Pressable accessibilityRole="button" disabled={!can("sell")} onPress={() => go.navigate("Waiting")} style={{ paddingTop: insets.top, backgroundColor: bad ? c.khataSoft : c.amberSoft }}>
+      <Txt size="small" w="medium" tone={bad ? "khata" : "amber"} numberOfLines={1} style={{ textAlign: "center", paddingVertical: 6, paddingHorizontal: 12 }}>{text}</Txt>
     </Pressable>
   );
 }
