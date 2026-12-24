@@ -1,5 +1,5 @@
 import X from "lucide-react-native/icons/x";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { dhakaDate } from "@web/date";
@@ -54,11 +54,16 @@ export function IconButton({ label, children, style, ...rest }: Omit<PressablePr
 }
 
 type InputProps = Omit<TextInputProps, "value" | "onChangeText" | "onChange" | "style"> & { value: string; onChange: (value: string) => void; bad?: boolean; big?: boolean; style?: StyleProp<TextStyle> };
-export function Input({ value, onChange, bad, big, style, onFocus, onBlur, ...rest }: InputProps) {
+/**
+ * `selectTextOnFocus` is done here. React Native's own selects again at the next layout, which can come after the first digit,
+ * and the second digit then replaces the first: 300 becomes 00.
+ */
+export function Input({ value, onChange, bad, big, style, onFocus, onBlur, selectTextOnFocus, ...rest }: InputProps) {
   const { c, isDark } = useTheme();
   const [focused, setFocused] = useState(false);
+  const box = useRef<ComponentRef<typeof TextInput>>(null);
   return (
-    <TextInput {...rest} value={value} onChangeText={onChange} onFocus={(e) => { setFocused(true); onFocus?.(e); }} onBlur={(e) => { setFocused(false); onBlur?.(e); }}
+    <TextInput {...rest} ref={box} value={value} onChangeText={onChange} onFocus={(e) => { setFocused(true); if (selectTextOnFocus && value) box.current?.setSelection?.(0, value.length); onFocus?.(e); }} onBlur={(e) => { setFocused(false); onBlur?.(e); }}
       placeholderTextColor={c.ink3} selectionColor={c.brand} cursorColor={c.brand} keyboardAppearance={isDark ? "dark" : "light"} maxFontSizeMultiplier={1.4}
       style={[styles.input, { backgroundColor: c.sheet, color: c.ink, borderColor: bad ? c.khata : focused ? c.brand : c.lineStrong, fontFamily: fonts[big ? "semibold" : "regular"], fontSize: big ? 26 : 17, minHeight: big ? 60 : 50, minWidth: 0 }, style]} />
   );

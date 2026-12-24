@@ -7,7 +7,8 @@ mkdir -p "$shots" && cd "$shots"
 adb install "$out" || exit 1
 adb shell settings put global hide_error_dialogs 1
 adb logcat -c
-maestro test --format junit --output report.xml "$here/first-day.yaml"; result=$?
+maestro test --format junit --output report.xml --test-output-dir "$shots/run" "$here/first-day.yaml"; result=$?
+find "$HOME/.maestro/tests" -name "*.png" -exec cp {} . \; 2> /dev/null
 adb exec-out screencap -p > last.png
 adb logcat -d -s AndroidRuntime:E ReactNativeJS:V ReactNative:E > log.txt
 # Two sales were made, one of them without internet, and one payment of 300.

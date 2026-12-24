@@ -28,8 +28,11 @@ appId: com.floeb.dokanos.app
 - takeScreenshot: 05-bill
 - tapOn: { id: "take-payment" }
 - waitForAnimationToEnd
-- tapOn: "৳১০০"
+# The box holds the whole amount. Typing replaces it.
+- tapOn: { id: "received" }
+- inputText: "100"
 - takeScreenshot: 06-payment
+- hideKeyboard
 - tapOn: { id: "finish-sale" }
 - extendedWaitUntil: { visible: { id: "new-sale" }, timeout: 20000 }
 - assertVisible: "৳৪৮"
@@ -56,6 +59,7 @@ appId: com.floeb.dokanos.app
 - tapOn: { id: "save-payment" }
 - extendedWaitUntil: { notVisible: { id: "save-payment" }, timeout: 15000 }
 - waitForAnimationToEnd
+- assertVisible: "৳১,৪১৩"
 - takeScreenshot: 12-collected
 - back
 - runFlow: { when: { notVisible: { id: "tab-Products" } }, commands: [back] }
