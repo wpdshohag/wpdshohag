@@ -3,10 +3,16 @@
  * without internet. It never touches /api: shop data is handled by lib/offline.
  */
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 const out = join(import.meta.dirname, "..", "out");
+
+// The barcode reader for phones whose browser has none of its own, such as an iPhone. See components/scanner.tsx.
+const reader = JSON.parse(readFileSync(join(import.meta.dirname, "..", "node_modules/zxing-wasm/package.json"), "utf8"));
+mkdirSync(join(out, "scan"), { recursive: true });
+copyFileSync(join(import.meta.dirname, "..", "node_modules/zxing-wasm/dist/reader/zxing_reader.wasm"), join(out, `scan/zxing_reader-${reader.version}.wasm`));
+
 const files = readdirSync(out, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile())
   .map((entry) => relative(out, join(entry.parentPath, entry.name)).split(sep).join("/"))
@@ -15,6 +21,8 @@ const files = readdirSync(out, { recursive: true, withFileTypes: true })
   .filter((file) => !/^admin[./]/.test(file))
   // Nor do they need the pictures of the front page.
   .filter((file) => !/^(landing\/|welcome[./])/.test(file))
+  // The opening pictures are for iPhones, which fetch them once. The barcode reader is kept after its first use.
+  .filter((file) => !/^(start|scan)\//.test(file))
   .sort();
 
 const hash = createHash("sha256");

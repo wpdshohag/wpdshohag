@@ -13,7 +13,7 @@ import type { StringKey } from "@/lib/strings";
 import { useToast } from "./providers";
 import { useOtherBranches } from "./branches";
 import { ProductLots } from "./lots";
-import { Button, buttonClass, Choice, Dialog, Empty, ErrorNote, inputClass, Loading, LoadError, NumberField, PageHead, Pager, SearchBox, SelectField, Tag, TextField, useFieldError } from "./ui";
+import { Button, buttonClass, Choice, Dialog, Empty, ErrorNote, inputClass, Loading, LoadError, NumberField, PageHead, Pager, SearchBox, SelectField, sideLinkClass, Tag, TextField, useFieldError } from "./ui";
 
 type Filter = "all" | "low" | "inactive";
 const UNITS = ["pc", "kg", "g", "litre", "metre", "packet", "dozen", "box", "sack"] as const;
@@ -42,9 +42,9 @@ export function Products() {
     <>
       <PageHead title={t("nav.products")}>{!blank && add}</PageHead>
       {!blank && (
-        <nav aria-label={t("nav.products")} className="flex flex-wrap gap-x-6 px-4 pb-3 lg:px-8">
+        <nav aria-label={t("nav.products")} className="flex gap-x-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] lg:flex-wrap lg:gap-x-6 lg:px-8">
           {([["/products/expiry", "expiry.title"], ["/products/labels", "label.title"], ...(can("sell") ? [["/products/serials", "serial.title"] as const] : []), ...(several && can("adjust_stock") ? [["/transfers", "transfer.title"] as const] : [])] as const)
-            .map(([href, label]) => <Link key={href} href={href} className="flex min-h-10 items-center text-green underline underline-offset-4">{t(label)}</Link>)}
+            .map(([href, label]) => <Link key={href} href={href} className={sideLinkClass}>{t(label)}</Link>)}
         </nav>
       )}
       {list.error ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : blank ? (

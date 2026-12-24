@@ -109,11 +109,11 @@ function Till({ start }: { start?: Start }) {
       <section aria-label={t("pos.cart")} className="hidden min-h-0 flex-col border-l border-line bg-sheet lg:flex">{bill}</section>
 
       {cart.length > 0 && (
-        <button type="button" onClick={() => setStage("bill")} className="fixed inset-x-3 bottom-[calc(4.1rem+env(safe-area-inset-bottom))] z-20 flex min-h-14 items-center justify-between rounded-md bg-green px-4 text-lg font-semibold text-sheet lg:hidden">
+        <button type="button" onClick={() => setStage("bill")} className="tabs fixed inset-x-3 bottom-[calc(4.1rem+var(--bottom))] z-20 flex min-h-14 items-center justify-between rounded-md bg-green px-4 text-lg font-semibold text-sheet lg:hidden">
           <span>{t("pos.cart")}, {t("pos.items", { count: cart.length })}</span><span className="num">{money(fromPaisa(total < 0n ? 0n : total))}</span>
         </button>
       )}
-      {stage === "bill" && <Dialog title={t("pos.cart")} onClose={() => setStage("pick")}><div className="-m-5 flex max-h-[calc(92dvh-3.8rem)] flex-col">{bill}</div></Dialog>}
+      {stage === "bill" && <Dialog title={t("pos.cart")} onClose={() => setStage("pick")}><div className="-m-5 flex max-h-[calc(var(--sheet)-3.8rem)] flex-col">{bill}</div></Dialog>}
       {stage === "pay" && (
         <Payment {...{ total, customer, setCustomer, clientId, cart }} quoteId={quote?.id} discount={discountValue ?? "0"} onClose={() => setStage("pick")}
           onPriceChange={(id, price) => setCart((lines) => lines.map((l) => (l.product.id === id ? { ...l, product: { ...l.product, sale_price: price } } : l)))}
@@ -196,7 +196,7 @@ function Picker({ onPick, cart, onMissing, onType }: { onPick: (product: Product
           <SearchBox value={search} onChange={setSearch} placeholder={t("pos.search")} />
         </form>
         {mayScan && <Button aria-label={t("pos.scan")} title={t("pos.scan")} className="min-h-12 px-3" onClick={() => setScanning(true)}><ScanBarcode size={22} aria-hidden /></Button>}
-        <Button className="min-h-12 px-3" onClick={onType}>{t("pos.amount")}</Button>
+        <Button aria-label={t("pos.amount")} className="min-h-12 shrink-0 px-3" onClick={onType}><span className="sm:hidden">{t("pos.amount.short")}</span><span className="max-sm:hidden">{t("pos.amount")}</span></Button>
         </div>
         {!!categories.data?.length && (
           <div className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none]">

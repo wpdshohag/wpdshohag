@@ -40,6 +40,17 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== location.origin || /^\/(api|sanctum|up)(\/|$)/.test(url.pathname)) return;
+  // Large, and needed only by phones without a barcode reader of their own: kept from the first time it is used.
+  if (url.pathname.startsWith("/app/scan/")) {
+    event.respondWith((async () => {
+      const copy = await kept(url.pathname);
+      if (copy) return copy;
+      const answer = await fetch(request);
+      if (answer.ok) await (await caches.open(NAME)).put(url.pathname, answer.clone());
+      return answer;
+    })());
+    return;
+  }
   if (url.pathname.startsWith("/app/")) {
     event.respondWith(kept(url.pathname).then((copy) => copy || fetch(request)));
     return;

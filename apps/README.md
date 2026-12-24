@@ -114,6 +114,7 @@ What staff do there is written to an append-only log. There is no two-factor sig
 - **Own small interface kit on native elements** instead of shadcn/ui, React Hook Form, Zod, Zustand and Recharts. This keeps the download small for low-end phones. The server validates every field.
 - **Staff get an account from the owner** with a first password they must replace, so it also works without an SMS provider. A person who already has an account gets an invitation to accept instead.
 - **A return is its own document.** It puts goods back at the cost they were sold at and shares the discount, so profit stays right.
+- **On a phone it behaves like an app.** A page below the four tabs shows its name and the way back at the top, pages slide, and the save button of a form stays above the keyboard. iPhones get an opening picture (`apps/web/scripts/draw-start.mjs`) and their own barcode reader, fetched on first use because Safari has none. That reader is WebAssembly, so the security policy allows `wasm-unsafe-eval`.
 - **The app updates itself.** An open page asks for a new version every 15 minutes, and when it is opened again or the internet returns. It then reloads between pages, or where nothing was tapped or typed, so a bill or a form is never lost. The Android app shows the same pages, so it needs no new APK for this.
 - **An offline sale is never refused for a broken rule.** It is recorded and flagged for the owner.
 - **Database queue, cache and sessions** instead of Redis, because the test host has none. Change `QUEUE_CONNECTION` and `CACHE_STORE` to move.

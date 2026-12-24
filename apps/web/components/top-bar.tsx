@@ -3,29 +3,44 @@
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useDeferredValue, useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
 import { isZero } from "@/lib/money";
 import { tillCustomers } from "@/lib/offline/till";
+import { isTab, usePhone } from "@/lib/phone-page";
 import { useSession } from "@/lib/session";
+import { BackButton } from "./phone-frame";
 import { ThemeButton } from "./theme-button";
 import { inputClass } from "./ui";
 
-/** On every page: find a customer on the left, notices and the theme on the right. */
-export function TopBar({ children }: { children: ReactNode }) {
+/**
+ * On every page: find a customer on the left, notices and the theme on the right. On a phone, a page below a tab shows
+ * the way back and its own name there instead, the search opens from its icon, and the notices wait on the tabs.
+ */
+export function TopBar({ children, titleRef }: { children: ReactNode; titleRef: (slot: HTMLElement | null) => void }) {
   const { can } = useSession();
+  const { t } = useI18n();
+  const path = usePathname();
+  const below = usePhone() && !isTab(path);
+  // Moving to another page closes the search.
+  const [searchingOn, setSearchingOn] = useState<string | null>(null);
+  const searching = below && searchingOn === path;
   return (
-    <div className="no-print relative z-20 flex h-14 items-center justify-between gap-1 border-b border-line bg-sheet pr-2 pl-4 lg:sticky lg:top-0 lg:pr-6 lg:pl-8">
-      {can("collect_due") ? <CustomerSearch /> : <span />}
-      <div className="flex shrink-0">{children}<ThemeButton /></div>
+    <div className={clsx("no-print z-20 flex h-14 items-center justify-between gap-1 border-b border-line bg-sheet pr-2 pl-4 lg:sticky lg:top-0 lg:pr-6 lg:pl-8", path === "/pos" ? "relative" : "sticky top-0")}>
+      {below && !searching && <><BackButton /><div ref={titleRef} className="min-w-0 flex-1" /></>}
+      {below && !searching && can("collect_due") && (
+        <button type="button" aria-label={t("customer.search")} onClick={() => setSearchingOn(path)} className="grid size-11 shrink-0 place-items-center rounded-md text-ink-2"><Search size={21} strokeWidth={1.9} aria-hidden /></button>
+      )}
+      {(!below || searching) && (can("collect_due") ? <CustomerSearch focus={searching} onLeave={() => setSearchingOn(null)} /> : <span />)}
+      <div className="flex shrink-0">{!below && children}<ThemeButton /></div>
     </div>
   );
 }
 
 const SHOWN = 7;
 
-function CustomerSearch() {
+function CustomerSearch({ focus, onLeave }: { focus: boolean; onLeave: () => void }) {
   const { t, money, errorText } = useI18n();
   const { place } = useSession();
   const router = useRouter();
@@ -45,6 +60,7 @@ function CustomerSearch() {
     setSearch("");
     setOpen(false);
     (document.activeElement as HTMLElement | null)?.blur();
+    onLeave();
     router.push(`/customers/view?id=${id}`);
   };
   const press = (event: KeyboardEvent) => {
@@ -67,7 +83,7 @@ function CustomerSearch() {
         <Search size={18} strokeWidth={2} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3" />
         <input type="text" role="combobox" enterKeyHint="search" autoComplete="off" aria-label={t("customer.search")} placeholder={t("customer.search")}
           aria-expanded={showing} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={showing && found.length > 0 ? `${listId}-${marked}` : undefined}
-          value={search} onChange={(e) => { setSearch(e.target.value); setMarked(0); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={press}
+          value={search} onChange={(e) => { setSearch(e.target.value); setMarked(0); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => { setOpen(false); if (search === "") onLeave(); }} autoFocus={focus} onKeyDown={press}
           className={clsx(inputClass, "pl-10")} />
       </div>
       {showing && (

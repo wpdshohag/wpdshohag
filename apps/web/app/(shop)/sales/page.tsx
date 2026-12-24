@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useDeferredValue, useState } from "react";
 import { ScopeChoice, type Scope } from "@/components/branches";
-import { buttonClass, Choice, Empty, Loading, LoadError, PageHead, Pager, SearchBox, Tag } from "@/components/ui";
+import { buttonClass, Choice, Empty, Loading, LoadError, PageHead, Pager, SearchBox, sideLinkClass, Tag } from "@/components/ui";
 import { api, type Page, type SaleRow } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { isZero } from "@/lib/money";
@@ -49,9 +49,9 @@ function Sales() {
   return (
     <>
       <PageHead title={t("nav.sales")} />
-      <nav aria-label={t("nav.sales")} className="flex flex-wrap gap-x-6 px-4 pb-3 lg:px-8">
-        <Link href="/quotes" className="flex min-h-10 items-center text-green underline underline-offset-4">{t("quote.title")}</Link>
-        {can("collect_due") && <Link href="/deliveries" className="flex min-h-10 items-center text-green underline underline-offset-4">{t("delivery.title")}</Link>}
+      <nav aria-label={t("nav.sales")} className="flex gap-x-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] lg:flex-wrap lg:gap-x-6 lg:px-8">
+        <Link href="/quotes" className={sideLinkClass}>{t("quote.title")}</Link>
+        {can("collect_due") && <Link href="/deliveries" className={sideLinkClass}>{t("delivery.title")}</Link>}
       </nav>
       <div className="px-4 pb-3 empty:hidden lg:px-8"><ScopeChoice value={scope} onChange={(next) => { setScope(next); setPage(1); }} /></div>
       {list.error ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : blank ? (
