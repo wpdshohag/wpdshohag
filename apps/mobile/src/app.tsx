@@ -128,7 +128,7 @@ function Main() {
       {/* The line takes the place under the clock, so the screens below it need no space there. */}
       <SafeAreaInsetsContext.Provider value={notice ? { ...insets, top: 0 } : insets}>
         <Tab.Navigator screenOptions={{
-          headerShown: false, tabBarActiveTintColor: c.brandInk, tabBarInactiveTintColor: c.ink3, tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 20 }, tabBarHideOnKeyboard: true,
+          headerShown: false, tabBarActiveTintColor: c.brandInk, tabBarInactiveTintColor: c.ink3, tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 20 }, tabBarHideOnKeyboard: true, tabBarLabelPosition: "below-icon",
           tabBarStyle: { backgroundColor: c.sheet, borderTopWidth: 0, elevation: 16, shadowColor: "#000", shadowOpacity: 0.07, shadowRadius: 14, height: 68 + insets.bottom, paddingTop: 7 }, tabBarAllowFontScaling: false,
           tabBarButton: ({ ref: _, href: __, ...props }) => <Pressable {...props} android_ripple={{ color: c.ripple, borderless: true, radius: 44 }} />,
         }}>
