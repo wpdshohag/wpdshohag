@@ -5,11 +5,11 @@ import { startupImages } from "@/lib/startup-images";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "DokanOS",
+  title: "Khatapati",
   description: "দোকানের বিক্রি, স্টক, বাকি আর লাভের হিসাব এক জায়গায়।",
-  icons: { icon: "/app/icon.svg", apple: "/app/icon-192.png" },
+  icons: { icon: "/app/icon.svg", apple: "/app/icon-apple.png" },
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "DokanOS", startupImage: startupImages },
+  appleWebApp: { capable: true, title: "Khatapati", startupImage: startupImages },
   // An iPhone shows the opening picture only when it finds its own older name for this.
   other: { "apple-mobile-web-app-capable": "yes" },
   robots: { index: false },

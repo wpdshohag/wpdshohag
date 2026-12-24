@@ -6,18 +6,19 @@ import { join } from "node:path";
 const open = join(import.meta.dirname, "../public");
 const android = join(import.meta.dirname, "../../android/app/src/main/res/drawable-nodpi/logo.png");
 const svg = readFileSync(join(open, "icon.svg"), "utf8");
-const brand = svg.match(/fill="(#[0-9a-f]{6})"/)[1];
 
 const browser = await chromium.launch();
 /** A maskable icon fills its square, and keeps the drawing in the middle that every phone shows. */
-async function draw(name, size, maskable) {
+async function draw(name, size, ground, share = 100) {
   const page = await browser.newPage({ viewport: { width: size, height: size } });
-  await page.setContent(`<style>body{margin:0;height:100vh;display:grid;place-items:center;${maskable ? `background:${brand}` : ""}}svg{width:${maskable ? 75 : 100}%}</style>${svg}`);
-  await page.screenshot({ path: join(open, name), omitBackground: !maskable });
+  await page.setContent(`<style>body{margin:0;height:100vh;display:grid;place-items:center;${ground ? "background:#fff" : ""}}svg{width:${share}%}</style>${svg}`);
+  await page.screenshot({ path: join(open, name), omitBackground: !ground });
   await page.close();
 }
 await draw("icon-192.png", 192, false);
 await draw("icon-512.png", 512, false);
-await draw("icon-maskable.png", 512, true);
+// An iPhone paints transparent corners black and rounds the picture itself.
+await draw("icon-apple.png", 180, true);
+await draw("icon-maskable.png", 512, true, 80);
 await browser.close();
 copyFileSync(join(open, "icon-maskable.png"), android);

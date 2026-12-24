@@ -42,7 +42,7 @@ final class SmsService
     {
         $this->assertConnected();
         // BulkSMSBD asks for these very words for codes. Other wordings may be held back.
-        $text = "Your DokanOS OTP is {$code}";
+        $text = "Your Khatapati OTP is {$code}";
         $message = TenantContext::asPlatform(fn () => $this->deliver(SmsMessage::create([
             'phone' => $phone, 'purpose' => 'code', 'parts' => self::parts($text), 'status' => 'sending', 'provider' => $this->gateway->name(),
         ]), $text));
@@ -55,7 +55,7 @@ final class SmsService
     public function sendTest(string $phone): SmsMessage
     {
         $this->assertConnected();
-        $text = 'DokanOS test message. SMS is working.';
+        $text = 'Khatapati test message. SMS is working.';
 
         return TenantContext::asPlatform(fn () => $this->deliver(SmsMessage::create([
             'phone' => $phone, 'purpose' => 'test', 'parts' => self::parts($text), 'status' => 'sending', 'provider' => $this->gateway->name(),

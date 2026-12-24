@@ -1,17 +1,17 @@
 /** Every interface string: [Bangla, English]. */
 export const strings = {
-  "app.tagline": ["দোকানের পুরো হিসাব, এক জায়গায়", "Your complete digital shop manager"],
-  "app.get": ["অ্যাপ নামান", "Get the app"], "app.short": ["অ্যাপ", "App"], "app.title": ["ফোনে DokanOS অ্যাপ বসান", "Put the DokanOS app on your phone"],
+  "app.tagline": ["দোকানের সব হিসাব এক জায়গায়", "Your complete digital shop manager"],
+  "app.get": ["অ্যাপ নামান", "Get the app"], "app.short": ["অ্যাপ", "App"], "app.title": ["ফোনে Khatapati অ্যাপ বসান", "Put the Khatapati app on your phone"],
   "app.started": ["অ্যাপ নামছে", "The app is downloading"], "app.again": ["না নামলে আবার নামান", "Download again"], "app.file": ["এই কম্পিউটারে APK ফাইল নামান", "Download the APK file here"],
   "app.code": ["ফোনের ক্যামেরা এই কোডের ওপর ধরুন। Android বা iPhone যেটাই হোক, বাকিটা ফোনেই দেখিয়ে দেবে।", "Point your phone's camera at this code. The phone then shows the rest, on Android and iPhone."], "app.code.label": ["অ্যাপের QR কোড", "QR code for the app"],
-  "app.android.open": ["ডাউনলোড শেষ হলে dokanos.apk ফাইলটা খুলুন।", "When the download ends, open the file dokanos.apk."],
+  "app.android.open": ["ডাউনলোড শেষ হলে khatapati.apk ফাইলটা খুলুন।", "When the download ends, open the file khatapati.apk."],
   "app.android.allow": ["ফোন অনুমতি চাইলে সেটিংস থেকে অনুমতি দিন, তারপর Install চাপুন।", "If the phone asks, allow it in the settings, then tap Install."],
   "app.android.login": ["অ্যাপ খুলে একই নম্বর দিয়ে লগইন করুন।", "Open the app and log in with the same number."],
   "app.android.note": ["অ্যাপটা Play Store-এ নেই বলে ফোন অনুমতি চায়। Facebook বা Messenger-এর ভেতর থেকে না নামলে পাতাটা Chrome-এ খুলুন। Android ৮ বা তার পরের ফোনে চলে।", "The phone asks because the app is not on the Play Store. If it does not download inside Facebook or Messenger, open this page in Chrome. For Android 8 and later."],
-  "app.iphone.title": ["iPhone-এ DokanOS বসান", "Put DokanOS on your iPhone"], "app.iphone.open": ["পাতাটা Safari-তে খুলুন।", "Open this page in Safari."],
+  "app.iphone.title": ["iPhone-এ Khatapati বসান", "Put Khatapati on your iPhone"], "app.iphone.open": ["পাতাটা Safari-তে খুলুন।", "Open this page in Safari."],
   "app.iphone.share": ["শেয়ার চিহ্নে চাপুন। না দেখলে আগে তিন ফোঁটায় চাপুন।", "Tap the share sign. If you do not see it, tap the three dots first."],
   "app.iphone.add": ["Add to Home Screen, তারপর Add চাপুন।", "Tap Add to Home Screen, then Add."],
-  "app.iphone.why": ["iPhone-এ আলাদা ফাইল নামাতে হয় না। আইকনে চাপলে DokanOS পুরো পর্দায় অ্যাপের মতো খুলবে।", "An iPhone needs no file. The icon opens DokanOS on the full screen, like any app."],
+  "app.iphone.why": ["iPhone-এ আলাদা ফাইল নামাতে হয় না। আইকনে চাপলে Khatapati পুরো পর্দায় অ্যাপের মতো খুলবে।", "An iPhone needs no file. The icon opens Khatapati on the full screen, like any app."],
   "nav.home": ["আজকের হিসাব", "Today"], "nav.pos": ["বিক্রি করুন", "New sale"], "nav.sales": ["বিক্রির তালিকা", "Sales"],
   "nav.products": ["পণ্য ও স্টক", "Products & stock"], "nav.customers": ["বাকি খাতা", "Baki khata"], "nav.suppliers": ["মহাজন", "Suppliers"],
   "nav.purchases": ["মাল কেনা", "Purchases"], "nav.expenses": ["খরচ", "Expenses"], "nav.reports": ["লাভ-ক্ষতি", "Profit & loss"],
@@ -30,7 +30,7 @@ export const strings = {
   "method.cash": ["নগদ টাকা", "Cash"], "method.bkash": ["bKash", "bKash"], "method.nagad": ["Nagad", "Nagad"], "method.bank": ["ব্যাংক/কার্ড", "Bank/card"],
   "method.label": ["কীভাবে", "Method"],
 
-  "auth.login": ["লগইন", "Log in"], "auth.login.title": ["দোকানে ঢুকুন", "Log in to your shop"], "auth.password": ["পাসওয়ার্ড", "Password"],
+  "auth.login": ["লগইন", "Log in"], "auth.moved": ["DokanOS-এর নতুন নাম Khatapati, ঠিকানাও নতুন। আপনার দোকানের সব হিসাব ঠিক আছে। আগের নম্বর আর পাসওয়ার্ড দিয়ে একবার লগইন করুন।", "DokanOS is now Khatapati, at a new address. All your shop's records are here. Log in once with the same number and password."], "auth.login.title": ["দোকানে ঢুকুন", "Log in to your shop"], "auth.password": ["পাসওয়ার্ড", "Password"],
   "auth.password.hint": ["কমপক্ষে ৮ অক্ষর", "At least 8 characters"], "auth.forgot": ["পাসওয়ার্ড ভুলে গেছেন?", "Forgot password?"],
   "auth.signup": ["নতুন অ্যাকাউন্ট", "Create account"], "auth.signup.title": ["নতুন অ্যাকাউন্ট খুলুন", "Create your account"],
   "auth.reset.title": ["নতুন পাসওয়ার্ড দিন", "Set a new password"], "auth.new": ["নতুন ব্যবহার করছেন?", "New here?"], "auth.have": ["অ্যাকাউন্ট আছে?", "Have an account?"],
@@ -66,7 +66,7 @@ export const strings = {
   "pos.done": ["বিক্রি হয়ে গেছে", "Sale complete"], "pos.receipt": ["রসিদ দেখুন", "View receipt"], "pos.new": ["নতুন বিক্রি", "New sale"], "pos.clear": ["বিল খালি করুন", "Clear bill"],
   "pos.no_products": ["এখনো কোনো পণ্য নেই", "No products yet"], "pos.no_products.hint": ["বিক্রি শুরু করতে আগে পণ্য যোগ করুন।", "Add a product before you sell."],
   "pos.items": ["{count}টি পণ্য", "{count} items"], "pos.quantity": ["পরিমাণ", "Quantity"], "pos.remove": ["বাদ দিন", "Remove"], "pos.split": ["দুইভাবে টাকা নিন", "Split payment"],
-  "pos.unverified": ["bKash/Nagad পেমেন্ট নিজে মিলিয়ে নিন, DokanOS যাচাই করে না।", "Check bKash/Nagad payments yourself. DokanOS does not verify them."],
+  "pos.unverified": ["bKash/Nagad পেমেন্ট নিজে মিলিয়ে নিন, Khatapati যাচাই করে না।", "Check bKash/Nagad payments yourself. Khatapati does not verify them."],
   "pos.prev_due": ["আগের বাকি", "Previous Baki"], "pos.plus": ["বাড়ান", "Increase"], "pos.minus": ["কমান", "Decrease"], "pos.barcode_missing": ["এই বারকোডের পণ্য নেই", "No product has this barcode"],
 
   "sales.more": ["ও আরও {count}টি", "and {count} more"], "sales.search": ["রসিদ নম্বর বা ক্রেতা", "Receipt number or customer"], "sales.due": ["বাকি আছে", "With Baki"], "sales.reversed": ["বাতিল করা", "Cancelled"],
@@ -248,7 +248,7 @@ export const strings = {
   "error.plan_limit": ["আপনার প্ল্যানে {limit}টির বেশি {what} হয় না।", "Your plan allows {limit} {what}."],
   "error.gateway_unreachable": ["পেমেন্ট সেবা সাড়া দেয়নি। একটু পরে আবার চেষ্টা করুন।", "The payment service did not answer. Try again shortly."], "error.gateway_not_ready": ["এভাবে টাকা দেওয়া এখন বন্ধ।", "This way of paying is closed now."],
   "error.shop_not_blocked": ["আগে দোকানটি বন্ধ করুন, তারপর মুছুন।", "Block the shop first, then erase it."], "error.shop_name_differs": ["দোকানের নাম মিলছে না। পাতাটি আবার খুলে দেখুন।", "The shop has another name now. Reload the page."], "error.payment_open": ["এই দোকানের একটি পেমেন্ট এখনো যাচাই হয়নি। আগে টাকার পাতা থেকে সেটি শেষ করুন।", "A payment of this shop is not settled yet. Finish it on the payments page first."],
-  "error.transaction_used": ["এই Transaction ID আগেই দেওয়া হয়েছে।", "This transaction ID was already given."], "error.shop_blocked": ["দোকানটি DokanOS বন্ধ রেখেছে। আমাদের সাথে যোগাযোগ করুন।", "DokanOS has closed this shop. Contact us."],
+  "error.transaction_used": ["এই Transaction ID আগেই দেওয়া হয়েছে।", "This transaction ID was already given."], "error.shop_blocked": ["দোকানটি Khatapati বন্ধ রেখেছে। আমাদের সাথে যোগাযোগ করুন।", "Khatapati has closed this shop. Contact us."],
   "error.sms_failed": ["SMS যায়নি। WhatsApp বা ফোনের SMS দিয়ে পাঠান।", "The SMS was not sent. Use WhatsApp or your phone."], "error.code_not_sent": ["কোডের SMS যায়নি। নম্বরটা দেখে একটু পরে আবার চেষ্টা করুন।", "The code could not be sent. Check the number and try again in a while."], "error.nothing_to_remind": ["বাকি বা মোবাইল নম্বর নেই।", "There is no due or no number."],
 
   "notice.empty": ["নতুন কোনো খবর নেই", "Nothing new"], "notice.empty.hint": ["স্টক কমলে, মেয়াদ শেষ হলে বা কারও বাকি দেওয়ার দিন এলে এখানে দেখাবে।", "Low stock, expiring goods and promised payments show up here."], "notice.new": ["নতুন", "New"],
@@ -266,7 +266,7 @@ export const strings = {
   "notice.dues_today": ["{count} জনের বাকি দেওয়ার কথা", "{count} customers promised to pay"], "notice.low_stock": ["{count}টি পণ্যের স্টক শেষের দিকে", "{count} products are running low"], "notice.expiring": ["{count}টি মালের মেয়াদ শেষ হচ্ছে বা হয়ে গেছে", "{count} batches expiring soon or expired"],
   "notice.plan_ending": ["{ends_at} আপনার প্ল্যান শেষ হবে", "Your plan ends {ends_at}"], "notice.plan_ended": ["প্ল্যানের মেয়াদ শেষ। বিক্রি আগের মতোই চলবে।", "Your plan has ended. You can go on selling."],
   "notice.payment_received": ["{amount} পেয়েছি। প্ল্যান চলবে {until} পর্যন্ত।", "We received {amount}. Your plan runs until {until}."], "notice.payment_refused": ["{number} বিলের টাকা পাওয়া যায়নি: {note}", "No money found for bill {number}: {note}"],
-  "notice.days_given": ["DokanOS আপনাকে {days} দিন ফ্রি দিয়েছে", "DokanOS gave you {days} free days"], "notice.support_reply": ["আপনার প্রশ্নের উত্তর এসেছে: {subject}", "We answered your question: {subject}"], "notice.sms_used_up": ["এ মাসের SMS শেষ, তাই বাকির তাগাদা আর যাচ্ছে না", "This month's SMS are used up, so reminders have stopped"],
+  "notice.days_given": ["Khatapati আপনাকে {days} দিন ফ্রি দিয়েছে", "Khatapati gave you {days} free days"], "notice.support_reply": ["আপনার প্রশ্নের উত্তর এসেছে: {subject}", "We answered your question: {subject}"], "notice.sms_used_up": ["এ মাসের SMS শেষ, তাই বাকির তাগাদা আর যাচ্ছে না", "This month's SMS are used up, so reminders have stopped"],
 
   "support.lead": ["কিছু না বুঝলে বা কাজ না করলে লিখুন। উত্তর এখানেই আসবে।", "Write to us if something is unclear or does not work. The answer comes here."], "support.call": ["ফোনে কথা বলুন", "Call us"], "support.new": ["প্রশ্ন করুন", "Ask a question"],
   "support.subject": ["কী নিয়ে", "Subject"], "support.body": ["বিস্তারিত লিখুন", "Details"], "support.send": ["পাঠান", "Send"], "support.sent": ["পাঠানো হয়েছে", "Sent"], "support.empty": ["এখনো কিছু জিজ্ঞেস করেননি", "No questions yet"],
@@ -599,7 +599,7 @@ export const strings = {
   "books.title": ["ব্যাকআপ ও রিসেট", "Backup and reset"], "books.from_data": ["পুরো দোকান এক ফাইলে রাখতে ও পরে ফিরিয়ে আনতে:", "To keep the whole shop in one file and bring it back later:"],
   "books.backup": ["ব্যাকআপ রাখুন", "Keep a backup"], "books.backup.lead": ["পণ্য, বিক্রি, বাকি, স্টক, খরচ, ক্যাশ: পুরো দোকান এক ফাইলে। ফাইলে ক্রেতার নাম ও নম্বর থাকে, তাই নিরাপদ জায়গায় রাখুন।", "Products, sales, Baki, stock, expenses and cash: the whole shop in one file. It holds customers' names and numbers, so keep it somewhere safe."],
   "books.backup.do": ["ব্যাকআপ নামান", "Download backup"], "books.backup.busy": ["ফাইল তৈরি হচ্ছে", "Making the file"], "books.backup.first": ["আগে একটি ব্যাকআপ নামিয়ে রাখুন", "Download a backup first"],
-  "books.restore": ["ব্যাকআপ ফিরিয়ে আনুন", "Bring back a backup"], "books.restore.lead": ["DokanOS থেকে নামানো ব্যাকআপ ফাইল দিন। চালু করার আগে দেখিয়ে নেব ফাইলে কী আছে।", "Choose a backup file from DokanOS. You see what is in it before anything changes."], "books.restore.pick": ["ফাইল বাছুন", "Choose file"],
+  "books.restore": ["ব্যাকআপ ফিরিয়ে আনুন", "Bring back a backup"], "books.restore.lead": ["Khatapati থেকে নামানো ব্যাকআপ ফাইল দিন। চালু করার আগে দেখিয়ে নেব ফাইলে কী আছে।", "Choose a backup file from Khatapati. You see what is in it before anything changes."], "books.restore.pick": ["ফাইল বাছুন", "Choose file"],
   "books.restore.title": ["এই ব্যাকআপ চালু করবেন?", "Use this backup?"], "books.restore.what": ["এখনকার হিসাবের জায়গায় এই ফাইলের হিসাব চালু হবে। কর্মচারী ও প্ল্যান এখন যেমন আছে তেমনই থাকবে।", "The records in this file take the place of the ones you use now. Staff and plan stay as they are."], "books.restore.confirm": ["ব্যাকআপ চালু করুন", "Use this backup"], "books.restore.done": ["ব্যাকআপ চালু হয়েছে", "The backup is in use"],
   "books.reset": ["সব রিসেট করুন", "Reset everything"], "books.reset.lead": ["খালি দোকান থেকে নতুন করে শুরু করুন।", "Start again with an empty shop."], "books.reset.do": ["সব রিসেট", "Reset all"],
   "books.reset.title": ["সব নতুন করে শুরু করবেন?", "Start everything again?"], "books.reset.what": ["পণ্য, বিক্রি, বাকি, স্টক, খরচ ও ক্যাশ সব শূন্য থেকে শুরু হবে। দোকানের নাম, শাখা, কর্মচারীর লগইন ও প্ল্যান থাকবে।", "Products, sales, Baki, stock, expenses and cash all start from zero. The shop's name, branches, staff logins and plan stay."], "books.reset.confirm": ["রিসেট করে নতুন শুরু করুন", "Reset and start again"], "books.reset.done": ["নতুন করে শুরু হলো", "You have a fresh start"],
@@ -608,7 +608,7 @@ export const strings = {
   "books.counts": ["{products}টি পণ্য, {customers} জন ক্রেতা, {sales}টি বিক্রি", "{products} products, {customers} customers, {sales} sales"], "books.closed": ["বন্ধ হয়েছে {when}", "Closed {when}"], "books.made": ["ব্যাকআপ নেওয়া হয়েছে {when}", "Backup made {when}"],
   "books.open": ["ফিরে যান", "Go back"], "books.open.title": ["এই হিসাবে ফিরে যাবেন?", "Go back to these records?"], "books.open.what": ["আগের হিসাবটি আবার চালু হবে, যেখানে থেমেছিল সেখান থেকে।", "The earlier records are used again, from where they stopped."], "books.open.confirm": ["আগের হিসাব চালু করুন", "Use the earlier records"], "books.open.done": ["আগের হিসাব চালু হয়েছে", "The earlier records are in use"],
   "books.password": ["নিশ্চিত করতে আপনার পাসওয়ার্ড দিন", "Your password, to confirm"], "books.busy": ["কাজ চলছে, বন্ধ করবেন না", "Working, keep this open"], "books.unsent": ["এই ফোনে {count}টি বিক্রি এখনো জমা হয়নি। আগে সেগুলো জমা দিন।", "{count} sales on this device are not saved yet. Send them first."],
-  "error.backup_unreadable": ["এটি DokanOS-এর ঠিক ব্যাকআপ ফাইল নয়, অথবা ফাইলটি বদলে গেছে বা পুরো নামেনি। আগের হিসাবে কিছু বদলায়নি।", "This is not a DokanOS backup, or the file was changed or cut short. Nothing in your shop has changed."], "error.backup_newer": ["এই ব্যাকআপ DokanOS-এর নতুন সংস্করণের। পাতাটি নতুন করে খুলে আবার চেষ্টা করুন।", "This backup comes from a newer version of DokanOS. Reload and try again."], "error.backup_too_large": ["ফাইলটি পুরো পৌঁছায়নি বা খুব বড়। সাহায্যের জন্য আমাদের লিখুন।", "The file did not arrive whole, or is too large. Write to support."], "error.shop_replaced": ["দোকানের হিসাব নতুন করে শুরু হয়েছে। নতুন হিসাব খুলছে।", "The shop has started again. Opening the new records."],
+  "error.backup_unreadable": ["এটি Khatapati-র ঠিক ব্যাকআপ ফাইল নয়, অথবা ফাইলটি বদলে গেছে বা পুরো নামেনি। আগের হিসাবে কিছু বদলায়নি।", "This is not a Khatapati backup, or the file was changed or cut short. Nothing in your shop has changed."], "error.backup_newer": ["এই ব্যাকআপ Khatapati-র নতুন সংস্করণের। পাতাটি নতুন করে খুলে আবার চেষ্টা করুন।", "This backup comes from a newer version of Khatapati. Reload and try again."], "error.backup_too_large": ["ফাইলটি পুরো পৌঁছায়নি বা খুব বড়। সাহায্যের জন্য আমাদের লিখুন।", "The file did not arrive whole, or is too large. Write to support."], "error.shop_replaced": ["দোকানের হিসাব নতুন করে শুরু হয়েছে। নতুন হিসাব খুলছে।", "The shop has started again. Opening the new records."],
   "act.data.backed_up": ["দোকানের ব্যাকআপ নামিয়েছেন", "Downloaded a backup of the shop"], "act.shop.reset": ["সব রিসেট করে নতুন শুরু করেছেন", "Reset everything and started again"], "act.shop.restored": ["ব্যাকআপ থেকে হিসাব ফিরিয়ে এনেছেন", "Brought the records back from a backup"], "act.shop.reopened": ["আগের হিসাবে ফিরে গেছেন", "Went back to earlier records"],
 } as const satisfies Record<string, readonly [string, string]>;
 

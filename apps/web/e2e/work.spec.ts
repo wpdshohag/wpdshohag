@@ -51,7 +51,7 @@ test("an owner hires a cashier, takes goods back, counts the cash and brings in 
   await expect(page.getByText("১টি যোগ হয়েছে")).toBeVisible();
   const file = page.waitForEvent("download");
   await page.getByRole("listitem").filter({ hasText: "পণ্য ও স্টক" }).getByRole("button").click();
-  expect((await file).suggestedFilename()).toMatch(/^dokanos-products-.*\.csv$/);
+  expect((await file).suggestedFilename()).toMatch(/^khatapati-products-.*\.csv$/);
 
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
   await call(page, "POST", "customers", { name: "রহিমা", phone: "01711111111", opening_balance: "300", due_date: today });
