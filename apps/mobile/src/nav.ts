@@ -9,7 +9,7 @@ export type Screens = {
   Sales: { status?: "review" } | undefined; Sale: { id: string }; Return: { sale: Sale }; CancelSale: { id: string }; Waiting: undefined;
   Customer: { id: string; name: string }; CustomerForm: { party?: Party; name?: string; forBill?: boolean } | undefined; Collect: { party: Party }; Remind: { party: Party };
   Product: { product: Product }; ProductForm: { product?: Product } | undefined; Count: { product: Product };
-  Password: undefined;
+  Password: undefined; DeleteAccount: undefined;
 };
 export type Go = NativeStackNavigationProp<Screens>;
 export const useGo = () => useNavigation<Go>();

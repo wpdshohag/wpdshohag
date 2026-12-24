@@ -1,16 +1,18 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import CloudUpload from "lucide-react-native/icons/cloud-upload";
+import FileLock from "lucide-react-native/icons/file-lock";
 import Globe from "lucide-react-native/icons/globe";
 import KeyRound from "lucide-react-native/icons/key-round";
 import LogOut from "lucide-react-native/icons/log-out";
 import ReceiptText from "lucide-react-native/icons/receipt-text";
+import Trash from "lucide-react-native/icons/trash-2";
 import type { LucideIcon } from "lucide-react-native";
 import { useState } from "react";
 import { Linking, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { StringKey } from "@web/strings";
-import { api, build, isUnreachable, server, setToken, version } from "../api";
+import { api, build, isUnreachable, play, server, setToken, version } from "../api";
 import { useI18n } from "../i18n";
 import { useGo } from "../nav";
 import { useQueue, useSave, useSession } from "../session";
@@ -19,9 +21,9 @@ import { forgetPhone } from "../store";
 import { useTheme } from "../theme";
 import { Avatar, Button, Choice, ErrorNote, Group, IconTile, Note, Page, Row, Tag, Txt, useToast } from "../ui";
 
-/** Without a store, the app itself has to say that there is a newer one. */
+/** Without a store, the app itself has to say that there is a newer one. Google Play does that for its own copy. */
 export const useNewer = () => useQuery({
-  queryKey: ["app"], staleTime: 6 * 3600_000, retry: false,
+  enabled: !play, queryKey: ["app"], staleTime: 6 * 3600_000, retry: false,
   queryFn: () => api<{ data: { version: number; url: string } }>("GET", "app").then(({ data }) => (data.version > build && data.url.startsWith("https://") ? data : null)),
 }).data;
 
@@ -53,16 +55,20 @@ export function MoreScreen() {
         {can("sell") && item(t("nav.sales"), ReceiptText, () => go.navigate("Sales"))}
         {can("sell") && item(t("offline.title"), CloudUpload, () => go.navigate("Waiting"), { note: waiting ? count(waiting) : undefined })}
         {item(t("password.change"), KeyRound, () => go.navigate("Password"))}
-        {item(o("more.web.open"), Globe, () => open(server), { last: true })}
+        {!play && item(o("more.web.open"), Globe, () => open(server))}
+        {item(o("more.privacy"), FileLock, () => open(`${server}/privacy`), { last: true })}
       </Group>
-      <Txt size="small" tone="ink2" style={{ paddingHorizontal: 20, paddingTop: 10 }}>{o("more.web")}</Txt>
+      <Txt size="small" tone="ink2" style={{ paddingHorizontal: 20, paddingTop: 10 }}>{play ? o("more.web.play").replace("{site}", server.replace("https://", "")) : o("more.web")}</Txt>
       <View style={{ paddingHorizontal: 16, paddingVertical: 24, gap: 20 }}>
         {me.shops.length > 1 && <Choice label={o("more.shop")} value={shop.id} onChange={switchShop} options={me.shops.map((s) => ({ value: s.id, label: s.name }))} />}
         {branch && <Choice label={t("branch.open")} value={branch.id} onChange={switchBranch} options={branches.map((b) => ({ value: b.id, label: b.name }))} />}
         <Choice label={t("settings.language")} value={language} onChange={setLanguage} options={[{ value: "bn", label: "বাংলা" }, { value: "en", label: "English" }]} />
         <Choice label={t("settings.theme")} value={choice} onChange={choose} options={[{ value: "light", label: t("settings.light") }, { value: "dark", label: t("settings.dark") }, { value: "phone", label: o("theme.phone") }]} />
       </View>
-      <Group>{item(t("auth.logout"), LogOut, () => setLeaving(true), { last: true, chevron: false })}</Group>
+      <Group>
+        {item(t("auth.logout"), LogOut, () => setLeaving(true), { chevron: false })}
+        {item(t("delete.title"), Trash, () => go.navigate("DeleteAccount"), { last: true })}
+      </Group>
       <Txt size="small" tone="ink3" style={{ textAlign: "center", paddingTop: 18 }}>{o("more.version")} {version}</Txt>
       {leaving && <Logout waiting={waiting} onClose={() => setLeaving(false)} />}
     </Page>

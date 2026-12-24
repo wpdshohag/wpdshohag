@@ -2,21 +2,26 @@ import type { ExpoConfig } from "expo/config";
 
 /** The server the app talks to. A build for testing may name another one, also without HTTPS. */
 const server = process.env.DOKAN_SERVER ?? "https://khatapati.floeb.com";
+/**
+ * "play" builds the app for Google Play. It has an ID of its own, which Play fixes for good at the first upload. Play's rules
+ * also forbid it to bring its own updates, and to open the website, where plans are sold.
+ */
+const play = process.env.DOKAN_STORE === "play";
 /** Raise it for every APK that is given out, together with "mobile.version" in apps/api/config/dokanos.php. */
-const build = 3;
+const build = 4;
 
 const config: ExpoConfig = {
   name: "Khatapati",
   slug: "dokanos",
-  version: "1.2.0",
+  version: "1.3.0",
   orientation: "default",
   icon: "./assets/icon.png",
   userInterfaceStyle: "automatic",
   platforms: ["android", "web"],
-  extra: { server, build },
+  extra: { server, build, play },
   android: {
-    // Its own ID, so it can stand beside the older app until it can do everything that one can.
-    package: "com.floeb.dokanos.app",
+    // The APK from the website keeps its first ID, because phones install an update only over the same one.
+    package: play ? "com.floeb.khatapati" : "com.floeb.dokanos.app",
     versionCode: build,
     adaptiveIcon: { foregroundImage: "./assets/icon.png", backgroundColor: "#ffffff" },
     // Sales and customers stay on the phone. They must not travel in a cloud backup.
@@ -36,8 +41,8 @@ const config: ExpoConfig = {
         minSdkVersion: 26,
         enableMinifyInReleaseBuilds: true,
         enableShrinkResourcesInReleaseBuilds: true,
-        // Compressed libraries make the download much smaller, which matters on mobile data.
-        useLegacyPackaging: true,
+        // Compressed libraries make the APK much smaller, which matters on mobile data. Play compresses the download by itself.
+        useLegacyPackaging: !play,
         usesCleartextTraffic: server.startsWith("http://"),
       },
     }],

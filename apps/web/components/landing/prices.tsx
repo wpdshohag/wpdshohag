@@ -10,7 +10,7 @@ import { isZero } from "@/lib/money";
 import { fill, type Copy } from "./copy";
 
 type Plan = { id: string; name_bn: string; name_en: string; monthly_price: string; max_products: number | null; max_staff: number | null; max_branches: number | null; monthly_sms: number; monthly_questions: number; features: string[] };
-type Offers = { plans: Plan[]; trial_days: number; support_phone: string | null; assistant: boolean };
+type Offers = { plans: Plan[]; trial_days: number; support_phone: string | null; support_email: string | null; assistant: boolean };
 
 /** Staff change prices and limits in the platform panel, so this page always asks for them and never keeps its own. */
 export const useOffers = () => useQuery({ queryKey: ["offers"], staleTime: 300_000, queryFn: () => api<{ data: Offers }>("GET", "plans").then((r) => r.data) });

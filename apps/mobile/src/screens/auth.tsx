@@ -4,17 +4,17 @@ import Eye from "lucide-react-native/icons/eye";
 import EyeOff from "lucide-react-native/icons/eye-off";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState, type ReactNode } from "react";
-import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { BackHandler, KeyboardAvoidingView, Linking, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Me } from "@web/api";
 import { parseNumber, toEnglishDigits } from "@web/money";
 import { shopTypes } from "@web/shop-types";
 import type { StringKey } from "@web/strings";
-import { api, rememberShop, setToken, wasSignedOut } from "../api";
+import { api, rememberShop, server, setToken, wasSignedOut } from "../api";
 import { useI18n } from "../i18n";
 import type { Props } from "../nav";
-import { useSave } from "../session";
-import { rememberMe } from "../store";
+import { useQueue, useSave, useSession } from "../session";
+import { forgetPhone, rememberMe } from "../store";
 import { useTheme } from "../theme";
 import { Button, Choice, ErrorNote, Field, IconButton, Note, NumberField, Page, Txt, useFieldError, useToast } from "../ui";
 import { Awning, Logo } from "../logo";
@@ -103,7 +103,8 @@ function Login({ onSignup, onReset }: { onSignup: () => void; onReset: () => voi
 
 /** Sign-up and password reset: prove the phone number, then set a password. */
 function Verify({ purpose, onLogin }: { purpose: "register" | "reset"; onLogin: () => void }) {
-  const { t, count } = useI18n();
+  const { t, o, count } = useI18n();
+  const toast = useToast();
   const register = purpose === "register";
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [form, setForm] = useState({ phone: "", name: "", code: "", password: "" });
@@ -132,6 +133,7 @@ function Verify({ purpose, onLogin }: { purpose: "register" | "reset"; onLogin: 
           <Field label={t("common.phone")} hint={t("auth.phone.hint")} keyboardType="phone-pad" autoComplete="tel" value={form.phone} onChange={set("phone")} error={sendError("phone")} />
           <ErrorNote error={send.error} />
           <Button large look="primary" label={t("auth.send_code")} busy={send.isPending} disabled={!form.phone.trim()} onPress={() => send.mutate()} />
+          {register && <Txt size="small" tone="ink2" style={{ textAlign: "center" }}>{t("privacy.accept")} <Txt size="small" w="semibold" tone="brandInk" accessibilityRole="link" onPress={() => void Linking.openURL(`${server}/privacy`).catch(() => toast(o("open.failed")))}>{t("privacy.read")}</Txt></Txt>}
         </>
       ) : (
         <>
@@ -215,4 +217,27 @@ export function FirstPasswordScreen() {
 }
 export function PasswordScreen({ navigation }: Props<"Password">) {
   return <Page padded><PasswordForm onDone={() => navigation.goBack()} /></Page>;
+}
+
+/** Google Play asks for this in every app where people sign up. The server waits two weeks, and signing in takes it back. */
+export function DeleteAccountScreen() {
+  const { t } = useI18n();
+  const client = useQueryClient();
+  const toast = useToast();
+  const { me } = useSession();
+  const waiting = useQueue().filter((sale) => sale.userId === me.id && sale.state !== "synced").length;
+  const [password, setPassword] = useState("");
+  const remove = useSave(async () => {
+    await api("POST", "auth/delete", { phone: me.phone, password });
+    await forgetPhone();
+  }, { onSuccess: () => { toast(t("delete.done")); setToken(null); client.clear(); } });
+  if (waiting > 0) return <Page padded><Note>{t("offline.logout", { count: waiting })}</Note></Page>;
+  return (
+    <Page padded>
+      <View style={{ gap: 12 }}>{(["delete.shop", "delete.staff", "delete.wait"] as const).map((key) => <Txt key={key} size="large">{t(key)}</Txt>)}</View>
+      <PasswordField testID="delete-password" value={password} onChange={setPassword} />
+      <ErrorNote error={remove.error} />
+      <Button large look="danger" testID="delete-account" label={t("delete.do")} busy={remove.isPending} disabled={!password} onPress={() => remove.mutate()} />
+    </Page>
+  );
 }

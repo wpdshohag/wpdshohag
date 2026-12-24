@@ -12,7 +12,7 @@ import { parseNumber, trimQuantity } from "@/lib/money";
 import { useSave } from "@/lib/session";
 
 type PlanRow = PlanName & { monthly_price: string; max_products: number | null; max_staff: number | null; max_branches: number | null; monthly_sms: number; monthly_questions: number };
-type Settings = { bkash: string | null; nagad: string | null; support_phone: string | null; sms: SmsAccount; plans: PlanRow[] };
+type Settings = { bkash: string | null; nagad: string | null; support_phone: string | null; support_email: string | null; sms: SmsAccount; plans: PlanRow[] };
 
 export default function AdminSettings() {
   const { w } = useWords();
@@ -39,14 +39,15 @@ export default function AdminSettings() {
 function Numbers({ settings }: { settings: Settings }) {
   const { w } = useWords();
   const toast = useToast();
-  const [form, setForm] = useState({ bkash: settings.bkash ?? "", nagad: settings.nagad ?? "", support_phone: settings.support_phone ?? "" });
-  const save = useSave(() => api("PATCH", "admin/settings", { bkash: form.bkash || null, nagad: form.nagad || null, support_phone: form.support_phone || null }), { onSuccess: () => toast(w("সেভ হয়েছে", "Saved")) });
+  const [form, setForm] = useState({ bkash: settings.bkash ?? "", nagad: settings.nagad ?? "", support_phone: settings.support_phone ?? "", support_email: settings.support_email ?? "" });
+  const save = useSave(() => api("PATCH", "admin/settings", { bkash: form.bkash || null, nagad: form.nagad || null, support_phone: form.support_phone || null, support_email: form.support_email || null }), { onSuccess: () => toast(w("সেভ হয়েছে", "Saved")) });
   const error = useFieldError(save.error);
   const field = (name: keyof typeof form, label: string) => <TextField optional type="tel" label={label} value={form[name]} onChange={(value) => setForm({ ...form, [name]: value })} error={error(name)} />;
   return (
     <form className="space-y-4 [&>*:not(button)]:max-w-md" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <div><h2 className="text-lg font-semibold">{w("টাকা ও যোগাযোগের নম্বর", "Payment and contact numbers")}</h2><p className="text-ink-2">{w("bKash বা Nagad নম্বর দিলে দোকানদার সেখানে টাকা পাঠিয়ে Transaction ID দিতে পারবেন। খালি থাকলে এই পথ বন্ধ।", "With a bKash or Nagad number, shops can send money there and give the transaction ID. Empty closes that way.")}</p></div>
       {field("bkash", "bKash")}{field("nagad", "Nagad")}{field("support_phone", w("সাহায্যের ফোন", "Support phone"))}
+      <TextField optional type="email" label={w("সাহায্যের ইমেইল", "Support email")} hint={w("প্রাইভেসি পলিসির পাতায় সবাই দেখবে।", "Everyone sees it on the privacy page.")} value={form.support_email} onChange={(support_email) => setForm({ ...form, support_email })} error={error("support_email")} />
       <ErrorNote error={save.error} />
       <Button type="submit" look="primary" busy={save.isPending}>{w("সেভ করুন", "Save")}</Button>
     </form>

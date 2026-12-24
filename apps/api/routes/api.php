@@ -35,6 +35,7 @@ Route::prefix('auth')->group(function () {
     Route::post('register', [AuthController::class, 'register'])->middleware('throttle:login');
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
     Route::post('password', [AuthController::class, 'resetPassword'])->middleware('throttle:login');
+    Route::post('delete', [AuthController::class, 'delete'])->middleware('throttle:login');
 });
 
 // Prices for the public front page.

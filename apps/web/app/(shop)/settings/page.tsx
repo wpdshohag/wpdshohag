@@ -49,6 +49,7 @@ export default function SettingsPage() {
           <div className="flex flex-wrap items-center gap-4">
             <Button onClick={() => setChanging(true)}>{t("password.change")}</Button>
             <Button busy={logout.isPending} disabled={unsent > 0} onClick={() => logout.mutate()}>{t("auth.logout")}</Button>
+            <Link href="/delete-account" className="py-2 font-medium text-khata underline underline-offset-4">{t("delete.title")}</Link>
             <Link href="/setup" className="py-2 font-medium text-brand-ink underline underline-offset-4">{t("settings.new_shop")}</Link>
           </div>
         </Group>

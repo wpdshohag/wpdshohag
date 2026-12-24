@@ -15,13 +15,13 @@ class User extends Authenticatable
 
     protected $fillable = ['name', 'phone', 'password', 'language', 'phone_verified_at', 'managed_by', 'must_change_password'];
 
-    protected $attributes = ['managed_by' => null, 'must_change_password' => false];
+    protected $attributes = ['managed_by' => null, 'must_change_password' => false, 'delete_after' => null];
 
     protected $hidden = ['password', 'remember_token'];
 
     protected function casts(): array
     {
-        return ['phone_verified_at' => 'datetime', 'password' => 'hashed', 'must_change_password' => 'boolean'];
+        return ['phone_verified_at' => 'datetime', 'password' => 'hashed', 'must_change_password' => 'boolean', 'delete_after' => 'datetime'];
     }
 
     public function memberships(): HasMany

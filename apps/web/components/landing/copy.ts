@@ -83,7 +83,7 @@ const bn = {
       ["আমার হিসাব কি নিয়ে যেতে পারব?", "যেকোনো দিন। পণ্য, ক্রেতা, বিক্রি, খরচ আলাদা ফাইলে নামে, Excel-এ খোলে।"],
     ],
   },
-  end: { title: "কাল সকালে শাটার তুলুন নতুন খাতা নিয়ে।", body: "পণ্যের নাম আর দাম লিখলেই প্রথম বিক্রি করা যায়।", phone: "কথা বলতে চাইলে", made: "বাংলাদেশের দোকানের জন্য বানানো" },
+  end: { title: "কাল সকালে শাটার তুলুন নতুন খাতা নিয়ে।", body: "পণ্যের নাম আর দাম লিখলেই প্রথম বিক্রি করা যায়।", phone: "কথা বলতে চাইলে", privacy: "প্রাইভেসি পলিসি", made: "বাংলাদেশের দোকানের জন্য বানানো" },
   other: "English", otherShort: "EN",
 };
 
@@ -169,7 +169,7 @@ const en: typeof bn = {
       ["Can I take my records away?", "Any day. Products, customers, sales and expenses download as files that open in Excel."],
     ],
   },
-  end: { title: "Raise the shutter tomorrow with a new khata.", body: "Write a product and its price, and you can make your first sale.", phone: "To talk to us", made: "Made for the shops of Bangladesh" },
+  end: { title: "Raise the shutter tomorrow with a new khata.", body: "Write a product and its price, and you can make your first sale.", phone: "To talk to us", privacy: "Privacy policy", made: "Made for the shops of Bangladesh" },
   other: "বাংলা", otherShort: "বাং",
 };
 

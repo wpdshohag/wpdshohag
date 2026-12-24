@@ -13,6 +13,8 @@ export const own = {
   "scan.light": ["আলো", "Light"],
   "more.web": ["মাল কেনা, খরচ, ক্যাশ বই, রিপোর্ট ও কর্মচারী এখনো অ্যাপে আসেনি। ওগুলোর জন্য ওয়েবসাইট খুলুন।", "Purchases, expenses, the cash book, reports and staff are not in this app yet. Open the website for them."],
   "more.web.open": ["ওয়েবসাইট খুলুন", "Open the website"],
+  "more.web.play": ["মাল কেনা, খরচ, ক্যাশ বই, রিপোর্ট ও কর্মচারীর কাজ কম্পিউটার বা ফোনের ব্রাউজারে {site} ঠিকানায় করুন। একই নম্বর আর পাসওয়ার্ড চলবে।", "For purchases, expenses, the cash book, reports and staff, use {site} in a browser, with the same number and password."],
+  "more.privacy": ["প্রাইভেসি পলিসি", "Privacy policy"],
   "more.version": ["অ্যাপ ভার্সন", "App version"],
   "more.shop": ["দোকান", "Shop"],
   "update.ready": ["অ্যাপের নতুন ভার্সন এসেছে", "A new version of the app is ready"],

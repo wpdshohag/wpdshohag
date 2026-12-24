@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Membership;
 use App\Models\User;
+use App\Services\AccountEraser;
 use App\Services\Audit;
 use App\Services\OtpService;
 use App\Support\TenantContext;
@@ -62,15 +63,34 @@ class AuthController extends Controller
     {
         $this->normalizePhone($request);
         $data = $request->validate(['phone' => ['required', 'string'], 'password' => ['required', 'string']]);
-        $user = User::where('phone', $data['phone'])->first();
+
+        return $this->signIn($request, $this->whoKnows($data['phone'], $data['password']));
+    }
+
+    /**
+     * Asks to delete an account. It takes the number and the password instead of a sign-in, so the public page does it
+     * too, for someone who no longer has the app.
+     */
+    public function delete(Request $request, AccountEraser $eraser)
+    {
+        $this->normalizePhone($request);
+        $data = $request->validate(['phone' => ['required', 'string'], 'password' => ['required', 'string']]);
+        $eraser->request($this->whoKnows($data['phone'], $data['password']));
+
+        return $this->data(['days' => AccountEraser::DAYS]);
+    }
+
+    private function whoKnows(string $phone, string $password): User
+    {
+        $user = User::where('phone', $phone)->first();
 
         // Always do one hash check, so timing does not reveal whether the number exists.
-        $valid = Hash::check($data['password'], $user->password ?? '$2y$12$Q9sX0mXyYkO8pC4n3rJ0/uHc1m7sV7oVt0w3v2r1Kq9m0zq5yQF6S');
+        $valid = Hash::check($password, $user->password ?? '$2y$12$Q9sX0mXyYkO8pC4n3rJ0/uHc1m7sV7oVt0w3v2r1Kq9m0zq5yQF6S');
         if (! $user || ! $valid) {
             throw new DomainRuleException('login_failed', 'The number or password is wrong.');
         }
 
-        return $this->signIn($request, $user);
+        return $user;
     }
 
     public function resetPassword(Request $request, OtpService $otp)
@@ -161,6 +181,10 @@ class AuthController extends Controller
     /** A browser gets a session cookie. The phone app names its device and gets a token instead. */
     private function signIn(Request $request, User $user, int $status = 200)
     {
+        // Coming back takes back a request to delete the account. The page where they asked says so.
+        if ($user->delete_after) {
+            $user->forceFill(['delete_after' => null])->save();
+        }
         if ($request->filled('device')) {
             $device = $request->validate(['device' => ['string', 'max:80']])['device'];
 

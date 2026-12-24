@@ -20,7 +20,7 @@ class SettingController extends Controller
     {
         return $this->data([
             ...array_fill_keys(['bkash', 'nagad'], null), ...PlatformSetting::read(ManualTransfer::SETTING, []),
-            'support_phone' => PlatformSetting::read('support_phone'),
+            'support_phone' => PlatformSetting::read('support_phone'), 'support_email' => PlatformSetting::read('support_email'),
             'sms' => SmsAccount::describe(),
             'plans' => Plan::orderBy('position')->get()->map(fn (Plan $p) => $p->only('id', 'name_bn', 'name_en', 'monthly_price', 'max_products', 'max_staff', 'monthly_sms', 'max_branches', 'monthly_questions')),
         ]);
@@ -29,9 +29,12 @@ class SettingController extends Controller
     public function update(Request $request, PlatformLog $log)
     {
         $this->normalizePhone($request, ...self::PHONES);
-        $data = $request->validate(array_fill_keys(self::PHONES, ['present', 'nullable', self::phoneRule()]));
+        $data = $request->validate(array_fill_keys(self::PHONES, ['present', 'nullable', self::phoneRule()]) + ['support_email' => ['sometimes', 'nullable', 'email', 'max:120']]);
         PlatformSetting::write(ManualTransfer::SETTING, ['bkash' => $data['bkash'], 'nagad' => $data['nagad']]);
         PlatformSetting::write('support_phone', $data['support_phone']);
+        if (array_key_exists('support_email', $data)) {
+            PlatformSetting::write('support_email', $data['support_email']);
+        }
         $log->record('settings.updated', data: $data);
 
         return $this->show();

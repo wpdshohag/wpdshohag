@@ -4,9 +4,9 @@ import { preference, prefer, readToken, writeToken } from "./disk";
 
 export { ApiError, isUnreachable } from "@web/errors";
 
-const { server, build } = Constants.expoConfig!.extra as { server: string; build: number };
+const { server, build, play } = Constants.expoConfig!.extra as { server: string; build: number; play?: boolean };
 const version = Constants.expoConfig?.version ?? "";
-export { build, server, version };
+export { build, play, server, version };
 
 let token = readToken();
 let ended = false;

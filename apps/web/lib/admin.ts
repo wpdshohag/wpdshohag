@@ -30,7 +30,7 @@ const actions: Record<string, [string, string]> = {
 export const actionName = (action: string, bangla: boolean) => actions[action]?.[bangla ? 0 : 1] ?? action;
 const details: Record<string, [string, string]> = {
   plan: ["প্ল্যান", "Plan"], days: ["দিন", "Days"], reason: ["কারণ", "Reason"], number: ["বিল", "Bill"], amount: ["টাকা", "Amount"], transaction_id: ["Transaction ID", "Transaction ID"], note: ["কারণ", "Note"],
-  subject: ["বিষয়", "Subject"], bkash: ["bKash", "bKash"], nagad: ["Nagad", "Nagad"], support_phone: ["সাহায্যের ফোন", "Support phone"], provider: ["প্রতিষ্ঠান", "Provider"], sender: ["প্রেরক", "Sender"], status: ["অবস্থা", "Status"],
+  subject: ["বিষয়", "Subject"], bkash: ["bKash", "bKash"], nagad: ["Nagad", "Nagad"], support_phone: ["সাহায্যের ফোন", "Support phone"], support_email: ["সাহায্যের ইমেইল", "Support email"], provider: ["প্রতিষ্ঠান", "Provider"], sender: ["প্রেরক", "Sender"], status: ["অবস্থা", "Status"],
   name: ["দোকান", "Shop"], sales: ["বিক্রি", "Sales"], name_bn: ["বাংলা নাম", "Bangla name"], name_en: ["ইংরেজি নাম", "English name"], monthly_price: ["মাসের দাম", "Monthly price"], max_products: ["পণ্যের সীমা", "Product limit"], max_staff: ["কর্মচারীর সীমা", "Staff limit"],
   max_branches: ["শাখার সীমা", "Branch limit"], monthly_sms: ["মাসে SMS", "SMS a month"], monthly_questions: ["মাসে প্রশ্ন", "Questions a month"],
 };

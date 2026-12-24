@@ -47,6 +47,7 @@ export function VerifyForm({ purpose }: { purpose: "register" | "reset" }) {
           <TextField type="tel" autoComplete="tel" required label={t("common.phone")} hint={t("auth.phone.hint")} value={form.phone} onChange={set("phone")} error={sendError("phone")} />
           <ErrorNote error={send.error} />
           <Button type="submit" look="primary" className="w-full text-lg" busy={send.isPending}>{t("auth.send_code")}</Button>
+          {register && <p className="text-ink-2">{t("privacy.accept")} <Link href="/privacy" className="font-medium text-brand-ink underline underline-offset-4">{t("privacy.read")}</Link></p>}
         </form>
       ) : (
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); finish.mutate(); }}>

@@ -1,5 +1,5 @@
 # A cashier's first minutes, on an emulator against a real server with the example shop. Run by .github/workflows/mobile.yml.
-appId: com.floeb.dokanos.app
+appId: com.floeb.khatapati
 ---
 - launchApp: { clearState: true }
 - extendedWaitUntil: { visible: { id: "phone" }, timeout: 60000 }
@@ -75,6 +75,18 @@ appId: com.floeb.dokanos.app
 - tapOn: { id: "tab-More" }
 - waitForAnimationToEnd
 - takeScreenshot: 15-more
+
+# Google Play asks for a way to delete the account. A wrong password deletes nothing.
+- scrollUntilVisible: { element: "অ্যাকাউন্ট মুছুন", direction: DOWN }
+- tapOn: "অ্যাকাউন্ট মুছুন"
+- extendedWaitUntil: { visible: { id: "delete-password" }, timeout: 15000 }
+- takeScreenshot: 15-delete-account
+- tapOn: { id: "delete-password" }
+- inputText: "not-the-password"
+- hideKeyboard
+- tapOn: { id: "delete-account" }
+- extendedWaitUntil: { visible: "নম্বর বা পাসওয়ার্ড মিলছে না.", timeout: 15000 }
+- back
 
 # The internet goes away. The till goes on, also after the app was closed.
 - setAirplaneMode: enabled
