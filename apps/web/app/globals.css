@@ -117,6 +117,8 @@ html[data-keyboard] .tabs { display: none; }
 /* The button that finishes a form in a sheet stays in sight, also above the keyboard. */
 @media (width < 40rem) {
   .sheet form > button[type="submit"]:last-child { position: sticky; bottom: calc(0.75rem + var(--bottom)); z-index: 5; box-shadow: 0 0 0 0.75rem var(--color-sheet), 0 1.5rem 0 0.75rem var(--color-sheet); }
+  /* Faded, it would let the fields under it show through. */
+  .sheet form > button[type="submit"]:last-child:disabled { opacity: 1; background: var(--color-sunk); color: var(--color-ink-3); }
 }
 
 /* Labels are drawn for the printer only. The preview uses the same drawing. */
