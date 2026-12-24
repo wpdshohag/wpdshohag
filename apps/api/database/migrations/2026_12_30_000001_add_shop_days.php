@@ -7,7 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/** One row for each day a shop opened DokanOS, so the platform can see how many really use it. It says nothing of what they did. */
+/** One row for each day a shop opened Khatapati, so the platform can see how many really use it. It says nothing of what they did. */
 return new class extends Migration
 {
     public function up(): void

@@ -3,7 +3,7 @@
 import clsx from "clsx";
 import { Minus } from "lucide-react";
 import { useState } from "react";
-import { Logo } from "@/components/logo";
+import { Wordmark } from "@/components/logo";
 import { useI18n } from "@/lib/i18n";
 import { fromPaisa, lineTotal } from "@/lib/money";
 import { fill, type Copy } from "./copy";
@@ -90,7 +90,7 @@ export function Khata({ c }: { c: Copy["till"] }) {
             </div>
           </div>
         </section>
-        <div className="khata-cover" aria-hidden="true"><Logo size={56} /><span className="mt-5 text-3xl font-bold">{c.cover}</span><span className="mt-1 text-lg">DokanOS</span></div>
+        <div className="khata-cover" aria-hidden="true"><span className="rounded-lg bg-white px-7 py-6"><Wordmark size={64} /></span><span className="mt-6 text-3xl font-bold">{c.cover}</span></div>
       </div>
 
       <section aria-label={c.book} className="khata-page khata-right flex flex-col">

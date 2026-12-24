@@ -77,7 +77,7 @@ test('SMS-4: sign-in codes go out by SMS and are not kept in the log', function 
     $this->travel(2)->minutes();
     $ask()->assertOk()->assertJsonPath('data.test_code', null);
     Http::assertSent(function ($request) use (&$code) {
-        return preg_match('/^Your DokanOS OTP is (\d{6})$/', $request['msg'], $match) && $code = $match[1];
+        return preg_match('/^Your Khatapati OTP is (\d{6})$/', $request['msg'], $match) && $code = $match[1];
     });
     expect(json_encode(smsLog()))->not->toContain($code);
     $this->postJson('/api/v1/auth/register', ['phone' => '01712345678', 'code' => $code, 'name' => 'A', 'password' => 'secret-pass'], ['Origin' => config('app.url')])->assertCreated();
@@ -107,7 +107,7 @@ test('SMS-5: an account typed in the panel sends sign-up and reset codes, and it
     }
 
     // A new sender name keeps the key. Taking the account away brings the test site's own way back.
-    $admin('PUT', 'settings/sms', ['provider' => 'smsnetbd', 'sender' => 'DokanOS'])->assertOk()->assertJsonPath('data.sms.key_end', '1234')->assertJsonPath('data.sms.sender', 'DokanOS');
+    $admin('PUT', 'settings/sms', ['provider' => 'smsnetbd', 'sender' => 'Khatapati'])->assertOk()->assertJsonPath('data.sms.key_end', '1234')->assertJsonPath('data.sms.sender', 'Khatapati');
     $admin('DELETE', 'settings/sms')->assertOk()->assertJsonPath('data.sms.connected', false);
     $admin('GET', 'health')->assertJsonPath('data.codes', 'screen');
 });

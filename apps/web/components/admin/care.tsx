@@ -38,7 +38,7 @@ export function Contact({ shop, wide }: { shop: Pick<AdminShop, "name" | "owner"
   if (!shop.owner) return null;
   const { name, phone } = shop.owner;
   const date = shop.care ? day(shop.care.date) : "";
-  const hello = w(`আসসালামু আলাইকুম ${name}, DokanOS থেকে বলছি।`, `Hello ${name}, this is DokanOS.`);
+  const hello = w(`আসসালামু আলাইকুম ${name}, Khatapati থেকে বলছি।`, `Hello ${name}, this is Khatapati.`);
   const text = shop.care ? {
     grace: w(`${shop.name}-এর প্ল্যানের মেয়াদ ${date} শেষ হয়েছে। হিসাব আগের মতোই আছে। চালিয়ে যেতে অ্যাপের "প্ল্যান ও বিল" থেকে মেয়াদ বাড়াতে পারেন।`, `The plan of ${shop.name} ended on ${date}. Your records are safe. You can renew under "Plan & billing" in the app.`),
     plan_ending: w(`${shop.name}-এর প্ল্যানের মেয়াদ ${date} শেষ হবে। আগেই বাড়িয়ে নিলে বাকি দিনগুলো হারাবে না।`, `The plan of ${shop.name} ends on ${date}. If you renew early you keep the days that are left.`),
