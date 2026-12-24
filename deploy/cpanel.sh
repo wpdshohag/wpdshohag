@@ -112,4 +112,5 @@ php artisan route:cache
 php artisan dokanos:check --no-interaction
 php artisan dokanos:demo --oldest --no-interaction
 php artisan dokanos:admin-link "$HOME/dokanos-admin-link.txt" --no-interaction
+php artisan dokanos:review-account "$HOME/khatapati-play-review.txt" --no-interaction
 echo "== finished"

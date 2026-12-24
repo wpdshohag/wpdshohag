@@ -73,6 +73,7 @@ class ShopBooksController extends Controller
     private function assertPassword(Request $request): void
     {
         $data = $request->validate(['password' => ['required', 'string']]);
+        $request->user()->mustHavePassword();
         if (! Hash::check($data['password'], $request->user()->password)) {
             throw new DomainRuleException('password_wrong', 'The current password is wrong.');
         }

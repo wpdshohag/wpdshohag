@@ -39,6 +39,7 @@ Route::middleware(['auth:platform', 'platform'])->group(function () {
 
     Route::get('settings', [SettingController::class, 'show']);
     Route::patch('settings', [SettingController::class, 'update']);
+    Route::put('settings/google', [SettingController::class, 'google']);
     Route::put('settings/sms', [SettingController::class, 'sms']);
     Route::delete('settings/sms', [SettingController::class, 'forgetSms']);
     Route::get('settings/sms/balance', [SettingController::class, 'smsBalance'])->middleware('throttle:20,1');

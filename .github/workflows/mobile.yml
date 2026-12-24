@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
       - run: npm ci && npm run typecheck && npm test
-  # One build for phones, and one for the emulator that talks to a server on the runner itself.
+  # One build for phones, one for Google Play, and one like Play's for the emulator that talks to a server on the runner itself.
   # Expo signs both with its public debug key. The one given out is signed again with the owner's key, which is never here.
   build:
     runs-on: ubuntu-24.04
@@ -28,9 +28,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: phone, abis: "armeabi-v7a,arm64-v8a", server: "https://dokanos.floeb.com" }
-          - { name: emulator, abis: "x86_64", server: "http://10.0.2.2:8000" }
-    env: { DOKAN_SERVER: "${{ matrix.server }}" }
+          - { name: phone, file: phone.apk, task: assembleRelease, output: apk/release/app-release.apk, abis: "armeabi-v7a,arm64-v8a", server: "https://khatapati.floeb.com", store: "" }
+          - { name: play, file: play.aab, task: bundleRelease, output: bundle/release/app-release.aab, abis: "armeabi-v7a,arm64-v8a,x86_64", server: "https://khatapati.floeb.com", store: play }
+          - { name: emulator, file: emulator.apk, task: assembleRelease, output: apk/release/app-release.apk, abis: "x86_64", server: "http://10.0.2.2:8000", store: play }
+    env: { DOKAN_SERVER: "${{ matrix.server }}", DOKAN_STORE: "${{ matrix.store }}" }
     defaults: { run: { working-directory: apps/mobile } }
     steps:
       - uses: actions/checkout@v4
@@ -38,8 +39,8 @@ jobs:
       - uses: actions/cache@v4
         id: apk
         with:
-          path: apps/mobile/${{ matrix.name }}.apk
-          key: mobile-apk-${{ matrix.name }}-${{ hashFiles('apps/mobile/src/**', 'apps/mobile/assets/**', 'apps/mobile/*.*', '!apps/mobile/README.md', 'apps/web/lib/**', '.github/workflows/mobile.yml') }}
+          path: apps/mobile/${{ matrix.file }}
+          key: mobile-apk-${{ matrix.name }}-${{ hashFiles('apps/mobile/src/**', 'apps/mobile/modules/**', 'apps/mobile/assets/**', 'apps/mobile/*.*', '!apps/mobile/README.md', 'apps/web/lib/**', '.github/workflows/mobile.yml') }}
       - if: steps.apk.outputs.cache-hit != 'true'
         uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
@@ -52,17 +53,17 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: mobile-gradle-${{ matrix.name }}-${{ hashFiles('apps/mobile/package-lock.json', 'apps/mobile/app.config.ts') }}
+          key: mobile-gradle-${{ matrix.name }}-${{ hashFiles('apps/mobile/package-lock.json', 'apps/mobile/app.config.ts', 'apps/mobile/modules/**/build.gradle') }}
           restore-keys: mobile-gradle-${{ matrix.name }}-
       - if: steps.apk.outputs.cache-hit != 'true'
         run: npm ci && npm run prebuild
       - if: steps.apk.outputs.cache-hit != 'true'
-        run: ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=${{ matrix.abis }}
+        run: ./gradlew --no-daemon :app:${{ matrix.task }} -PreactNativeArchitectures=${{ matrix.abis }}
         working-directory: apps/mobile/android
       - if: steps.apk.outputs.cache-hit != 'true'
-        run: ls -l android/app/build/outputs/apk/release && mv android/app/build/outputs/apk/release/app-release.apk ${{ matrix.name }}.apk
+        run: mv android/app/build/outputs/${{ matrix.output }} ${{ matrix.file }} && ls -l ${{ matrix.file }}
       - uses: actions/upload-artifact@v4
-        with: { name: "mobile-${{ matrix.name }}", path: "apps/mobile/${{ matrix.name }}.apk" }
+        with: { name: "mobile-${{ matrix.name }}", path: "apps/mobile/${{ matrix.file }}" }
   emulator:
     needs: build
     runs-on: ubuntu-24.04
@@ -87,6 +88,8 @@ jobs:
           php artisan migrate --force --quiet
           php artisan tinker --execute 'App\Models\User::create(["name" => "Shamim", "phone" => "01700000001", "password" => "test-pass-1", "language" => "bn", "phone_verified_at" => now()]);'
           php artisan dokanos:demo 01700000001
+          # A made-up client ID: the button must show, which proves that its Android part is in the app. Nobody signs in with it.
+          php artisan tinker --execute 'App\Models\PlatformSetting::write(App\Services\GoogleSignIn::SETTING, ["client_id" => "1-test.apps.googleusercontent.com", "android" => true]);'
           # PHP's own server, as in the website's tests. `artisan serve` reads its log and stops when lines of two workers mix.
           cd public && PHP_CLI_SERVER_WORKERS=4 nohup php -S 0.0.0.0:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > /tmp/server.log 2>&1 &
         working-directory: apps/api
@@ -124,4 +127,4 @@ jobs:
       - run: |
           [ -d mobile-screens ] && (cd mobile-screens && zip -qr ../screens.zip .)
           gh release delete "$TAG" --yes || true
-          gh release create "$TAG" --draft --title "Mobile test builds of $TAG" --notes "Built from ${{ github.event.pull_request.head.sha }}. Sign the APK again before use." mobile-phone/phone.apk $(ls screens.zip 2> /dev/null)
+          gh release create "$TAG" --draft --title "Mobile test builds of $TAG" --notes "Built from ${{ github.event.pull_request.head.sha }}. Sign the files again before use." mobile-phone/phone.apk mobile-play/play.aab $(ls screens.zip 2> /dev/null)

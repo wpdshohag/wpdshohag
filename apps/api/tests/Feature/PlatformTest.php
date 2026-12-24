@@ -125,6 +125,9 @@ test('ADM-5: phone numbers in the settings can be left empty and cleared again',
     $admin('PATCH', 'settings', ['bkash' => null, 'nagad' => null, 'support_phone' => '01712345678'])->assertOk()->assertJsonPath('data.support_phone', '01712345678');
     shop()->get('billing')->assertJsonMissingPath('data.gateways.transfer');
     $admin('PATCH', 'settings', ['bkash' => null, 'nagad' => null, 'support_phone' => null])->assertOk()->assertJsonPath('data.support_phone', null);
+    $admin('PATCH', 'settings', ['bkash' => null, 'nagad' => null, 'support_phone' => null, 'support_email' => 'not an address'])->assertStatus(422);
+    $admin('PATCH', 'settings', ['bkash' => null, 'nagad' => null, 'support_phone' => null, 'support_email' => 'help@example.test'])->assertOk();
+    $this->getJson('/api/v1/plans')->assertJsonPath('data.support_email', 'help@example.test');
 });
 
 /** A paid bill as BillingService leaves it. */

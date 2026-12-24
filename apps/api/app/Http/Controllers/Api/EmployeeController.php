@@ -92,7 +92,7 @@ class EmployeeController extends Controller
         if ($member->user->managed_by !== $this->context->tenant()->id) {
             throw new DomainRuleException('not_managed', 'This person looks after their own password.', 403);
         }
-        $member->user->forceFill(['password' => $data['password'], 'must_change_password' => true, 'remember_token' => null])->save();
+        $member->user->forceFill(['password' => $data['password'], 'must_change_password' => true, 'remember_token' => null, 'google_id' => null, 'google_email' => null])->save();
         $member->user->signOutEverywhere();
         $this->audit->record('employee.password_reset', $member, ['name' => $member->user->name]);
 

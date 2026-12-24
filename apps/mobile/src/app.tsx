@@ -22,7 +22,7 @@ import type { StringKey } from "@web/strings";
 import { ApiError, hasToken, watchToken } from "./api";
 import { I18nProvider, useI18n } from "./i18n";
 import { useGo, type Screens, type Tabs } from "./nav";
-import { AuthFlow, FirstPasswordScreen, InvitationScreen, PasswordScreen, SetupScreen } from "./screens/auth";
+import { AuthFlow, DeleteAccountScreen, FirstPasswordScreen, GoogleScreen, InvitationScreen, PasswordScreen, SetupScreen } from "./screens/auth";
 import { BillScreen } from "./screens/bill";
 import { BakiScreen, CollectScreen, CustomerFormScreen, CustomerScreen, RemindScreen } from "./screens/customers";
 import { HomeScreen } from "./screens/home";
@@ -108,6 +108,8 @@ function Shop() {
           <Stack.Screen name="ProductForm" component={ProductFormScreen} options={({ route }) => title(route.params?.product ? "product.edit" : "product.add")} />
           <Stack.Screen name="Count" component={CountScreen} options={title("product.count")} />
           <Stack.Screen name="Password" component={PasswordScreen} options={title("password.change")} />
+          <Stack.Screen name="Google" component={GoogleScreen} options={title("google.title")} />
+          <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={title("delete.title")} />
         </Stack.Navigator>
       </NavigationContainer>
     </TillProvider>
@@ -127,7 +129,7 @@ function Main() {
       {/* The line takes the place under the clock, so the screens below it need no space there. */}
       <SafeAreaInsetsContext.Provider value={notice ? { ...insets, top: 0 } : insets}>
         <Tab.Navigator screenOptions={{
-          headerShown: false, tabBarActiveTintColor: c.brandInk, tabBarInactiveTintColor: c.ink3, tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 20 }, tabBarHideOnKeyboard: true,
+          headerShown: false, tabBarActiveTintColor: c.brandInk, tabBarInactiveTintColor: c.ink3, tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 20 }, tabBarHideOnKeyboard: true, tabBarLabelPosition: "below-icon",
           tabBarStyle: { backgroundColor: c.sheet, borderTopWidth: 0, elevation: 16, shadowColor: "#000", shadowOpacity: 0.07, shadowRadius: 14, height: 68 + insets.bottom, paddingTop: 7 }, tabBarAllowFontScaling: false,
           tabBarButton: ({ ref: _, href: __, ...props }) => <Pressable {...props} android_ripple={{ color: c.ripple, borderless: true, radius: 44 }} />,
         }}>

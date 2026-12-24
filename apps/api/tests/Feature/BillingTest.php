@@ -177,5 +177,5 @@ test('the front page reads the current prices without an account, and nothing ab
     Plan::whereKey('starter')->update(['monthly_price' => '179']);
     PlatformSetting::write('support_phone', '01711000000');
     $answer = $this->getJson('/api/v1/plans')->assertOk()->assertJsonPath('data.plans.1.monthly_price', '179.00')->assertJsonPath('data.support_phone', '01711000000');
-    expect(array_keys($answer->json('data')))->toBe(['plans', 'trial_days', 'support_phone', 'assistant']);
+    expect(array_keys($answer->json('data')))->toBe(['plans', 'trial_days', 'support_phone', 'support_email', 'assistant']);
 });
