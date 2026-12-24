@@ -13,6 +13,7 @@ import { Invitations, PasswordForm } from "./account-gate";
 import { BranchSwitch } from "./branches";
 import { Logo } from "./logo";
 import { NoticeBell } from "./notices";
+import { PageSlide, TitleSlot, useKeyboard } from "./phone-frame";
 import { useToast } from "./providers";
 import { TopBar } from "./top-bar";
 import { Dialog, LoadError } from "./ui";
@@ -58,6 +59,8 @@ function Frame({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const { shop, can, me, branch, place } = useSession();
   const [more, setMore] = useState(false);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useKeyboard();
   const toast = useToast();
   useOfflineKeeper(place, shop, useCallback((count: number) => toast(t("offline.synced", { count })), [toast, t]));
   const allowed = items.filter((item) => !item.needs || can(item.needs));
@@ -96,13 +99,13 @@ function Frame({ children }: { children: ReactNode }) {
         <nav className="space-y-0.5">{allowed.map((item) => link(item))}</nav>
       </aside>
 
-      <main className="relative min-w-0 pb-20 lg:pb-10 lg:[--bar:3.5rem] lg:has-[[data-offline-bar]]:[--bar:6.25rem]">
+      <main className="relative min-w-0 pb-[calc(5rem+var(--bottom))] lg:pb-10 lg:[--bar:3.5rem] lg:has-[[data-offline-bar]]:[--bar:6.25rem]">
         <OfflineBar />
-        <TopBar><NoticeBell key={shop.id} /></TopBar>
-        <Fragment key={branch?.id}>{children}</Fragment>
+        <TopBar titleRef={setSlot}><NoticeBell key={shop.id} /></TopBar>
+        <TitleSlot value={slot}><PageSlide><Fragment key={branch?.id}>{children}</Fragment></PageSlide></TitleSlot>
       </main>
 
-      <nav className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-sheet pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav className="tabs no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-sheet pb-(--bottom) lg:hidden">
         {tabs.filter((item) => !item.needs || can(item.needs)).map((item) => (
           <Link key={item.href} href={item.href} aria-current={active(item) ? "page" : undefined}
             className={clsx(tab, active(item) ? "font-semibold text-green-deep" : "text-ink-2")}>

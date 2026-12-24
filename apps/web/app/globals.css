@@ -61,12 +61,25 @@
 @font-face { font-family: "Anek Stand-in"; src: local("Segoe UI Bold"), local("Roboto Bold"); size-adjust: 92%; font-weight: 700 900; unicode-range: U+0000-00FF, U+2000-200B, U+2010-206F; }
 
 @layer base {
-  html { -webkit-text-size-adjust: 100%; }
+  html {
+    -webkit-text-size-adjust: 100%;
+    /* The strip under the home bar of a phone without buttons, the part behind the keyboard, and the tallest a sheet may be. */
+    --bottom: env(safe-area-inset-bottom, 0px); --keyboard: 0px; --sheet: calc(92dvh - var(--keyboard));
+  }
+  html[data-keyboard] { --bottom: 0px; }
   /* In the installed app, pulling down past the top must not reload a half-made bill. */
   @media (display-mode: standalone), (display-mode: fullscreen) { html { overscroll-behavior-y: none; } }
+  /* Sideways, the camera notch must not cover the first letters. */
+  body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
   body { background: var(--color-page); color: var(--color-ink); font-size: 16px; line-height: 1.5; }
   button, a, label, select { touch-action: manipulation; }
   button:not(:disabled), select, summary { cursor: pointer; }
+  /* A finger has no pointer to hover with, so what it presses answers at once. Holding a button does not mark its text. */
+  @media (hover: none) {
+    button, nav a, label:has(input[type=radio]) { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    button:not(:disabled), a, label:has(input[type=radio]) { transition: opacity 120ms; }
+    button:not(:disabled):active, a:active, label:has(input[type=radio]):active { opacity: 0.55; transition: none; }
+  }
   :focus-visible { outline: 2px solid var(--color-green); outline-offset: 2px; }
   ::placeholder { color: var(--color-ink-3); opacity: 1; }
   h1, h2, h3 { text-wrap: balance; }
@@ -93,6 +106,19 @@ html[data-member] .visitor-only { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   dialog[open] { animation: rise 140ms ease-out; }
   @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
+  @media (width < 40rem) {
+    dialog[open] { animation: sheet 220ms cubic-bezier(.2, .8, .3, 1); }
+    @keyframes sheet { from { transform: translateY(45%); opacity: 0.4; } }
+  }
+}
+
+/* While someone types, the tabs would only take the room that the form needs. */
+html[data-keyboard] .tabs { display: none; }
+/* The button that finishes a form in a sheet stays in sight, also above the keyboard. */
+@media (width < 40rem) {
+  .sheet form > button[type="submit"]:last-child { position: sticky; bottom: calc(0.75rem + var(--bottom)); z-index: 5; box-shadow: 0 0 0 0.75rem var(--color-sheet), 0 1.5rem 0 0.75rem var(--color-sheet); }
+  /* Faded, it would let the fields under it show through. */
+  .sheet form > button[type="submit"]:last-child:disabled { opacity: 1; background: var(--color-sunk); color: var(--color-ink-3); }
 }
 
 /* Labels are drawn for the printer only. The preview uses the same drawing. */
@@ -103,8 +129,6 @@ html[data-member] .visitor-only { visibility: hidden; }
   .labels-sheet { display: flex; flex-wrap: wrap; width: 210mm; }
   .label { break-inside: avoid; }
   .labels:not(.labels-sheet) .label + .label { break-before: page; }
-  /* In the installed app, pulling down past the top must not reload a half-made bill. */
-  @media (display-mode: standalone), (display-mode: fullscreen) { html { overscroll-behavior-y: none; } }
   body { background: #fff; }
   .no-print { display: none !important; }
   .paper { page: paper; border: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }

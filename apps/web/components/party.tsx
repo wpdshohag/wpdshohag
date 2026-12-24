@@ -14,7 +14,7 @@ import { normalizePhone } from "@/lib/phone";
 import { newClientId, useSave, useSession, useShopDetails } from "@/lib/session";
 import type { StringKey } from "@/lib/strings";
 import { useToast } from "./providers";
-import { Button, buttonClass, Choice, DateField, Dialog, Empty, ErrorNote, Loading, LoadError, NumberField, PageHead, Pager, SearchBox, SelectField, TextArea, TextField, useFieldError, useMethodOptions } from "./ui";
+import { Button, buttonClass, Choice, DateField, Dialog, Empty, ErrorNote, Loading, LoadError, NumberField, PageHead, Pager, SearchBox, SelectField, sideLinkClass, TextArea, TextField, useFieldError, useMethodOptions } from "./ui";
 
 export type PartyKind = "customer" | "supplier";
 const text = (kind: PartyKind, key: string) => `${kind}.${key}` as StringKey;
@@ -41,7 +41,7 @@ export function PartyList({ kind }: { kind: PartyKind }) {
   return (
     <>
       <PageHead title={t(kind === "customer" ? "nav.customers" : "nav.suppliers")}>{!blank && add}</PageHead>
-      {kind === "customer" && !blank && <p className="px-4 pb-3 lg:px-8"><Link href="/customers/instalments" className="inline-flex min-h-10 items-center text-green underline underline-offset-4">{t("plan.title")}</Link></p>}
+      {kind === "customer" && !blank && <p className="px-4 pb-3 lg:px-8"><Link href="/customers/instalments" className={sideLinkClass}>{t("plan.title")}</Link></p>}
       {list.error ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : blank ? (
         <Empty title={t(text(kind, "empty"))} hint={t(text(kind, "empty.hint"))}>{add}</Empty>
       ) : (

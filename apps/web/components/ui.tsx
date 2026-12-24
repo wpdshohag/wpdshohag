@@ -2,12 +2,14 @@
 
 import clsx from "clsx";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 import { ApiError, isUnreachable } from "@/lib/api";
 import { dhakaDate } from "@/lib/date";
 import { useI18n } from "@/lib/i18n";
 import { parseNumber } from "@/lib/money";
 import type { StringKey } from "@/lib/strings";
+import { useTitleSlot } from "./phone-frame";
 
 type ButtonLook = "primary" | "plain" | "danger" | "quiet";
 const looks: Record<ButtonLook, string> = {
@@ -27,6 +29,9 @@ export function Button({ look = "plain", busy, className, children, ...rest }: B
     </button>
   );
 }
+
+/** A way to a related page, above a list. On a phone it looks like something to tap. */
+export const sideLinkClass = "inline-flex min-h-10 shrink-0 items-center rounded-md bg-sunk px-3 font-medium text-ink lg:bg-transparent lg:px-0 lg:font-normal lg:text-green lg:underline lg:underline-offset-4";
 
 export const inputClass = "min-h-11 w-full rounded-md border border-line-strong bg-sheet px-3 aria-[invalid=true]:border-khata";
 
@@ -109,17 +114,19 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
     const dialog = ref.current;
     dialog?.showModal();
     // showModal() focuses the close button. A form should start at its first box instead.
-    dialog?.querySelector<HTMLElement>("[data-focus], input:not([type=radio]):not([type=checkbox])")?.focus();
+    // On a phone that opens the keyboard, so a list with small boxes, such as the bill, is left alone there.
+    const box = "input:not([type=radio]):not([type=checkbox])";
+    dialog?.querySelector<HTMLElement>(matchMedia("(pointer: coarse)").matches ? `[data-focus], form ${box}` : `[data-focus], ${box}`)?.focus();
     return () => dialog?.close();
   }, []);
   return (
     <dialog ref={ref} aria-labelledby={titleId} onCancel={(e) => { e.preventDefault(); onClose(); }}
-      className="m-auto max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-lg bg-sheet p-0 max-sm:mb-0 max-sm:max-w-none max-sm:rounded-b-none">
+      className="sheet m-auto max-h-(--sheet) w-full max-w-lg overflow-y-auto overscroll-contain rounded-lg bg-sheet p-0 max-sm:mb-(--keyboard) max-sm:max-w-none max-sm:rounded-b-none">
       <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-sheet py-2 pr-2 pl-5">
         <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
         <Button look="quiet" onClick={onClose}>{t("common.close")}</Button>
       </div>
-      <div className="p-5">{children}</div>
+      <div className="p-5 max-sm:pb-[calc(1.25rem+var(--bottom))]">{children}</div>
     </dialog>
   );
 }
@@ -177,7 +184,17 @@ export function Empty({ title, hint, children }: { title: string; hint: string; 
   );
 }
 
+/** On a phone, the name of a page below a tab stands in the top bar next to the way back. */
 export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
+  const slot = useTitleSlot();
+  if (slot) {
+    return (
+      <>
+        {createPortal(<h1 className="truncate text-lg font-semibold">{title}</h1>, slot)}
+        {children ? <header className="flex flex-wrap items-center gap-2 px-4 pt-4 pb-3">{children}</header> : <div className="h-4" />}
+      </>
+    );
+  }
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 px-4 pt-5 pb-4 lg:px-8 lg:pt-7">
       <h1 className="text-2xl font-bold">{title}</h1>

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Providers } from "@/components/providers";
 import { fontVariables } from "./fonts";
+import { startupImages } from "@/lib/startup-images";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -8,10 +9,12 @@ export const metadata: Metadata = {
   description: "দোকানের বিক্রি, স্টক, বাকি আর লাভের হিসাব এক জায়গায়।",
   icons: { icon: "/app/icon.svg", apple: "/app/icon-192.png" },
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "DokanOS" },
+  appleWebApp: { capable: true, title: "DokanOS", startupImage: startupImages },
+  // An iPhone shows the opening picture only when it finds its own older name for this.
+  other: { "apple-mobile-web-app-capable": "yes" },
   robots: { index: false },
 };
-export const viewport: Viewport = { themeColor: "#0b6343" };
+export const viewport: Viewport = { themeColor: "#0b6343", viewportFit: "cover", interactiveWidget: "resizes-content" };
 
 // Runs before the first paint, so a dark theme, an English page or the visitors' front page never flashes.
 const boot = `try{var d=document.documentElement;if(localStorage.getItem("dokanos.theme")==="dark")d.dataset.theme="dark";if(localStorage.getItem("dokanos.language")==="en")d.lang="en";if(localStorage.getItem("dokanos.shop")||matchMedia("(display-mode: standalone)").matches)d.dataset.member=""}catch(e){}`;
