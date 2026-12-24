@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import ShoppingBasket from "lucide-react-native/icons/shopping-basket";
 import { Fragment, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Linking, RefreshControl, Share, View } from "react-native";
 import type { Method, Sale, SaleRow } from "@web/api";
@@ -15,7 +16,7 @@ import { Sheet } from "../sheet";
 import { putQueued, queuedSale, removeQueued, type QueuedSale } from "../store";
 import { useTheme } from "../theme";
 import { announceQueue, syncQueue } from "../till";
-import { Button, Choice, Empty, ErrorNote, Field, LoadError, Loading, NumberField, Note, Page, Row, ruled, SearchBox, Tag, Txt, useMethodOptions, useSettled, useToast } from "../ui";
+import { Avatar, Button, Choice, Empty, ErrorNote, Field, Group, IconTile, LoadError, Loading, NumberField, Note, Page, Row, SearchBox, Tag, Txt, useMethodOptions, useSettled, useToast } from "../ui";
 
 type Status = "" | "due" | "returned" | "reversed" | "review";
 
@@ -29,22 +30,24 @@ export function SalesScreen({ route, navigation }: Props<"Sales">) {
   const { query: list, rows, meta, more, pulled, pull } = useList<SaleRow>(["sales"], "sales", { search: query, status });
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      <SearchBox value={search} onChange={setSearch} placeholder={t("sales.search")} style={{ marginHorizontal: 16, marginVertical: 10 }} />
-      <View style={{ paddingBottom: 10, borderBottomWidth: 1, borderColor: c.line }}>
+      <SearchBox value={search} onChange={setSearch} placeholder={t("sales.search")} style={{ marginHorizontal: 16, marginVertical: 12 }} />
+      <View style={{ paddingBottom: 8 }}>
         <Choice<Status> slide value={status} onChange={setStatus} options={[{ value: "", label: t("common.all") }, { value: "due", label: t("sales.due") }, { value: "returned", label: t("sales.returned") }, { value: "reversed", label: t("sales.reversed") }, ...(can("reverse_sale") ? [{ value: "review" as const, label: t("sales.review") }] : [])]} />
       </View>
       {list.error && !list.data ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : (
-        <FlatList data={rows} keyExtractor={(sale) => sale.id} onEndReached={more} onEndReachedThreshold={0.6} keyboardShouldPersistTaps="handled"
+        <FlatList contentContainerStyle={{ paddingHorizontal: 16 }} data={rows} keyExtractor={(sale) => sale.id} onEndReached={more} onEndReachedThreshold={0.6} keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={pulled} onRefresh={() => void pull()} colors={[c.brand]} progressBackgroundColor={c.sheet} />}
           ListEmptyComponent={meta?.total === 0 && !query && !status ? <Empty title={t("sales.empty")} hint={t("sales.empty.hint")} /> : <Empty title={t("common.nothing")} hint={t("common.nothing.hint")} />}
           ListFooterComponent={<View style={{ height: 48 }}>{list.isFetchingNextPage && <ActivityIndicator color={c.brand} />}</View>}
           renderItem={({ item: sale, index }) => {
             const date = dhakaDate(0, sale.occurred_at);
             const first = index === 0 || dhakaDate(0, rows[index - 1].occurred_at) !== date;
+            const last = index === rows.length - 1 || dhakaDate(0, rows[index + 1].occurred_at) !== date;
             return (
               <Fragment>
-                {first && <Txt w="medium" tone="ink2" style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6 }}>{longDay(date)}</Txt>}
-                <Row onPress={() => navigation.navigate("Sale", { id: sale.id })}>
+                {first && <Txt w="medium" tone="ink2" style={{ paddingHorizontal: 4, paddingTop: 18, paddingBottom: 8 }}>{longDay(date)}</Txt>}
+                <Row first={first} last={last} onPress={() => navigation.navigate("Sale", { id: sale.id })}>
+                  {sale.customer ? <Avatar name={sale.customer.name} /> : <IconTile><ShoppingBasket size={20} color={c.ink3} /></IconTile>}
                   <View style={{ flex: 1 }}>
                     <Txt size="large" w="medium" numberOfLines={1}>{sale.customer?.name ?? products(sale.products)}</Txt>
                     <Txt num size="small" tone="ink2" numberOfLines={1}>{sale.number}, {time(sale.occurred_at)}{sale.customer && `, ${products(sale.products)}`}</Txt>
@@ -111,7 +114,7 @@ export function SaleScreen({ route, navigation }: Props<"Sale">) {
         {local && <Note>{`${t("offline.pending")}: ${t("offline.number.hint")}`}</Note>}
         {sale.synced_at && sale.flags.length === 0 && <Tag>{t("offline.tag")}</Tag>}
         {sale.flags.length > 0 && (
-          <View style={{ backgroundColor: c.amberSoft, borderRadius: 6, padding: 12, gap: 8 }}>
+          <View style={{ backgroundColor: c.amberSoft, borderRadius: 20, padding: 16, gap: 8 }}>
             <Txt w="semibold">{t("flag.title")}</Txt>
             {sale.flags.map((flag, i) => <Txt key={i}>{flagText(flag)}</Txt>)}
             {sale.reviewed_at ? <Txt tone="ink2">{t("flag.reviewed")}, {day(sale.reviewed_at)}</Txt> : can("reverse_sale") && <Button label={t("flag.review")} busy={review.isPending} onPress={() => review.mutate()} style={{ alignSelf: "flex-start" }} />}
@@ -119,7 +122,7 @@ export function SaleScreen({ route, navigation }: Props<"Sale">) {
           </View>
         )}
         {/* Paper stays white in the dark theme too. */}
-        <View style={{ backgroundColor: "#fff", borderWidth: 1, borderColor: c.lineStrong, paddingHorizontal: 18, paddingVertical: 20 }}>
+        <View style={{ backgroundColor: "#fff", borderRadius: 20, paddingHorizontal: 20, paddingVertical: 24 }}>
           <View style={{ alignItems: "center", paddingBottom: 12 }}>
             <Txt size="title" w="bold" style={[ink, { textAlign: "center" }]}>{sale.shop.name}</Txt>
             {[sale.shop.branch, sale.shop.address, sale.shop.phone, sale.shop.vat_number && `BIN: ${sale.shop.vat_number}`].filter(Boolean).map((line) => <Txt key={line} style={[ink, { textAlign: "center" }]}>{line}</Txt>)}
@@ -218,7 +221,7 @@ export function ReturnScreen({ route, navigation }: Props<"Return">) {
       </>
     }>
       <Txt tone="ink2">{t("return.lead")}</Txt>
-      <View style={[ruled(c), { marginHorizontal: -16 }]}>
+      <Group style={{ marginHorizontal: 0 }}>
         {rows.map((item) => {
           const value = amounts[item.id] ?? "";
           const over = compareQuantity(parseNumber(value, 3) ?? "0", item.left) > 0;
@@ -233,7 +236,7 @@ export function ReturnScreen({ route, navigation }: Props<"Return">) {
             </View>
           );
         })}
-      </View>
+      </Group>
       <Choice label={t("return.condition")} value={restock} onChange={setRestock} options={[{ value: "good", label: t("return.good") }, { value: "damaged", label: t("return.damaged") }]} />
       {sale.customer && <Choice label={t("return.settle")} value={settle} onChange={(next) => { setSettle(next); save.reset(); }} options={[{ value: "due_first", label: t("return.due_first") }, { value: "refund", label: t("return.refund") }]} />}
       {answer && !isZero(answer.refunded) && <Choice label={t("return.method")} value={method} onChange={setMethod} options={methods} />}
@@ -271,10 +274,10 @@ export function WaitingScreen({ navigation }: Props<"Waiting">) {
         {others > 0 && <Note>{t("offline.others", { count: others })}</Note>}
       </View>
       {mine.length === 0 ? <Empty title={t("offline.empty")} hint={t("offline.empty.hint")} /> : (
-        <View style={ruled(c)}>
-          {mine.map((sale) => (
+        <Group>
+          {mine.map((sale, i) => (
             <View key={sale.id}>
-              <Row last={sale.state === "failed"} onPress={() => navigation.navigate("Sale", { id: `local:${sale.id}` })}>
+              <Row last={sale.state === "failed" || i === mine.length - 1} onPress={() => navigation.navigate("Sale", { id: `local:${sale.id}` })}>
                 <View style={{ flex: 1 }}><Txt size="large" w="medium" numberOfLines={1}>{sale.view.customer?.name ?? sale.view.products.join(", ")}</Txt><Txt num size="small" tone="ink2">{sale.view.number}, {day(sale.soldAt)}, {time(sale.soldAt)}</Txt></View>
                 <View style={{ alignItems: "flex-end" }}><Txt num size="large" w="semibold">{money(sale.view.total)}</Txt><Tag tone={sale.state === "failed" ? "khata" : sale.state === "synced" ? "green" : "amber"}>{t(sale.state === "failed" ? "offline.state.failed" : sale.state === "synced" ? "offline.state.synced" : "offline.pending")}</Tag></View>
               </Row>
@@ -286,7 +289,7 @@ export function WaitingScreen({ navigation }: Props<"Waiting">) {
               )}
             </View>
           ))}
-        </View>
+        </Group>
       )}
       {removing && (
         <Sheet title={t("offline.remove")} onClose={() => setRemoving(null)}>

@@ -1,6 +1,9 @@
 import type { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
 import { useQuery } from "@tanstack/react-query";
-import Plus from "lucide-react-native/icons/plus";
+import ArrowDownLeft from "lucide-react-native/icons/arrow-down-left";
+import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
+import Phone from "lucide-react-native/icons/phone";
+import UserPlus from "lucide-react-native/icons/user-plus";
 import { useLayoutEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Linking, Pressable, RefreshControl, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,7 +20,7 @@ import { useGo, type Props, type Tabs } from "../nav";
 import { newClientId, useSave, useSession, useShopDetails } from "../session";
 import { useTheme } from "../theme";
 import { useTill } from "../till-cart";
-import { Button, Choice, DayChoice, Empty, ErrorNote, Field, IconButton, LoadError, Loading, Note, NumberField, Page, Row, SearchBox, Txt, useFieldError, useMethodOptions, useSettled, useToast } from "../ui";
+import { Avatar, Button, Choice, DayChoice, Empty, ErrorNote, Field, Heading, IconButton, IconTile, LoadError, Loading, Note, NumberField, Page, Row, SearchBox, Txt, useFieldError, useMethodOptions, useSettled, useToast } from "../ui";
 
 const isPast = (date: string) => date <= dhakaDate();
 const owes = (party: Party) => !isZero(party.balance) && !party.balance.startsWith("-");
@@ -37,25 +40,26 @@ export function BakiScreen({ route, navigation }: BottomTabScreenProps<Tabs, "Ba
   const blank = meta?.total === 0 && !query && !filter;
   return (
     <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top }}>
-      <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 8, paddingTop: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", marginHorizontal: 16, marginTop: 14, borderRadius: 26, backgroundColor: c.hero, paddingLeft: 20, paddingRight: 14, paddingVertical: 14 }}>
         <View style={{ flex: 1 }}>
-          <Txt tone="ink2">{t("customer.total_due")}{meta && `, ${t("customer.due_count", { count: meta.due_count })}`}</Txt>
-          <Txt num size="total" w="bold" tone="khata">{meta ? money(meta.total_due) : " "}</Txt>
+          <Txt w="medium" style={{ color: c.onHero2 }}>{t("customer.total_due")}{meta && `, ${t("customer.due_count", { count: meta.due_count })}`}</Txt>
+          <Txt num size="total" w="bold" numberOfLines={1} adjustsFontSizeToFit style={{ color: c.heroRed }}>{meta ? money(meta.total_due) : " "}</Txt>
         </View>
-        {can("manage_customers") && <IconButton label={t("customer.add")} onPress={() => go.navigate("CustomerForm")} style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: c.brand, marginRight: 8 }}><Plus size={26} color={c.onBrand} /></IconButton>}
+        {can("manage_customers") && <IconButton label={t("customer.add")} onPress={() => go.navigate("CustomerForm")} style={{ width: 54, height: 54, borderRadius: 18, backgroundColor: c.brand }}><UserPlus size={24} color={c.onBrand} /></IconButton>}
       </View>
-      <SearchBox value={search} onChange={setSearch} placeholder={t("pos.customer.find")} style={{ marginHorizontal: 16, marginTop: 6, marginBottom: 10 }} />
-      <View style={{ paddingBottom: 10, borderBottomWidth: 1, borderColor: c.line }}>
+      <SearchBox value={search} onChange={setSearch} placeholder={t("pos.customer.find")} style={{ marginHorizontal: 16, marginVertical: 12 }} />
+      <View style={{ paddingBottom: 12 }}>
         <Choice slide value={filter} onChange={(next) => { setDue(next === "due"); navigation.setParams({ filter: next === "promised" ? "promised" : undefined }); }}
           options={[{ value: "", label: t("common.all") }, { value: "due", label: t("customer.only_due") }, { value: "promised", label: t("customer.filter.promised") }]} />
       </View>
       {list.error && !list.data ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : (
-        <FlatList style={{ flex: 1 }} data={rows} keyExtractor={(party) => party.id} onEndReached={more} onEndReachedThreshold={0.6} keyboardShouldPersistTaps="handled"
+        <FlatList style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }} data={rows} keyExtractor={(party) => party.id} onEndReached={more} onEndReachedThreshold={0.6} keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={pulled} onRefresh={() => void pull()} colors={[c.brand]} progressBackgroundColor={c.sheet} />}
           ListEmptyComponent={blank ? <Empty title={t("customer.empty")} hint={t("customer.empty.hint")}>{can("manage_customers") && <Button look="primary" label={t("customer.add")} onPress={() => go.navigate("CustomerForm")} />}</Empty> : <Empty title={t("common.nothing")} hint={t("common.nothing.hint")} />}
           ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={c.brand} style={{ padding: 16 }} /> : undefined}
-          renderItem={({ item: party }) => (
-            <Row onPress={() => go.navigate("Customer", { id: party.id, name: party.name })}>
+          renderItem={({ item: party, index }) => (
+            <Row first={index === 0} last={index === rows.length - 1} onPress={() => go.navigate("Customer", { id: party.id, name: party.name })}>
+              <Avatar name={party.name} />
               <View style={{ flex: 1 }}>
                 <Txt size="large" w="medium" numberOfLines={1}>{party.name}</Txt>
                 {(party.phone || party.address) && <Txt num size="small" tone="ink2" numberOfLines={1}>{party.phone ?? party.address}</Txt>}
@@ -77,7 +81,7 @@ type Entry = { id: string; type: string; memo: string | null; occurred_at: strin
 /** One page of the paper khata: what was taken, what was paid, and the balance after each line. */
 export function CustomerScreen({ route, navigation }: Props<"Customer">) {
   const { id } = route.params;
-  const { t, money, day } = useI18n();
+  const { t, o, money, day } = useI18n();
   const { c } = useTheme();
   const { can } = useSession();
   const { query: view, rows, meta, more, pulled, pull } = useList<Entry, { party: Party }>(["customer", id], `customers/${id}`, {});
@@ -92,52 +96,59 @@ export function CustomerScreen({ route, navigation }: Props<"Customer">) {
   if (!party) return <Loading />;
   const advance = party.balance.startsWith("-");
   const open = (phone: string) => void Linking.openURL(`tel:${phone}`).catch(() => {});
-  const rule = <View style={{ width: 4, alignSelf: "stretch", borderLeftWidth: 1, borderRightWidth: 1, borderColor: c.khata }} />;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      <FlatList data={rows} keyExtractor={(entry) => entry.id} onEndReached={more} onEndReachedThreshold={0.6} refreshControl={<RefreshControl refreshing={pulled} onRefresh={() => void pull()} colors={[c.brand]} progressBackgroundColor={c.sheet} />}
+      <FlatList contentContainerStyle={{ paddingHorizontal: 16 }} data={rows} keyExtractor={(entry) => entry.id} onEndReached={more} onEndReachedThreshold={0.6} refreshControl={<RefreshControl refreshing={pulled} onRefresh={() => void pull()} colors={[c.brand]} progressBackgroundColor={c.sheet} />}
         ListHeaderComponent={
           <>
-            <View style={{ padding: 16, gap: 2 }}>
-              <Txt tone="ink2">{t(isZero(party.balance) ? "party.balance.clear" : advance ? "party.balance.advance" : "party.balance.due")}</Txt>
-              <Txt num w="bold" tone={isZero(party.balance) ? "ink2" : advance ? "green" : "khata"} style={{ fontSize: 40, lineHeight: 52 }}>{money(party.balance.replace("-", ""))}</Txt>
-              {party.phone && <Pressable accessibilityRole="link" hitSlop={8} onPress={() => open(party.phone!)}><Txt num tone="brandInk" w="medium">{party.phone}</Txt></Pressable>}
-              {party.address && <Txt tone="ink2">{party.address}</Txt>}
-              {owes(party) && party.due_date && <Txt w={isPast(party.due_date) ? "medium" : "regular"} tone={isPast(party.due_date) ? "khata" : "ink2"}>{t("customer.promised", { date: day(party.due_date) })}</Txt>}
-              {party.last_reminded_at && <Txt tone="ink2">{t("customer.remind.last", { date: day(party.last_reminded_at) })}</Txt>}
-              {party.credit_limit && <Txt tone="ink2">{t("customer.limit")}: {money(party.credit_limit)}</Txt>}
-              {party.note && <Txt tone="ink2">{party.note}</Txt>}
-            </View>
-            {can("collect_due") && (
-              <View style={{ flexDirection: "row", gap: 10, paddingHorizontal: 16, paddingBottom: 18 }}>
-                {owes(party) && <Button large label={t("customer.remind")} onPress={() => navigation.navigate("Remind", { party })} style={{ flex: 1 }} />}
-                <Button large look="primary" testID="collect" label={t("customer.collect")} onPress={() => navigation.navigate("Collect", { party })} style={{ flex: 1 }} />
+            <View style={{ borderRadius: 26, backgroundColor: c.hero, padding: 20, marginTop: 4, gap: 2 }}>
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <View style={{ flex: 1 }}>
+                  <Txt w="medium" style={{ color: c.onHero2 }}>{t(isZero(party.balance) ? "party.balance.clear" : advance ? "party.balance.advance" : "party.balance.due")}</Txt>
+                  <Txt num size="hero" w="bold" numberOfLines={1} adjustsFontSizeToFit style={{ color: isZero(party.balance) ? c.onHero : advance ? c.heroGreen : c.heroRed }}>{money(party.balance.replace("-", ""))}</Txt>
+                </View>
+                {party.phone && <IconButton label={party.phone} onPress={() => open(party.phone!)} style={{ width: 52, height: 52, borderRadius: 18, backgroundColor: c.heroLine }}><Phone size={22} color={c.onHero} /></IconButton>}
               </View>
-            )}
-            <View style={{ flexDirection: "row", gap: 10, paddingHorizontal: 12, paddingVertical: 6, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line, backgroundColor: c.sheet }}>
-              <Txt size="small" tone="ink2" style={{ width: 62 }}>{t("common.date")}</Txt>
-              <Txt size="small" tone="ink2" style={{ flex: 1, paddingLeft: 14 }}>{t("party.ledger")}</Txt>
-              <Txt size="small" tone="ink2" right style={{ width: 78 }}>{t("common.amount")}</Txt>
-              <Txt size="small" tone="ink2" right style={{ width: 78 }}>{t("party.balance")}</Txt>
+              {[
+                [party.phone, party.address].filter(Boolean).join(", "),
+                owes(party) && party.due_date && t("customer.promised", { date: day(party.due_date) }),
+                party.last_reminded_at && t("customer.remind.last", { date: day(party.last_reminded_at) }),
+                party.credit_limit && `${t("customer.limit")}: ${money(party.credit_limit)}`,
+                party.note,
+              ].filter(Boolean).map((line) => <Txt num key={String(line)} style={{ color: c.onHero2 }}>{line}</Txt>)}
+              {can("collect_due") && (
+                <View style={{ flexDirection: "row", gap: 10, marginTop: 14 }}>
+                  <Button large look="primary" testID="collect" label={t("customer.collect")} onPress={() => navigation.navigate("Collect", { party })} style={{ flex: 1.2 }} />
+                  {owes(party) && (
+                    <View style={{ flex: 1, borderRadius: 18, overflow: "hidden", backgroundColor: c.heroLine }}>
+                      <Pressable accessibilityRole="button" android_ripple={{ color: "#ffffff22" }} onPress={() => navigation.navigate("Remind", { party })} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Txt size="large" w="medium" style={{ color: c.onHero }}>{t("customer.remind")}</Txt></Pressable>
+                    </View>
+                  )}
+                </View>
+              )}
             </View>
+            <View style={{ marginHorizontal: -16 }}><Heading>{t("party.ledger")}</Heading></View>
           </>
         }
-        ListEmptyComponent={<Txt tone="ink2" style={{ padding: 16 }}>{t("party.balance.clear")}</Txt>}
+        ListEmptyComponent={<Txt tone="ink2" style={{ paddingHorizontal: 4 }}>{t("party.balance.clear")}</Txt>}
         ListFooterComponent={<View style={{ height: 40 }}>{view.isFetchingNextPage && <ActivityIndicator color={c.brand} />}</View>}
-        renderItem={({ item: entry }) => (
-          <Pressable android_ripple={{ color: c.ripple }} disabled={!entry.document} onPress={() => entry.document && navigation.navigate("Sale", { id: entry.document.id })}
-            style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, minHeight: 54, borderBottomWidth: 1, borderColor: c.line, backgroundColor: c.sheet }}>
-            <Txt num size="small" tone="ink2" style={{ width: 62 }}>{day(entry.occurred_at)}</Txt>
-            {rule}
-            <View style={{ flex: 1, paddingVertical: 6 }}>
-              <Txt w="medium" tone={entry.document ? "brandInk" : "ink"}>{t(`entry.${entry.type}` as StringKey)}</Txt>
-              {(entry.document || entry.memo) && <Txt num size="small" tone="ink2" numberOfLines={2}>{[entry.document?.number, entry.memo].filter(Boolean).join(", ")}</Txt>}
-            </View>
-            <Txt num right tone={isZero(entry.credit) ? "ink" : "green"} style={{ width: 78 }}>{isZero(entry.credit) ? money(entry.debit) : `−${money(entry.credit)}`}</Txt>
-            <Txt num right w="semibold" style={{ width: 78 }}>{money(entry.balance)}</Txt>
-          </Pressable>
-        )} />
+        renderItem={({ item: entry, index }) => {
+          const paid = !isZero(entry.credit);
+          return (
+            <Row first={index === 0} last={index === rows.length - 1} onPress={entry.document ? () => navigation.navigate("Sale", { id: entry.document!.id }) : undefined}>
+              <IconTile tone={paid ? "green" : "khata"} size={40}>{paid ? <ArrowDownLeft size={20} color={c.green} /> : <ArrowUpRight size={20} color={c.khata} />}</IconTile>
+              <View style={{ flex: 1 }}>
+                <Txt w="medium">{t(`entry.${entry.type}` as StringKey)}</Txt>
+                <Txt num size="small" tone="ink3" numberOfLines={2}>{[day(entry.occurred_at), entry.document?.number, entry.memo].filter(Boolean).join(", ")}</Txt>
+              </View>
+              <View>
+                <Txt num right size="large" w="semibold" tone={paid ? "green" : "ink"}>{paid ? `−${money(entry.credit)}` : `+${money(entry.debit)}`}</Txt>
+                <Txt num right size="small" tone="ink3">{entry.balance.startsWith("-") ? `${t("party.balance.advance")} ${money(entry.balance.replace("-", ""))}` : `${o("ledger.after")} ${money(entry.balance)}`}</Txt>
+              </View>
+            </Row>
+          );
+        }} />
     </View>
   );
 }
@@ -175,7 +186,7 @@ export function CollectScreen({ route, navigation }: Props<"Collect">) {
           : <Button large look="primary" testID="save-payment" label={t("common.save")} busy={save.isPending} disabled={!parsed || isZero(parsed) || !plans.data} onPress={() => save.mutate(false)} />}
       </>
     }>
-      <View><Txt size="large" w="semibold">{party.name}</Txt><Txt num tone="ink2">{t(party.balance.startsWith("-") ? "party.balance.advance" : "party.balance.due")} {money(party.balance.replace("-", ""))}</Txt></View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><Avatar name={party.name} size={48} /><View style={{ flex: 1 }}><Txt size="large" w="bold">{party.name}</Txt><Txt num tone="ink2">{t(party.balance.startsWith("-") ? "party.balance.advance" : "party.balance.due")} {money(party.balance.replace("-", ""))}</Txt></View></View>
       {!!plans.data?.length && <Choice label={t("plan.for")} value={plan?.sale_id ?? ""} onChange={(v) => { setChosen(v); save.reset(); }} options={[...plans.data.map((p) => ({ value: p.sale_id, label: t("plan.option", { number: p.number, amount: money(p.remaining) }) })), { value: "", label: t("plan.general") }]} />}
       <View style={{ gap: 10 }}>
         <NumberField big autoFocus testID="amount" label={t("customer.collect.amount")} value={amount} onChange={edit} />
@@ -215,7 +226,7 @@ export function RemindScreen({ route, navigation }: Props<"Remind">) {
   return (
     <Page padded>
       {details.data?.sms && (
-        <View style={{ gap: 8, paddingBottom: 18, borderBottomWidth: 1, borderColor: c.line }}>
+        <View style={{ gap: 8, paddingBottom: 4 }}>
           <Button large look="primary" label={t("customer.remind.now")} busy={send.isPending} onPress={() => send.mutate()} />
           <Txt tone="ink2">{t("customer.remind.now.hint")}</Txt>
           <ErrorNote error={send.error} />

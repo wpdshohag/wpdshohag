@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\StockLotController;
 use App\Http\Controllers\Api\StockTransferController;
 use App\Http\Controllers\Api\SupportController;
 use App\Http\Controllers\Api\VatController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
@@ -39,8 +40,9 @@ Route::prefix('auth')->group(function () {
 // Prices for the public front page.
 Route::get('plans', [BillingController::class, 'offers'])->middleware('throttle:60,1');
 
-// The phone app asks whether there is a newer one.
-Route::get('app', fn () => response()->json(['data' => ['version' => config('dokanos.mobile.version'), 'url' => url(config('dokanos.mobile.file'))]]))->middleware('throttle:60,1');
+// The phone app asks whether there is a newer one. Some hosts drop the Authorization header, and then no phone stays
+// signed in, so a deploy can ask here whether a token gets through.
+Route::get('app', fn (Request $request) => response()->json(['data' => ['version' => config('dokanos.mobile.version'), 'url' => url(config('dokanos.mobile.file')), 'token_arrives' => $request->bearerToken() !== null]]))->middleware('throttle:60,1');
 
 // Called by the payment company, so no one is signed in. See BillingController::callback.
 Route::post('billing/sslcommerz/{result}', [BillingController::class, 'callback'])->whereIn('result', ['success', 'fail', 'cancel', 'ipn'])->middleware('throttle:120,1');

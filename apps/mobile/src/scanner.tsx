@@ -37,8 +37,8 @@ export function Scanner({ onCode, onClose, message }: { onCode: (code: string) =
           <>
             <CameraView style={{ flex: 1 }} facing="back" enableTorch={light} barcodeScannerSettings={{ barcodeTypes: TYPES }} onBarcodeScanned={({ data }) => read(data.trim())} />
             <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, alignItems: "center", justifyContent: "center", gap: 16 }}>
-              <View style={{ width: "82%", maxWidth: 420, height: 170, borderWidth: 3, borderColor: "#fff", borderRadius: 10 }} />
-              <View style={{ backgroundColor: "#000b", borderRadius: 6, paddingHorizontal: 14, paddingVertical: 8, maxWidth: "88%" }}><Txt accessibilityLiveRegion="polite" w="medium" style={{ color: "#fff", textAlign: "center" }}>{message ?? o("scan.aim")}</Txt></View>
+              <View style={{ width: "82%", maxWidth: 420, height: 170, borderWidth: 3, borderColor: "#fff", borderRadius: 24 }} />
+              <View style={{ backgroundColor: "#000b", borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, maxWidth: "88%" }}><Txt accessibilityLiveRegion="polite" w="medium" style={{ color: "#fff", textAlign: "center" }}>{message ?? o("scan.aim")}</Txt></View>
             </View>
           </>
         ) : permission && (
@@ -63,7 +63,7 @@ export function ScanButton({ onCode, message, stay }: { onCode: (code: string) =
   const [open, setOpen] = useState(false);
   return (
     <>
-      <IconButton label={t("pos.scan")} onPress={() => setOpen(true)} style={{ width: 50, height: 50, borderRadius: 6, borderWidth: 1, borderColor: c.lineStrong, backgroundColor: c.sheet }}><ScanBarcode size={24} color={c.ink} /></IconButton>
+      <IconButton label={t("pos.scan")} onPress={() => setOpen(true)} style={{ width: 54, height: 54, borderRadius: 16, backgroundColor: c.sheet }}><ScanBarcode size={24} color={c.ink} /></IconButton>
       {open && <Scanner message={message} onClose={() => setOpen(false)} onCode={(code) => { if (!stay) setOpen(false); onCode(code); }} />}
     </>
   );

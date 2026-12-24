@@ -10,9 +10,9 @@ import { api } from "../api";
 import { useI18n } from "../i18n";
 import type { Props } from "../nav";
 import { ScanButton } from "../scanner";
-import { useTheme } from "../theme";
+import { fonts, useTheme } from "../theme";
 import { useTill } from "../till-cart";
-import { Button, IconButton, Input, Page, ruled, Txt } from "../ui";
+import { Avatar, Button, Group, IconButton, Input, Page, Txt } from "../ui";
 import { cleanSerial } from "./sell";
 
 export function BillScreen({ navigation }: Props<"Bill">) {
@@ -29,7 +29,7 @@ export function BillScreen({ navigation }: Props<"Bill">) {
       <>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           <Txt tone="ink2">{t("pos.discount")}</Txt>
-          <Input accessibilityLabel={t("pos.discount")} testID="discount" keyboardType="decimal-pad" selectTextOnFocus placeholder="0" value={cart.discount} onChange={(discount) => change({ discount })} bad={badDiscount} style={{ width: 120, minHeight: 44, textAlign: "right" }} />
+          <Input accessibilityLabel={t("pos.discount")} testID="discount" keyboardType="decimal-pad" selectTextOnFocus placeholder="0" value={cart.discount} onChange={(discount) => change({ discount })} bad={badDiscount} style={{ width: 120, minHeight: 46, textAlign: "right", backgroundColor: c.sunk }} />
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <Txt size="large" w="semibold">{t("pos.payable")}</Txt>
@@ -41,34 +41,32 @@ export function BillScreen({ navigation }: Props<"Bill">) {
         <Button large look="primary" testID="take-payment" label={t("pos.pay")} disabled={!ready} onPress={() => navigation.navigate("Pay")} />
       </>
     }>
-      <View style={ruled(c)}>
-        {cart.lines.map((line) => {
+      <Group style={{ marginTop: 6 }}>
+        {cart.lines.map((line, i) => {
           const { product } = line;
           const bad = parseNumber(line.quantity, 3) === null;
           return (
-            <View key={product.id} style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, borderBottomWidth: 1, borderColor: c.line }}>
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Txt w="medium" style={{ flex: 1 }}>{product.name}</Txt>
+            <View key={product.id} style={{ paddingHorizontal: 16, paddingVertical: 14, gap: 10, borderTopWidth: i === 0 ? 0 : 1, borderColor: c.line }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                <Avatar name={product.name} />
+                <View style={{ flex: 1 }}><Txt w="semibold">{product.name}</Txt><Txt num size="small" tone="ink3">{money(product.sale_price)} / {unit(product.unit)}</Txt></View>
                 <IconButton label={`${t("pos.remove")}: ${product.name}`} onPress={() => change((now) => ({ lines: now.lines.filter((l) => l.product.id !== product.id) }))} style={{ marginRight: -12 }}><X size={18} color={c.ink3} /></IconButton>
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: bad ? c.khata : c.lineStrong, borderRadius: 6 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 2, borderColor: bad ? c.khata : c.sunk, borderRadius: 16, backgroundColor: c.sunk }}>
                   <IconButton label={`${t("pos.minus")}: ${product.name}`} onPress={() => change((now) => ({ lines: step(now.lines, product.id, -1) }))}><Minus size={18} color={c.ink} /></IconButton>
                   <Input accessibilityLabel={`${t("pos.quantity")}: ${product.name}`} keyboardType="decimal-pad" selectTextOnFocus value={line.quantity}
                     onChange={(quantity) => change((now) => ({ lines: now.lines.map((l) => (l.product.id === product.id ? { ...l, quantity } : l)) }))}
-                    style={{ width: 68, minHeight: 44, textAlign: "center", borderWidth: 0, borderLeftWidth: 1, borderRightWidth: 1, borderRadius: 0, borderColor: c.line }} />
+                    style={{ width: 70, minHeight: 42, paddingHorizontal: 4, paddingVertical: 4, textAlign: "center", borderWidth: 0, borderRadius: 12, fontFamily: fonts.semibold }} />
                   <IconButton label={`${t("pos.plus")}: ${product.name}`} onPress={() => change((now) => ({ lines: step(now.lines, product.id, 1) }))}><Plus size={18} color={c.ink} /></IconButton>
                 </View>
-                <View>
-                  <Txt num right size="large" w="semibold">{money(fromPaisa(lineTotal(product.sale_price, amountOf(line))))}</Txt>
-                  <Txt num right size="small" tone="ink2">{money(product.sale_price)} / {unit(product.unit)}</Txt>
-                </View>
+                <Txt num right size="title" w="bold">{money(fromPaisa(lineTotal(product.sale_price, amountOf(line))))}</Txt>
               </View>
               {product.tracks_serials && <Serials line={line} onChange={(serials) => change((now) => ({ lines: setSerials(now.lines, product.id, serials) }))} />}
             </View>
           );
         })}
-      </View>
+      </Group>
     </Page>
   );
 }
@@ -88,12 +86,12 @@ function Serials({ line, onChange }: { line: CartLine; onChange: (serials: strin
   };
   const needed = Number(amountOf(line));
   const free = value.length < needed ? (known.data ?? []).filter((serial) => !value.includes(serial)).slice(0, 12) : [];
-  const chip = { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingHorizontal: 10, borderRadius: 6, borderWidth: 1 } as const;
+  const chip = { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1 } as const;
   return (
-    <View style={{ marginTop: 10, gap: 8 }}>
+    <View style={{ gap: 8 }}>
       <View style={{ flexDirection: "row", gap: 8 }}>
         {/* A number typed but not confirmed must not be lost. */}
-        <Input accessibilityLabel={`${t("serial.numbers")}: ${line.product.name}`} placeholder={t("serial.numbers")} autoCapitalize="characters" autoCorrect={false} value={text} onChange={setText} onSubmitEditing={() => text.trim() && add(text)} onBlur={() => text.trim() && add(text)} style={{ flex: 1 }} />
+        <Input accessibilityLabel={`${t("serial.numbers")}: ${line.product.name}`} placeholder={t("serial.numbers")} autoCapitalize="characters" autoCorrect={false} value={text} onChange={setText} onSubmitEditing={() => text.trim() && add(text)} onBlur={() => text.trim() && add(text)} style={{ flex: 1, backgroundColor: c.sunk }} />
         <ScanButton onCode={add} />
       </View>
       <Txt size="small" w={value.length === needed ? "regular" : "medium"} tone={value.length === needed ? "ink2" : "khata"}>{t("serial.count", { needed: count(needed), given: count(value.length) })}</Txt>

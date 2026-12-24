@@ -3,12 +3,12 @@ import type { ExpoConfig } from "expo/config";
 /** The server the app talks to. A build for testing may name another one, also without HTTPS. */
 const server = process.env.DOKAN_SERVER ?? "https://dokanos.floeb.com";
 /** Raise it for every APK that is given out, together with "mobile.version" in apps/api/config/dokanos.php. */
-const build = 1;
+const build = 2;
 
 const config: ExpoConfig = {
   name: "DokanOS",
   slug: "dokanos",
-  version: "1.0.0",
+  version: "1.1.0",
   orientation: "default",
   icon: "./assets/icon.png",
   userInterfaceStyle: "automatic",

@@ -2,14 +2,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { modelName } from "expo-device";
 import Eye from "lucide-react-native/icons/eye";
 import EyeOff from "lucide-react-native/icons/eye-off";
+import { StatusBar } from "expo-status-bar";
 import { useEffect, useState, type ReactNode } from "react";
-import { BackHandler, View } from "react-native";
+import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Me } from "@web/api";
 import { parseNumber, toEnglishDigits } from "@web/money";
 import { shopTypes } from "@web/shop-types";
 import type { StringKey } from "@web/strings";
-import { api, rememberShop, setToken } from "../api";
+import { api, rememberShop, setToken, wasSignedOut } from "../api";
 import { useI18n } from "../i18n";
 import type { Props } from "../nav";
 import { useSave } from "../session";
@@ -25,23 +26,38 @@ export function PasswordField({ label, ...rest }: { label?: string; value: strin
   const Icon = shown ? EyeOff : Eye;
   return (
     <Field label={label ?? t("auth.password")} secureTextEntry={!shown} autoCapitalize="none" autoCorrect={false} autoComplete={rest.fresh ? "new-password" : "current-password"} {...rest}
-      end={<IconButton label={t(shown ? "common.hide" : "common.show")} onPress={() => setShown(!shown)} style={{ height: 50 }}><Icon size={22} color={c.ink2} /></IconButton>} />
+      style={{ paddingRight: 54 }} end={<IconButton label={t(shown ? "common.hide" : "common.show")} onPress={() => setShown(!shown)} style={{ position: "absolute", right: 5, top: 5 }}><Icon size={22} color={c.ink3} /></IconButton>} />
   );
 }
 
-/** The top of every page before the shop opens. */
+/** The pages before the shop opens: the brand on top, the task on a sheet over it. */
 function Front({ title, lead, children }: { title: string; lead?: string; children: ReactNode }) {
   const insets = useSafeAreaInsets();
-  const { language, setLanguage } = useI18n();
+  const { c } = useTheme();
+  const { language, setLanguage, o } = useI18n();
   return (
-    <Page padded>
-      <View style={{ paddingTop: insets.top + 12, flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <Logo size={36} /><Txt size="title" w="bold" style={{ flex: 1 }}>DokanOS</Txt>
-        <Button look="quiet" label={language === "bn" ? "English" : "বাংলা"} onPress={() => setLanguage(language === "bn" ? "en" : "bn")} />
-      </View>
-      <View style={{ paddingTop: 16 }}><Txt accessibilityRole="header" size="figure" w="bold">{title}</Txt>{lead && <Txt tone="ink2">{lead}</Txt>}</View>
-      {children}
-    </Page>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.page }}>
+      <StatusBar style="dark" />
+      <ScrollView keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never" contentContainerStyle={{ flexGrow: 1 }}>
+        <View style={{ backgroundColor: "#f0600e", paddingTop: insets.top + 14, paddingHorizontal: 22, paddingBottom: 62, overflow: "hidden" }}>
+          <View style={{ position: "absolute", right: -46, bottom: -58, opacity: 0.14, transform: [{ rotate: "-10deg" }] }}><Logo size={230} inverse /></View>
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setLanguage(language === "bn" ? "en" : "bn")} style={{ alignSelf: "flex-end", backgroundColor: "#ffffff33", borderRadius: 20, paddingHorizontal: 16, paddingVertical: 7 }}>
+            <Txt w="semibold" tone="onBrand">{language === "bn" ? "English" : "বাংলা"}</Txt>
+          </Pressable>
+          <View style={{ marginTop: 26, gap: 12 }}>
+            <Logo size={52} inverse />
+            <View>
+              <Txt w="bold" tone="onBrand" style={{ fontSize: 34, lineHeight: 44 }}>DokanOS</Txt>
+              <Txt size="large" w="medium" tone="onBrand">{o("front.line")}</Txt>
+            </View>
+          </View>
+        </View>
+        <View style={{ flexGrow: 1, marginTop: -30, borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: c.page, paddingHorizontal: 22, paddingTop: 28, paddingBottom: insets.bottom + 24, gap: 18 }}>
+          <View style={{ gap: 2 }}><Txt accessibilityRole="header" size="figure" w="bold">{title}</Txt>{lead && <Txt tone="ink2">{lead}</Txt>}</View>
+          {children}
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -70,19 +86,24 @@ export function AuthFlow() {
 }
 
 function Login({ onSignup, onReset }: { onSignup: () => void; onReset: () => void }) {
-  const { t } = useI18n();
+  const { t, o } = useI18n();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [tried, setTried] = useState(false);
+  const missing = (value: string) => (tried && !value.trim() ? t("error.required") : undefined);
   const welcome = useWelcome();
   const login = useSave(() => api<SignedIn>("POST", "auth/login", { phone, password, device: device() }), { onSuccess: welcome });
   return (
     <Front title={t("auth.login.title")}>
-      <Field testID="phone" label={t("common.phone")} keyboardType="phone-pad" autoComplete="tel" value={phone} onChange={setPhone} />
-      <PasswordField testID="password" value={password} onChange={setPassword} />
+      {wasSignedOut() && login.isIdle && <Note>{o("front.ended")}</Note>}
+      <Field testID="phone" label={t("common.phone")} keyboardType="phone-pad" autoComplete="tel" value={phone} onChange={setPhone} error={missing(phone)} />
+      <PasswordField testID="password" value={password} onChange={setPassword} error={missing(password)} />
       <ErrorNote error={login.error} />
-      <Button large look="primary" testID="login" label={t("auth.login")} busy={login.isPending} disabled={!phone.trim() || !password} onPress={() => login.mutate()} />
-      <Button look="quiet" label={t("auth.forgot")} onPress={onReset} />
-      <Button label={t("auth.signup")} onPress={onSignup} />
+      <Button large look="primary" testID="login" label={t("auth.login")} busy={login.isPending} onPress={() => { setTried(true); if (phone.trim() && password) login.mutate(); }} />
+      <View style={{ gap: 6 }}>
+        <Button large label={t("auth.signup")} onPress={onSignup} />
+        <Button look="quiet" label={t("auth.forgot")} onPress={onReset} />
+      </View>
     </Front>
   );
 }

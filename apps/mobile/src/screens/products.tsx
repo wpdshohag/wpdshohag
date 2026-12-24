@@ -14,7 +14,7 @@ import { useGo, type Props, type Tabs } from "../nav";
 import { ScanButton } from "../scanner";
 import { useSave, useSession } from "../session";
 import { useTheme } from "../theme";
-import { Button, Choice, Empty, ErrorNote, Field, Heading, IconButton, Line, LoadError, Loading, NumberField, Page, Row, ruled, SearchBox, Tag, Txt, useFieldError, useSettled, useToast } from "../ui";
+import { Avatar, Button, Choice, Empty, ErrorNote, Field, Group, Heading, IconButton, Line, LoadError, Loading, NumberField, Page, Row, SearchBox, Tag, Txt, useFieldError, useSettled, useToast } from "../ui";
 
 const UNITS = ["pc", "kg", "g", "litre", "metre", "packet", "dozen", "box", "sack"];
 type Filter = "" | "low" | "inactive";
@@ -33,30 +33,31 @@ export function ProductsScreen({ route, navigation }: BottomTabScreenProps<Tabs,
   const blank = meta?.total === 0 && !query && !filter;
   return (
     <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top }}>
-      <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 16, paddingTop: 10, minHeight: 60 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 16, paddingTop: 14 }}>
         <Txt accessibilityRole="header" size="figure" w="bold" style={{ flex: 1 }}>{t("nav.products")}</Txt>
-        {can("manage_products") && <IconButton label={t("product.add")} onPress={() => go.navigate("ProductForm")} style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: c.brand }}><Plus size={26} color={c.onBrand} /></IconButton>}
+        {can("manage_products") && <IconButton label={t("product.add")} onPress={() => go.navigate("ProductForm")} style={{ width: 54, height: 54, borderRadius: 18, backgroundColor: c.brand }}><Plus size={26} color={c.onBrand} /></IconButton>}
       </View>
-      <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
+      <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingVertical: 12 }}>
         <SearchBox value={search} onChange={setSearch} placeholder={t("product.search")} style={{ flex: 1 }} />
         <ScanButton onCode={setSearch} />
       </View>
-      <View style={{ paddingBottom: 10, borderBottomWidth: 1, borderColor: c.line }}>
+      <View style={{ paddingBottom: 12 }}>
         <Choice<Filter> slide value={filter} onChange={(next) => { setStopped(next === "inactive"); navigation.setParams({ filter: next === "low" ? "low" : undefined }); }}
           options={[{ value: "", label: t("common.all") }, { value: "low", label: t("product.low") }, { value: "inactive", label: t("product.inactive") }]} />
       </View>
       {list.error && !list.data ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : (
-        <FlatList style={{ flex: 1 }} data={rows} keyExtractor={(product) => product.id} onEndReached={more} onEndReachedThreshold={0.6} keyboardShouldPersistTaps="handled"
+        <FlatList style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }} data={rows} keyExtractor={(product) => product.id} onEndReached={more} onEndReachedThreshold={0.6} keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={pulled} onRefresh={() => void pull()} colors={[c.brand]} progressBackgroundColor={c.sheet} />}
           ListEmptyComponent={blank ? <Empty title={t("product.empty")} hint={t("product.empty.hint")}>{can("manage_products") && <Button look="primary" label={t("product.add")} onPress={() => go.navigate("ProductForm")} />}</Empty> : <Empty title={t("common.nothing")} hint={t("common.nothing.hint")} />}
           ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={c.brand} style={{ padding: 16 }} /> : undefined}
-          renderItem={({ item: product }) => {
+          renderItem={({ item: product, index }) => {
             const low = !isZero(product.min_stock) && compareQuantity(product.stock, product.min_stock) <= 0;
             return (
-              <Row onPress={() => go.navigate("Product", { product })}>
+              <Row first={index === 0} last={index === rows.length - 1} onPress={() => go.navigate("Product", { product })}>
+                <Avatar name={product.name} />
                 <View style={{ flex: 1 }}>
                   <Txt size="large" w="medium" numberOfLines={2}>{product.name}</Txt>
-                  <View style={{ flexDirection: "row", gap: 8 }}><Txt num size="small" tone="ink2">{quantity(product.stock)} {unit(product.unit)}</Txt>{low && <Tag tone="amber">{t("product.low")}</Tag>}</View>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Txt num size="small" tone="ink3">{quantity(product.stock)} {unit(product.unit)}</Txt>{low && <Tag tone="amber">{t("product.low")}</Tag>}</View>
                 </View>
                 <Txt num size="large" w="semibold">{money(product.sale_price)}</Txt>
               </Row>
@@ -82,29 +83,33 @@ export function ProductScreen({ route, navigation }: Props<"Product">) {
   useLayoutEffect(() => {
     navigation.setOptions({ headerRight: can("manage_products") ? () => <Pressable accessibilityRole="button" hitSlop={12} onPress={() => navigation.navigate("ProductForm", { product })}><Txt w="medium" tone="brandInk">{t("common.edit")}</Txt></Pressable> : undefined });
   }, [navigation, product, can, t]);
+  const facts = ([
+    [t("product.avg_cost"), product.average_cost && money(product.average_cost)],
+    [t("product.value"), product.stock_value && money(product.stock_value)],
+    [t("product.category"), product.category?.name],
+    [t("product.barcode"), product.barcode],
+    [t("warranty.label"), product.warranty_months && t("warranty.length", { count: product.warranty_months })],
+  ] as const).flatMap(([label, value]) => (value ? [[label, value] as const] : []));
+  const panel = { flex: 1, borderRadius: 20, padding: 16, backgroundColor: c.sheet } as const;
   return (
     <Page refresh={{ busy: false, run: () => { void view.refetch(); void history.refetch(); } }}>
       <View style={{ padding: 16, gap: 14 }}>
-        <Txt accessibilityRole="header" size="title" w="bold">{product.name}</Txt>
-        <View style={{ flexDirection: "row", gap: 16 }}>
-          <View style={{ flex: 1 }}><Txt tone="ink2">{t("product.stock")}</Txt><Txt num size="figure" w="bold" tone={compareQuantity(product.stock, "0") <= 0 ? "khata" : "ink"}>{quantity(product.stock)} {unit(product.unit)}</Txt></View>
-          <View style={{ flex: 1 }}><Txt tone="ink2">{t("product.sale_price")}</Txt><Txt num size="figure" w="bold">{money(product.sale_price)}</Txt></View>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}><Avatar name={product.name} size={56} /><Txt accessibilityRole="header" size="title" w="bold" style={{ flex: 1 }}>{product.name}</Txt></View>
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <View style={panel}><Txt tone="ink2">{t("product.stock")}</Txt><Txt num size="figure" w="bold" tone={compareQuantity(product.stock, "0") <= 0 ? "khata" : "ink"}>{quantity(product.stock)} {unit(product.unit)}</Txt></View>
+          <View style={panel}><Txt tone="ink2">{t("product.sale_price")}</Txt><Txt num size="figure" w="bold">{money(product.sale_price)}</Txt></View>
         </View>
         {can("adjust_stock") && <Button large look="primary" label={t("product.count")} onPress={() => navigation.navigate("Count", { product })} />}
         <ErrorNote error={toggle.error ?? view.error} />
       </View>
-      <View style={ruled(c)}>
-        {product.average_cost && <Line label={t("product.avg_cost")} value={money(product.average_cost)} />}
-        {product.stock_value && <Line label={t("product.value")} value={money(product.stock_value)} />}
-        {product.category && <Line label={t("product.category")} value={product.category.name} />}
-        {product.barcode && <Line label={t("product.barcode")} value={product.barcode} />}
-        {product.warranty_months && <Line label={t("warranty.label")} value={t("warranty.length", { count: product.warranty_months })} />}
-      </View>
-      {!!product.elsewhere?.length && <><Heading>{t("branch.elsewhere")}</Heading><View style={ruled(c)}>{product.elsewhere.map((place) => <Line key={place.id} label={place.name} value={`${quantity(place.quantity)} ${unit(product.unit)}`} />)}</View></>}
+      <Group>
+        {facts.map(([label, value], i) => <Line key={label} last={i === facts.length - 1} label={label} value={value} />)}
+      </Group>
+      {!!product.elsewhere?.length && <><Heading>{t("branch.elsewhere")}</Heading><Group>{product.elsewhere.map((place, i) => <Line key={place.id} last={i === product.elsewhere!.length - 1} label={place.name} value={`${quantity(place.quantity)} ${unit(product.unit)}`} />)}</Group></>}
       {!!history.data?.length && (
         <>
           <Heading>{t("product.history")}</Heading>
-          <View style={ruled(c)}>
+          <Group>
             {history.data.map((move, i) => (
               <Row key={move.id} last={i === history.data.length - 1}>
                 <Txt num size="small" tone="ink2" style={{ width: 58 }}>{day(move.occurred_at)}</Txt>
@@ -113,7 +118,7 @@ export function ProductScreen({ route, navigation }: Props<"Product">) {
                 <Txt num right w="semibold" style={{ width: 64 }}>{quantity(move.balance_after)}</Txt>
               </Row>
             ))}
-          </View>
+          </Group>
         </>
       )}
       {can("manage_products") && <Button look="quiet" label={t(product.is_active ? "product.stop" : "product.resume")} busy={toggle.isPending} onPress={() => toggle.mutate()} style={{ margin: 16, alignSelf: "flex-start" }} />}

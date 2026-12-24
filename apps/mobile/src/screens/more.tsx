@@ -1,17 +1,23 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
+import CloudUpload from "lucide-react-native/icons/cloud-upload";
+import Globe from "lucide-react-native/icons/globe";
+import KeyRound from "lucide-react-native/icons/key-round";
+import LogOut from "lucide-react-native/icons/log-out";
+import ReceiptText from "lucide-react-native/icons/receipt-text";
+import type { LucideIcon } from "lucide-react-native";
 import { useState } from "react";
 import { Linking, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { StringKey } from "@web/strings";
-import { api, build, isUnreachable, server, setToken } from "../api";
+import { api, build, isUnreachable, server, setToken, version } from "../api";
 import { useI18n } from "../i18n";
 import { useGo } from "../nav";
 import { useQueue, useSave, useSession } from "../session";
 import { Sheet } from "../sheet";
 import { forgetPhone } from "../store";
 import { useTheme } from "../theme";
-import { Button, Choice, ErrorNote, Heading, Note, Page, Row, ruled, Txt, useToast } from "../ui";
+import { Avatar, Button, Choice, ErrorNote, Group, IconTile, Note, Page, Row, Tag, Txt, useToast } from "../ui";
 
 /** Without a store, the app itself has to say that there is a newer one. */
 export const useNewer = () => useQuery({
@@ -30,34 +36,34 @@ export function MoreScreen() {
   const open = (url: string) => void Linking.openURL(url).catch(() => toast(o("open.failed")));
   const [leaving, setLeaving] = useState(false);
   const waiting = useQueue().filter((sale) => sale.userId === me.id && sale.state !== "synced").length;
-  const item = (label: string, onPress: () => void, note?: string) => (
-    <Row key={label} onPress={onPress}><Txt size="large" w="medium" style={{ flex: 1 }}>{label}</Txt>{note && <Txt tone="amber" w="medium">{note}</Txt>}<ChevronRight size={20} color={c.ink3} /></Row>
+  const item = (label: string, Icon: LucideIcon, onPress: () => void, { note, last, chevron = true }: { note?: string; last?: boolean; chevron?: boolean } = {}) => (
+    <Row key={label} last={last} onPress={onPress}><IconTile size={40}><Icon size={20} color={c.ink2} /></IconTile><Txt size="large" w="medium" style={{ flex: 1 }}>{label}</Txt>{note && <Tag tone="amber">{note}</Tag>}{chevron && <ChevronRight size={20} color={c.ink3} />}</Row>
   );
   return (
     <Page>
-      <View style={{ paddingTop: insets.top + 16, paddingHorizontal: 16, paddingBottom: 14 }}>
-        <Txt accessibilityRole="header" size="figure" w="bold" numberOfLines={2}>{shop.name}</Txt>
-        <Txt tone="ink2">{me.name}, {t(`role.${shop.role}` as StringKey)}</Txt>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingTop: insets.top + 18, paddingHorizontal: 16, paddingBottom: 20 }}>
+        <Avatar name={shop.name} size={60} />
+        <View style={{ flex: 1 }}>
+          <Txt accessibilityRole="header" size="title" w="bold" numberOfLines={2}>{shop.name}</Txt>
+          <Txt tone="ink2">{me.name}, {t(`role.${shop.role}` as StringKey)}</Txt>
+        </View>
       </View>
-      {newer && <View style={{ padding: 16, gap: 10 }}><Note tone="green">{o("update.ready")}</Note><Button look="primary" label={o("update.get")} onPress={() => open(newer.url)} /></View>}
-      <View style={ruled(c)}>
-        {can("sell") && item(t("nav.sales"), () => go.navigate("Sales"))}
-        {can("sell") && item(t("offline.title"), () => go.navigate("Waiting"), waiting ? count(waiting) : undefined)}
-        {item(t("password.change"), () => go.navigate("Password"))}
-      </View>
-      <View style={{ padding: 16, gap: 18 }}>
+      {newer && <View style={{ marginHorizontal: 16, marginBottom: 16, padding: 18, gap: 12, borderRadius: 26, backgroundColor: c.hero }}><Txt size="large" w="semibold" style={{ color: c.onHero }}>{o("update.ready")}</Txt><Button large look="primary" label={o("update.get")} onPress={() => open(newer.url)} /></View>}
+      <Group>
+        {can("sell") && item(t("nav.sales"), ReceiptText, () => go.navigate("Sales"))}
+        {can("sell") && item(t("offline.title"), CloudUpload, () => go.navigate("Waiting"), { note: waiting ? count(waiting) : undefined })}
+        {item(t("password.change"), KeyRound, () => go.navigate("Password"))}
+        {item(o("more.web.open"), Globe, () => open(server), { last: true })}
+      </Group>
+      <Txt size="small" tone="ink2" style={{ paddingHorizontal: 20, paddingTop: 10 }}>{o("more.web")}</Txt>
+      <View style={{ paddingHorizontal: 16, paddingVertical: 24, gap: 20 }}>
         {me.shops.length > 1 && <Choice label={o("more.shop")} value={shop.id} onChange={switchShop} options={me.shops.map((s) => ({ value: s.id, label: s.name }))} />}
         {branch && <Choice label={t("branch.open")} value={branch.id} onChange={switchBranch} options={branches.map((b) => ({ value: b.id, label: b.name }))} />}
         <Choice label={t("settings.language")} value={language} onChange={setLanguage} options={[{ value: "bn", label: "বাংলা" }, { value: "en", label: "English" }]} />
         <Choice label={t("settings.theme")} value={choice} onChange={choose} options={[{ value: "light", label: t("settings.light") }, { value: "dark", label: t("settings.dark") }, { value: "phone", label: o("theme.phone") }]} />
       </View>
-      <Heading>{t("nav.more")}</Heading>
-      <View style={{ paddingHorizontal: 16, gap: 12, alignItems: "flex-start" }}>
-        <Txt tone="ink2">{o("more.web")}</Txt>
-        <Button label={o("more.web.open")} onPress={() => open(server)} />
-        <Button look="quiet" label={t("auth.logout")} onPress={() => setLeaving(true)} style={{ marginLeft: -16, marginTop: 8 }} />
-        <Txt size="small" tone="ink3">{o("more.version")} 1.0.0 ({build})</Txt>
-      </View>
+      <Group>{item(t("auth.logout"), LogOut, () => setLeaving(true), { last: true, chevron: false })}</Group>
+      <Txt size="small" tone="ink3" style={{ textAlign: "center", paddingTop: 18 }}>{o("more.version")} {version}</Txt>
       {leaving && <Logout waiting={waiting} onClose={() => setLeaving(false)} />}
     </Page>
   );

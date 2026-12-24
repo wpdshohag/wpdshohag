@@ -1,5 +1,6 @@
 import { CommonActions } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
+import Check from "lucide-react-native/icons/check";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import UserRound from "lucide-react-native/icons/user-round";
 import { useEffect, useState } from "react";
@@ -15,7 +16,7 @@ import { useSave, useSession } from "../session";
 import { useTheme } from "../theme";
 import { useTill } from "../till-cart";
 import { enqueue, tillCopy, tillCustomers, tillSellers } from "../till";
-import { Button, Choice, DayChoice, ErrorNote, Field, Footer, Loading, NumberField, Note, Page, Row, SearchBox, Txt, useMethodOptions, useSettled } from "../ui";
+import { Avatar, Button, Choice, DayChoice, ErrorNote, Field, Footer, Group, IconTile, Line, Loading, NumberField, Note, Page, Row, SearchBox, Txt, useMethodOptions, useSettled } from "../ui";
 import { FlatList } from "react-native";
 
 export function PayScreen({ navigation }: Props<"Pay">) {
@@ -94,8 +95,8 @@ export function PayScreen({ navigation }: Props<"Pay">) {
           label={t(due === 0n ? "pos.finish" : customer ? "pos.finish.due" : "pos.customer.pick")} onPress={() => (needsCustomer ? navigation.navigate("PickCustomer") : save.mutate())} />
       </>
     }>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Txt size="large">{t("pos.payable")}</Txt><Txt num size="total" w="bold">{money(fromPaisa(total))}</Txt>
+      <View style={{ alignItems: "center", borderRadius: 26, backgroundColor: c.hero, paddingVertical: 16 }}>
+        <Txt w="medium" style={{ color: c.onHero2 }}>{t("pos.payable")}</Txt><Txt num size="hero" w="bold" style={{ color: c.onHero }}>{money(fromPaisa(total))}</Txt>
       </View>
       <Choice label={t("method.label")} value={method} options={methods} onChange={(next) => { setMethod(next); if (next === "cash") setSplit(false); save.reset(); }} />
       <View style={{ gap: 10 }}>
@@ -112,8 +113,8 @@ export function PayScreen({ navigation }: Props<"Pay">) {
           <Field optional label={t("common.reference")} value={reference} onChange={setReference} maxLength={60} autoCapitalize="characters" autoCorrect={false} hint={method === "bank" ? undefined : t("pos.unverified")} />
         </>
       )}
-      <Row last onPress={() => navigation.navigate("PickCustomer")} style={{ borderWidth: 1, borderBottomWidth: 1, borderRadius: 6, borderColor: needsCustomer ? c.khata : c.lineStrong, paddingHorizontal: 12 }}>
-        <UserRound size={22} color={c.ink2} />
+      <Row first last onPress={() => navigation.navigate("PickCustomer")} style={{ borderWidth: 2, borderRadius: 20, borderColor: needsCustomer ? c.khata : "transparent" }}>
+        {customer ? <Avatar name={customer.name} /> : <IconTile tone={needsCustomer ? "khata" : "neutral"}><UserRound size={21} color={needsCustomer ? c.khata : c.ink2} /></IconTile>}
         <View style={{ flex: 1 }}>
           <Txt w="medium" numberOfLines={1}>{customer?.name ?? t(needsCustomer ? "pos.customer.need" : "common.walkin")}</Txt>
           {customer && !isZero(customer.balance) && <Txt num size="small" tone="ink2">{t("pos.prev_due")} {money(customer.balance)}</Txt>}
@@ -130,21 +131,25 @@ export function PayScreen({ navigation }: Props<"Pay">) {
 export function DoneScreen({ navigation, route }: Props<"Done">) {
   const { t, money } = useI18n();
   const { sale } = route.params;
-  const line = { flexDirection: "row", alignItems: "center", justifyContent: "space-between" } as const;
+  const { c } = useTheme();
+  const change = !isZero(sale.change);
   return (
     <Page padded footer={
       <>
         <Button large look="primary" testID="new-sale" label={t("pos.new")} onPress={() => navigation.popToTop()} />
-        <Button label={t("pos.receipt")} onPress={() => navigation.navigate("Sale", { id: sale.id })} />
+        <Button large label={t("pos.receipt")} onPress={() => navigation.navigate("Sale", { id: sale.id })} />
       </>
     }>
-      <Txt accessibilityRole="header" size="figure" w="bold">{t("pos.done")}</Txt>
-      {sale.id.startsWith("local:") && <Note>{t("offline.done")}</Note>}
-      <View style={{ gap: 8 }}>
-        <View style={line}><Txt size="large">{t("common.total")} ({sale.number})</Txt><Txt num size="large" w="semibold">{money(sale.total)}</Txt></View>
-        {!isZero(sale.due) && <View style={line}><Txt size="large" tone="khata">{t("receipt.due")}{sale.customer && `, ${sale.customer.name}`}</Txt><Txt num size="large" w="semibold" tone="khata">{money(sale.due)}</Txt></View>}
+      <View style={{ alignItems: "center", gap: 14, paddingTop: 12 }}>
+        <View style={{ width: 84, height: 84, borderRadius: 42, alignItems: "center", justifyContent: "center", backgroundColor: c.greenSoft }}><Check size={42} strokeWidth={2.6} color={c.green} /></View>
+        <Txt accessibilityRole="header" size="figure" w="bold">{t("pos.done")}</Txt>
       </View>
-      {!isZero(sale.change) && <View><Txt size="large" w="semibold">{t("pos.change")}</Txt><Txt num w="bold" tone="green" style={{ fontSize: 56, lineHeight: 72 }}>{money(sale.change)}</Txt></View>}
+      {change && <View style={{ alignItems: "center", borderRadius: 26, backgroundColor: c.hero, paddingVertical: 18 }}><Txt size="large" w="medium" style={{ color: c.onHero2 }}>{t("pos.change")}</Txt><Txt num w="bold" style={{ fontSize: 60, lineHeight: 78, color: c.heroGreen }}>{money(sale.change)}</Txt></View>}
+      {sale.id.startsWith("local:") && <Note>{t("offline.done")}</Note>}
+      <Group style={{ marginHorizontal: 0 }}>
+        <Line last={isZero(sale.due)} label={`${t("common.total")} (${sale.number})`} value={money(sale.total)} />
+        {!isZero(sale.due) && <Line last label={[t("receipt.due"), sale.customer?.name].filter(Boolean).join(", ")} value={money(sale.due)} tone="khata" />}
+      </Group>
     </Page>
   );
 }
@@ -160,13 +165,14 @@ export function PickCustomerScreen({ navigation }: Props<"PickCustomer">) {
   const name = search.trim() && !/[\d০-৯]/.test(search) ? search.trim() : "";
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      <SearchBox value={search} onChange={setSearch} placeholder={t("pos.customer.find")} style={{ margin: 12 }} />
-      <View style={{ paddingHorizontal: 12 }}><ErrorNote error={list.error} /></View>
-      <FlatList style={{ flex: 1 }} data={list.data?.data ?? []} keyExtractor={(party) => party.id} keyboardShouldPersistTaps="handled"
-        ListHeaderComponent={<Row onPress={() => { change({ customer: null }); navigation.goBack(); }}><Txt tone="ink2">{t("common.walkin")}</Txt></Row>}
+      <SearchBox value={search} onChange={setSearch} placeholder={t("pos.customer.find")} style={{ marginHorizontal: 16, marginVertical: 12 }} />
+      <View style={{ paddingHorizontal: 16 }}><ErrorNote error={list.error} /></View>
+      <FlatList style={{ flex: 1 }} data={list.data?.data ?? []} keyExtractor={(party) => party.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
+        ListHeaderComponent={<Row first last={!list.data?.data.length} onPress={() => { change({ customer: null }); navigation.goBack(); }}><IconTile><UserRound size={21} color={c.ink2} /></IconTile><Txt size="large" w="medium">{t("common.walkin")}</Txt></Row>}
         ListEmptyComponent={list.isPending ? <Loading /> : undefined}
-        renderItem={({ item }) => (
-          <Row onPress={() => { change({ customer: item }); navigation.goBack(); }}>
+        renderItem={({ item, index }) => (
+          <Row last={index === list.data!.data.length - 1} onPress={() => { change({ customer: item }); navigation.goBack(); }}>
+            <Avatar name={item.name} />
             <View style={{ flex: 1 }}><Txt size="large" w="medium" numberOfLines={1}>{item.name}</Txt>{item.phone && <Txt num size="small" tone="ink2">{item.phone}</Txt>}</View>
             {!isZero(item.balance) && <Txt num size="large" w="semibold" tone={item.balance.startsWith("-") ? "green" : "khata"}>{money(item.balance.replace("-", ""))}</Txt>}
           </Row>

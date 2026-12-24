@@ -61,5 +61,6 @@ test('APP-5: when the owner sets a new password for an employee, the phone of th
 });
 
 test('APP-6: the app learns which version is the newest', function () {
-    $this->getJson('/api/v1/app')->assertOk()->assertJsonPath('data.version', config('dokanos.mobile.version'));
+    $this->getJson('/api/v1/app')->assertOk()->assertJsonPath('data.version', config('dokanos.mobile.version'))->assertJsonPath('data.token_arrives', false);
+    $this->withToken('any')->getJson('/api/v1/app')->assertJsonPath('data.token_arrives', true);
 });

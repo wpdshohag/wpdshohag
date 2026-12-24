@@ -1,5 +1,12 @@
 /** What only this app says: [Bangla, English]. Everything else comes from apps/web/lib/strings.ts. */
 export const own = {
+  "front.line": ["দোকানের সব হিসাব, এক অ্যাপে", "All your shop's accounts, in one app"],
+  "front.ended": ["আগের লগইনটা আর চলছে না। আবার লগইন করুন।", "Your earlier login has ended. Please log in again."],
+  "home.baki": ["বাকি জমা", "Collect Baki"],
+  "home.sales": ["রসিদ", "Receipts"],
+  "home.goods": ["পণ্য যোগ", "Add product"],
+  "bill.open": ["বিল দেখুন", "Open bill"],
+  "ledger.after": ["বাকি", "Balance"],
   "scan.ask": ["বারকোড স্ক্যান করতে ক্যামেরার অনুমতি দিন।", "Allow the camera to scan barcodes."],
   "scan.allow": ["অনুমতি দিন", "Allow"],
   "scan.settings": ["ফোনের সেটিংস খুলুন", "Open phone settings"],

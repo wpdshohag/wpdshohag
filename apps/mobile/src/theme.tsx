@@ -2,17 +2,22 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import { useColorScheme } from "react-native";
 import { prefer, preference } from "./disk";
 
-/** The colours of apps/web/app/globals.css. Orange is the brand, green is money in, khata red is money owed. */
+/** Orange is the brand, green is money in, khata red is money owed. The same meanings as on the website, on warmer greys. */
 const light = {
-  page: "#f4f5f6", sheet: "#ffffff", sunk: "#ebedef", line: "#dde0e3", lineStrong: "#b5babf", ink: "#17191c", ink2: "#4c5157", ink3: "#636970",
-  brand: "#f0600e", brandInk: "#a84000", brandSoft: "#ffeadd", onBrand: "#17191c", green: "#0b6343", greenSoft: "#e3f0e9",
-  khata: "#b4123b", khataSoft: "#fce8ec", amber: "#6f5600", amberSoft: "#faf0bd", ripple: "#17191c1a",
+  page: "#f5f3f0", sheet: "#ffffff", sunk: "#e9e5e0", line: "#eeebe7", lineStrong: "#d3cec8", ink: "#1b1816", ink2: "#5a544e", ink3: "#746d66",
+  brand: "#f0600e", brandInk: "#a84000", brandSoft: "#ffeee3", onBrand: "#1b1816", green: "#0b6343", greenSoft: "#e2f2ea",
+  khata: "#b4123b", khataSoft: "#fdeaee", amber: "#6f5600", amberSoft: "#fbf2c9", ripple: "#1b181614",
+  // The one dark panel that carries the figure a page is about.
+  hero: "#221d19", onHero: "#ffffff", onHero2: "#c4bab0", heroLine: "#ffffff1f", heroGreen: "#6fe0b0", heroRed: "#ff9aac",
 };
 const dark: typeof light = {
-  page: "#121315", sheet: "#1a1c1f", sunk: "#24272a", line: "#303438", lineStrong: "#565c62", ink: "#eceef0", ink2: "#b5babf", ink3: "#949aa0",
-  brand: "#ff7a2e", brandInk: "#ff9a5c", brandSoft: "#3a2314", onBrand: "#17191c", green: "#4fbf90", greenSoft: "#18352a",
-  khata: "#ff8a9d", khataSoft: "#40191f", amber: "#e0c04f", amberSoft: "#332c10", ripple: "#eceef026",
+  page: "#110f0e", sheet: "#1c1a18", sunk: "#2a2724", line: "#2b2825", lineStrong: "#4b4641", ink: "#f2efec", ink2: "#bdb6af", ink3: "#9c958e",
+  brand: "#ff7a2e", brandInk: "#ff9a5c", brandSoft: "#3a2314", onBrand: "#1b1816", green: "#4fbf90", greenSoft: "#18352a",
+  khata: "#ff8a9d", khataSoft: "#40191f", amber: "#e0c04f", amberSoft: "#332c10", ripple: "#f2efec1f",
+  hero: "#2a2420", onHero: "#ffffff", onHero2: "#c4bab0", heroLine: "#ffffff1f", heroGreen: "#6fe0b0", heroRed: "#ff9aac",
 };
+/** Calm colours that only tell one name from the next. None is the green or red of money. */
+export const tints = [["#c2540a", "#ffa066"], ["#2f62b5", "#8db6ff"], ["#7a47b0", "#c6a1f2"], ["#0c7188", "#6fcbe0"], ["#8a6100", "#e6bf57"], ["#5b5f8f", "#b0b4ea"]] as const;
 export type Colours = typeof light;
 export type ThemeChoice = "light" | "dark" | "phone";
 
