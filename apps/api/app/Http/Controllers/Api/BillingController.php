@@ -27,6 +27,7 @@ class BillingController extends Controller
             'plans' => $this->plans(),
             'trial_days' => config('dokanos.billing.trial_days'),
             'support_phone' => PlatformSetting::read('support_phone'),
+            'support_email' => PlatformSetting::read('support_email'),
             'assistant' => (bool) config('dokanos.assistant.key'),
         ]);
     }

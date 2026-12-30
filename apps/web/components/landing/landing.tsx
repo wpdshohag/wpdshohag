@@ -126,7 +126,7 @@ export function Landing() {
       <footer className="border-t border-line">
         <div className="wrap flex flex-wrap items-center gap-x-8 gap-y-4 py-8 text-ink-2">
           <span className="flex items-center gap-2"><Logo size={22} /> {c.end.made}</span>
-          <nav aria-label={c.nav.menu} className="flex flex-wrap gap-x-5 lg:ml-auto">{sections.map(([to, label]) => <a key={to} href={to} className="flex min-h-11 items-center hover:text-ink">{label}</a>)}<a {...app.link} className="flex min-h-11 items-center hover:text-ink">{c.real.app}</a></nav>
+          <nav aria-label={c.nav.menu} className="flex flex-wrap gap-x-5 lg:ml-auto">{sections.map(([to, label]) => <a key={to} href={to} className="flex min-h-11 items-center hover:text-ink">{label}</a>)}<a {...app.link} className="flex min-h-11 items-center hover:text-ink">{c.real.app}</a><Link href="/privacy" className="flex min-h-11 items-center hover:text-ink">{c.end.privacy}</Link></nav>
           {phone && <a href={`tel:${phone}`} className="num flex min-h-11 items-center font-medium text-ink">{c.end.phone}: {phone}</a>}
         </div>
       </footer>

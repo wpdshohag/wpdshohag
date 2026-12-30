@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, type UseMutationOptions } from "
 import { randomUUID } from "expo-crypto";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AppState } from "react-native";
-import type { Branch, Me, Shop, ShopDetails } from "@web/api";
+import type { AppInfo, Branch, Me, Shop, ShopDetails } from "@web/api";
 import { api, currentBranch, currentShop, getConnection, isUnreachable, rememberBranch, rememberShop, watchConnection } from "./api";
 import { queuedSales, recallMe, rememberMe, type Place, type QueuedSale } from "./store";
 import { refreshSnapshot, syncQueue, watchQueue } from "./till";
@@ -119,3 +119,6 @@ export function useOfflineKeeper(onSent: (count: number) => void) {
     return () => { clearInterval(timer); app.remove(); network.remove(); };
   }, [work, client]);
 }
+
+/** What the server says about the app itself: the newest version, and whether Google is set up. */
+export const useAppInfo = () => useQuery({ queryKey: ["app"], staleTime: 6 * 3600_000, retry: false, queryFn: () => api<{ data: AppInfo }>("GET", "app").then((r) => r.data) });

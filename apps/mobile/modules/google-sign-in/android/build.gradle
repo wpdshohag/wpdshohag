@@ -1,0 +1,24 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.floeb.khatapati'
+version = '1.0.0'
+
+android {
+  namespace "com.floeb.khatapati.google"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+    consumerProguardFiles 'proguard-rules.pro'
+  }
+}
+
+dependencies {
+  implementation 'androidx.credentials:credentials:1.6.0'
+  // Phones older than Android 14 ask Google Play services instead of the system.
+  implementation 'androidx.credentials:credentials-play-services-auth:1.6.0'
+  // Newer ones are compiled with a Kotlin that React Native 0.88 cannot read (2.2).
+  implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
+}

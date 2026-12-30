@@ -22,12 +22,13 @@ Route::middleware(['auth:platform', 'platform'])->group(function () {
     Route::get('events', [OverviewController::class, 'events']);
 
     Route::get('shops', [ShopController::class, 'index']);
+    Route::post('shops/bulk', [ShopController::class, 'bulk'])->middleware('throttle:20,1,bulk');
     Route::get('shops/{shop}', [ShopController::class, 'show'])->whereUuid('shop');
     Route::post('shops/{shop}/days', [ShopController::class, 'grant'])->whereUuid('shop');
     Route::post('shops/{shop}/block', [ShopController::class, 'block'])->whereUuid('shop');
     Route::post('shops/{shop}/unblock', [ShopController::class, 'unblock'])->whereUuid('shop');
 
-    Route::post('shops/{shop}/erase', [ShopController::class, 'erase'])->whereUuid('shop')->middleware('throttle:5,1');
+    Route::post('shops/{shop}/erase', [ShopController::class, 'erase'])->whereUuid('shop')->middleware('throttle:5,1,erase');
 
     Route::get('payments', [PaymentController::class, 'index']);
     Route::post('payments/{payment}/review', [PaymentController::class, 'review'])->whereUuid('payment');
@@ -39,6 +40,7 @@ Route::middleware(['auth:platform', 'platform'])->group(function () {
 
     Route::get('settings', [SettingController::class, 'show']);
     Route::patch('settings', [SettingController::class, 'update']);
+    Route::put('settings/google', [SettingController::class, 'google']);
     Route::put('settings/sms', [SettingController::class, 'sms']);
     Route::delete('settings/sms', [SettingController::class, 'forgetSms']);
     Route::get('settings/sms/balance', [SettingController::class, 'smsBalance'])->middleware('throttle:20,1');

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Models\PlatformSetting;
 use App\Services\Billing\ManualTransfer;
+use App\Services\GoogleSignIn;
 use App\Services\PlatformLog;
 use App\Services\Sms\SmsAccount;
 use App\Services\Sms\SmsService;
@@ -20,8 +21,8 @@ class SettingController extends Controller
     {
         return $this->data([
             ...array_fill_keys(['bkash', 'nagad'], null), ...PlatformSetting::read(ManualTransfer::SETTING, []),
-            'support_phone' => PlatformSetting::read('support_phone'),
-            'sms' => SmsAccount::describe(),
+            'support_phone' => PlatformSetting::read('support_phone'), 'support_email' => PlatformSetting::read('support_email'),
+            'sms' => SmsAccount::describe(), 'google' => GoogleSignIn::settings(),
             'plans' => Plan::orderBy('position')->get()->map(fn (Plan $p) => $p->only('id', 'name_bn', 'name_en', 'monthly_price', 'max_products', 'max_staff', 'monthly_sms', 'max_branches', 'monthly_questions')),
         ]);
     }
@@ -29,10 +30,26 @@ class SettingController extends Controller
     public function update(Request $request, PlatformLog $log)
     {
         $this->normalizePhone($request, ...self::PHONES);
-        $data = $request->validate(array_fill_keys(self::PHONES, ['present', 'nullable', self::phoneRule()]));
+        $data = $request->validate(array_fill_keys(self::PHONES, ['present', 'nullable', self::phoneRule()]) + ['support_email' => ['sometimes', 'nullable', 'email', 'max:120']]);
         PlatformSetting::write(ManualTransfer::SETTING, ['bkash' => $data['bkash'], 'nagad' => $data['nagad']]);
         PlatformSetting::write('support_phone', $data['support_phone']);
+        if (array_key_exists('support_email', $data)) {
+            PlatformSetting::write('support_email', $data['support_email']);
+        }
         $log->record('settings.updated', data: $data);
+
+        return $this->show();
+    }
+
+    /** The client ID is no secret: every sign-in shows it in the address bar. Empty turns the button off everywhere. */
+    public function google(Request $request, PlatformLog $log)
+    {
+        $data = $request->validate([
+            'client_id' => ['present', 'nullable', 'string', 'max:200', 'regex:/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/'],
+            'android' => ['required', 'boolean'],
+        ]);
+        PlatformSetting::write(GoogleSignIn::SETTING, $data['client_id'] ? ['client_id' => $data['client_id'], 'android' => (bool) $data['android']] : null);
+        $log->record('google.updated');
 
         return $this->show();
     }

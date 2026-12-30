@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\PlatformSetting;
 use App\Models\SubscriptionPayment;
 use App\Models\Tenant;
+use App\Services\AccountEraser;
 use App\Services\Billing\BillingService;
 use App\Services\DailyNews;
 use App\Support\TenantContext;
@@ -17,9 +18,9 @@ class DailyRun extends Command
 {
     protected $signature = 'dokanos:daily';
 
-    protected $description = 'Gathers notices, sends automatic reminders and rechecks open payments';
+    protected $description = 'Gathers notices, sends automatic reminders, rechecks open payments and deletes accounts whose time is up';
 
-    public function handle(TenantContext $context, DailyNews $news, BillingService $billing): int
+    public function handle(TenantContext $context, DailyNews $news, BillingService $billing, AccountEraser $accounts): int
     {
         $shops = $sent = $failed = 0;
         foreach (Tenant::query()->open()->whereNull('blocked_at')->where('last_used_on', '>=', now()->subDays(30)->toDateString())->orderBy('id')->lazyById(200) as $tenant) {
@@ -43,8 +44,10 @@ class DailyRun extends Command
             rescue(fn () => $billing->refresh($payment));
         }
 
+        $gone = $accounts->eraseDue();
+
         PlatformSetting::write('daily_run_at', now()->toJSON());
-        $this->info("Shops: {$shops}, problems: {$failed}, reminders sent: {$sent}, payments checked: {$open->count()}");
+        $this->info("Shops: {$shops}, problems: {$failed}, reminders sent: {$sent}, payments checked: {$open->count()}, accounts deleted: {$gone['erased']}, not yet: {$gone['failed']}");
 
         return $failed ? self::FAILURE : self::SUCCESS;
     }

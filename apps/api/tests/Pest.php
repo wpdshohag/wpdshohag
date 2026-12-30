@@ -138,6 +138,13 @@ final class Shop
     }
 }
 
+function askToDelete(string $phone, string $password = 'secret-pass')
+{
+    app('auth')->forgetGuards();
+
+    return test()->postJson('/api/v1/auth/delete', ['phone' => $phone, 'password' => $password]);
+}
+
 /** Signs in one of the platform's own staff and returns a caller for the panel's API. */
 function platformAdmin(): Closure
 {

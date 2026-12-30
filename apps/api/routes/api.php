@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\StockLotController;
 use App\Http\Controllers\Api\StockTransferController;
 use App\Http\Controllers\Api\SupportController;
 use App\Http\Controllers\Api\VatController;
+use App\Services\GoogleSignIn;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -35,6 +36,8 @@ Route::prefix('auth')->group(function () {
     Route::post('register', [AuthController::class, 'register'])->middleware('throttle:login');
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
     Route::post('password', [AuthController::class, 'resetPassword'])->middleware('throttle:login');
+    Route::post('google', [AuthController::class, 'google'])->middleware('throttle:google');
+    Route::post('delete', [AuthController::class, 'delete'])->middleware('throttle:login');
 });
 
 // Prices for the public front page.
@@ -42,7 +45,8 @@ Route::get('plans', [BillingController::class, 'offers'])->middleware('throttle:
 
 // The phone app asks whether there is a newer one. Some hosts drop the Authorization header, and then no phone stays
 // signed in, so a deploy can ask here whether a token gets through.
-Route::get('app', fn (Request $request) => response()->json(['data' => ['version' => config('dokanos.mobile.version'), 'url' => url(config('dokanos.mobile.file')), 'token_arrives' => $request->bearerToken() !== null]]))->middleware('throttle:60,1');
+Route::get('app', fn (Request $request) => response()->json(['data' => ['version' => config('dokanos.mobile.version'), 'url' => url(config('dokanos.mobile.file')), 'token_arrives' => $request->bearerToken() !== null,
+    'google' => GoogleSignIn::settings()]]))->middleware('throttle:60,1,app'); // A count of its own: limits without a name share one per person.
 
 // Called by the payment company, so no one is signed in. See BillingController::callback.
 Route::post('billing/sslcommerz/{result}', [BillingController::class, 'callback'])->whereIn('result', ['success', 'fail', 'cancel', 'ipn'])->middleware('throttle:120,1');
@@ -53,6 +57,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('auth/me', [AuthController::class, 'me']);
     Route::patch('auth/me', [AuthController::class, 'update']);
     Route::post('auth/change-password', [AuthController::class, 'changePassword'])->middleware('throttle:10,1');
+    Route::put('auth/google', [AuthController::class, 'linkGoogle'])->middleware('throttle:google');
+    Route::delete('auth/google', [AuthController::class, 'unlinkGoogle']);
     Route::post('auth/invitations', [AuthController::class, 'answerInvitation']);
     Route::post('auth/logout', [AuthController::class, 'logout']);
     Route::post('shops', [ShopController::class, 'store'])->middleware('throttle:10,60');

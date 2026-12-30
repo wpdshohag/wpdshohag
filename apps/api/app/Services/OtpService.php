@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\DomainRuleException;
 use App\Models\OtpCode;
+use App\Models\User;
 use App\Services\Sms\SmsAccount;
 use App\Services\Sms\SmsService;
 use Illuminate\Support\Facades\Hash;
@@ -38,7 +39,7 @@ final class OtpService
         $allowed = match ($driver) {
             'log' => app()->environment('local', 'testing'),
             // Showing a reset code would let anyone take over any account.
-            'screen' => ! app()->isProduction() && $purpose === 'register',
+            'screen' => ! app()->isProduction() && ($purpose === 'register' || ($purpose === 'google' && ! User::where('phone', $phone)->exists())),
             'sms' => $this->sms->isConnected(),
             default => false,
         };

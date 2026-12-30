@@ -20,7 +20,7 @@ const files = readdirSync(out, { recursive: true, withFileTypes: true })
   // The platform panel is for our own staff. Shops do not download it, and it never works without internet.
   .filter((file) => !/^admin[./]/.test(file))
   // Nor do they need the pictures of the front page.
-  .filter((file) => !/^(landing\/|welcome[./])/.test(file))
+  .filter((file) => !/^(landing\/|(welcome|privacy|delete-account)[./])/.test(file))
   // The opening pictures are for iPhones, which fetch them once. The barcode reader is kept after its first use.
   .filter((file) => !/^(start|scan)\//.test(file))
   .sort();

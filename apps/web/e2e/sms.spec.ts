@@ -11,7 +11,7 @@ test("the first panel account and the SMS account are set from the panel", async
     if (path === "setup") saved = request.postDataJSON();
     if (path === "settings/sms" && request.method() === "PUT") { saved = request.postDataJSON(); sms = { connected: true, provider: "bulksmsbd", typed_here: true, key_end: "9876", sender: "8809617000000" }; }
     const data = { me: { id: "1", name: "Shohag", email: "a@example.test" }, setup: { id: "1", name: "Shohag", email: "a@example.test" }, "settings/sms/balance": { balance: "42.65" }, "settings/sms/test": { status: "failed", error: "provider_1032" } }[path]
-      ?? { bkash: null, nagad: null, support_phone: null, plans: [], sms };
+      ?? { bkash: null, nagad: null, support_phone: null, support_email: null, plans: [], sms };
     await route.fulfill({ json: { data } });
   });
   await page.goto("/admin/setup#one-time-code");

@@ -1,8 +1,9 @@
 # A cashier's first minutes, on an emulator against a real server with the example shop. Run by .github/workflows/mobile.yml.
-appId: com.floeb.dokanos.app
+appId: com.floeb.khatapati
 ---
 - launchApp: { clearState: true }
 - extendedWaitUntil: { visible: { id: "phone" }, timeout: 60000 }
+- extendedWaitUntil: { visible: { id: "google" }, timeout: 20000 }
 - takeScreenshot: 01-login
 - tapOn: { id: "phone" }
 - inputText: "01700000001"
@@ -52,6 +53,9 @@ appId: com.floeb.dokanos.app
 - waitForAnimationToEnd
 - takeScreenshot: 10-customer
 - tapOn: { id: "collect" }
+- waitForAnimationToEnd
+- copyTextFrom: "এখন বাকি ৳.*"
+- runScript: { file: left.js, env: { PAID: "300" } }
 - tapOn: { id: "amount" }
 - inputText: "300"
 - takeScreenshot: 11-collect
@@ -59,7 +63,7 @@ appId: com.floeb.dokanos.app
 - tapOn: { id: "save-payment" }
 - extendedWaitUntil: { notVisible: { id: "save-payment" }, timeout: 15000 }
 - waitForAnimationToEnd
-- assertVisible: "৳১,৪১৩"
+- assertVisible: "${output.left}"
 - takeScreenshot: 12-collected
 - back
 - runFlow: { when: { notVisible: { id: "tab-Products" } }, commands: [back] }
@@ -75,6 +79,21 @@ appId: com.floeb.dokanos.app
 - tapOn: { id: "tab-More" }
 - waitForAnimationToEnd
 - takeScreenshot: 15-more
+
+# Google Play asks for a way to delete the account. A wrong password deletes nothing.
+- scrollUntilVisible: { element: "অ্যাকাউন্ট মুছুন", direction: DOWN }
+- tapOn: "অ্যাকাউন্ট মুছুন"
+- extendedWaitUntil: { visible: { id: "delete-password" }, timeout: 15000 }
+- takeScreenshot: 15-delete-account
+- tapOn: { id: "delete-password" }
+- inputText: "not-the-password"
+- hideKeyboard
+- tapOn: { id: "delete-account" }
+- extendedWaitUntil: { visible: "সত্যিই মুছবেন.", timeout: 15000 }
+- takeScreenshot: 15-delete-sure
+- tapOn: "হ্যাঁ, মুছতে বলুন"
+- extendedWaitUntil: { visible: "নম্বর বা পাসওয়ার্ড মিলছে না.", timeout: 15000 }
+- back
 
 # The internet goes away. The till goes on, also after the app was closed.
 - setAirplaneMode: enabled

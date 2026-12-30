@@ -96,7 +96,10 @@ export type Shop = { id: string; name: string; business_type: string; role: stri
   /** Closed books of the same shop, from before it started again. */
   earlier?: string[] };
 export type Letterhead = { name: string; phone: string | null; address: string | null; vat_number?: string | null; branch?: string | null };
-export type Me = { id: string; name: string; phone: string; language: "bn" | "en"; must_change_password: boolean; shops: Shop[]; invitations: { shop_id: string; name: string; role: string }[] };
+export type AppInfo = { version: number; url: string; google: { client_id: string; android: boolean } | null };
+export type Me = { id: string; name: string; phone: string; language: "bn" | "en"; must_change_password: boolean;
+  /** Missing in what an older version left on a device. */
+  has_password?: boolean; google?: string | null; shops: Shop[]; invitations: { shop_id: string; name: string; role: string }[] };
 export type Page<T, M = object> = { data: T[]; meta: { page: number; pages: number; total: number } & M };
 export type Product = {
   id: string; product_id: string; base_name: string; label: string | null; tracks_expiry: boolean; tracks_serials: boolean; warranty_months: number | null;

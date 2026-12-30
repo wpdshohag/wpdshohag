@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useDeferredValue, useState } from "react";
+import { BulkBar, MOST } from "@/components/admin/bulk";
 import { CareList, Contact } from "@/components/admin/care";
 import { Events } from "@/components/admin/events";
 import { PasswordField } from "@/components/password";
@@ -41,8 +42,22 @@ function ShopList({ start }: { start: Filter }) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>(start);
   const [page, setPage] = useState(1);
+  // Kept while the person searches, filters and turns pages.
+  const [picked, setPicked] = useState<Map<string, AdminShop>>(new Map());
   const term = useDeferredValue(search.trim());
   const list = useQuery({ queryKey: ["admin", "shops", term, filter, page], placeholderData: (previous) => previous, queryFn: () => api<Page<AdminShop>>("GET", `admin/shops?${new URLSearchParams({ page: String(page), ...(term && { search: term }), ...(filter && { filter }) })}`) });
+  const here = list.data?.data ?? [];
+  const pick = (shops: AdminShop[], on: boolean) => setPicked((before) => {
+    const next = new Map(before);
+    for (const shop of shops) if (!on) next.delete(shop.id); else if (next.size < MOST) next.set(shop.id, shop);
+    return next;
+  });
+  const box = (shop: AdminShop) => (
+    <label className="-my-1 -ml-3 grid size-11 shrink-0 cursor-pointer place-items-center">
+      <input type="checkbox" className="size-5 accent-brand" aria-label={w(`${shop.name} বাছুন`, `Select ${shop.name}`)} checked={picked.has(shop.id)} onChange={(e) => pick([shop], e.target.checked)} />
+    </label>
+  );
+  const all = here.length > 0 && here.every((shop) => picked.has(shop.id));
   return (
     <>
       <PageHead title={w("দোকান", "Shops")} />
@@ -50,11 +65,18 @@ function ShopList({ start }: { start: Filter }) {
         <SearchBox value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder={w("দোকান, মালিক বা মোবাইল", "Shop, owner or phone")} />
         <Choice hideLabel label={w("অবস্থা", "Status")} value={filter} onChange={(value) => { setFilter(value); setPage(1); }} options={[{ value: "", label: w("সব", "All") }, { value: "care", label: w("কথা বলা দরকার", "Need a talk") }, { value: "trial", label: w("ট্রায়াল", "Trial") }, { value: "paid", label: w("চালু প্ল্যান", "Paid") }, { value: "ended", label: w("মেয়াদ শেষ", "Ended") }, { value: "blocked", label: w("বন্ধ", "Blocked") }]} />
       </div>
-      {list.error ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : list.data.data.length === 0 ? <Empty title={w("কোনো দোকান নেই", "No shops")} hint={filter === "care" && !term ? w("কারও মেয়াদ ফুরিয়ে আসছে না, আর সবাই নিয়মিত ঢুকছে।", "No plan is about to end and everyone comes in regularly.") : w("অন্য নাম বা মোবাইল দিয়ে খুঁজুন।", "Try another name or phone.")} /> : filter === "care" && list.data.data.every((shop) => shop.care) ? <CareList shops={list.data.data} /> : (
+      {here.length > 0 && (
+        <label className="flex min-h-11 w-fit cursor-pointer items-center gap-3 px-4 pr-6 text-ink-2 lg:px-8">
+          <input type="checkbox" className="size-5 accent-brand" checked={all} ref={(el) => { if (el) el.indeterminate = !all && here.some((shop) => picked.has(shop.id)); }} onChange={(e) => pick(here, e.target.checked)} />
+          {w("এই পাতার সবগুলো বাছুন", "Select all on this page")}
+        </label>
+      )}
+      {list.error ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : list.data.data.length === 0 ? <Empty title={w("কোনো দোকান নেই", "No shops")} hint={filter === "care" && !term ? w("কারও মেয়াদ ফুরিয়ে আসছে না, আর সবাই নিয়মিত ঢুকছে।", "No plan is about to end and everyone comes in regularly.") : w("অন্য নাম বা মোবাইল দিয়ে খুঁজুন।", "Try another name or phone.")} /> : filter === "care" && list.data.data.every((shop) => shop.care) ? <CareList shops={list.data.data} pick={box} /> : (
         <ul className="divide-y divide-line border-y border-line bg-sheet">
           {list.data.data.map((shop) => (
-            <li key={shop.id}>
-              <Link href={`/admin/shops?id=${shop.id}`} className="flex flex-wrap items-center gap-x-6 gap-y-1 px-4 py-3 hover:bg-sunk lg:px-8">
+            <li key={shop.id} className={clsx("flex items-center gap-x-1 pl-4 hover:bg-sunk lg:pl-8", picked.has(shop.id) && "bg-sunk")}>
+              {box(shop)}
+              <Link href={`/admin/shops?id=${shop.id}`} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-1 py-3 pr-4 lg:pr-8">
                 <span className="min-w-52 flex-1"><span className="block font-semibold">{shop.name}</span><span className="num text-sm whitespace-normal text-ink-2">{[shop.owner?.name, shop.owner?.phone, t(`type.${shop.business_type}` as StringKey)].filter(Boolean).join(", ")}</span></span>
                 <span className="text-sm text-ink-2">{shop.last_used_on ? w(`শেষ ব্যবহার ${day(shop.last_used_on)}`, `Last used ${day(shop.last_used_on)}`) : w("ব্যবহার করেনি", "Never used")}</span>
                 {shop.is_blocked && <Tag tone="khata">{w("বন্ধ", "Blocked")}</Tag>}
@@ -65,6 +87,7 @@ function ShopList({ start }: { start: Filter }) {
         </ul>
       )}
       {list.data && <Pager {...list.data.meta} onChange={setPage} />}
+      {picked.size > 0 && <BulkBar shops={[...picked.values()]} onClear={() => setPicked(new Map())} />}
     </>
   );
 }
@@ -89,7 +112,7 @@ function ShopDetail({ id }: { id: string }) {
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => router.push("/admin/shops")}>{w("সব দোকান", "All shops")}</Button>
           {shop.is_blocked ? <Button busy={unblock.isPending} onClick={() => unblock.mutate()}>{w("আবার খুলে দিন", "Unblock")}</Button> : <Button className="text-khata" onClick={() => setDialog("block")}>{w("দোকান বন্ধ করুন", "Block shop")}</Button>}
-          <Button look="primary" onClick={() => setDialog("days")}>{w("ফ্রি দিন দিন", "Give free days")}</Button>
+          <Button look="primary" onClick={() => setDialog("days")}>{w("ফ্রি মেয়াদ যোগ করুন", "Give free days")}</Button>
         </div>
       </PageHead>
       {shop.is_blocked && <p className="mx-4 mb-4 rounded-md bg-khata-soft px-3 py-2 font-medium text-khata lg:mx-8">{w("বন্ধ", "Blocked")}: {shop.blocked_reason}</p>}
@@ -193,13 +216,13 @@ function DaysForm({ shop, onClose }: { shop: Detail; onClose: () => void }) {
   const parsed = Number(parseNumber(days, 0) ?? 0);
   const save = useSave(() => api("POST", `admin/shops/${shop.id}/days`, { plan, days: parsed, reason: reason.trim() }), { onSuccess: () => { toast(w("সেভ হয়েছে", "Saved")); onClose(); } });
   return (
-    <Dialog title={w("ফ্রি দিন দিন", "Give free days")} onClose={onClose}>
+    <Dialog title={w("ফ্রি মেয়াদ যোগ করুন", "Give free days")} onClose={onClose}>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         <SelectField label={w("প্ল্যান", "Plan")} value={plan} onChange={setPlan}>{shop.plans.map((p) => <option key={p.id} value={p.id}>{planName(p)}</option>)}</SelectField>
         <NumberField decimals={0} label={w("কত দিন", "Days")} value={days} onChange={setDays} />
         <TextField required label={w("কেন", "Why")} value={reason} onChange={setReason} maxLength={255} />
         <ErrorNote error={save.error} />
-        <Button type="submit" look="primary" className="w-full" busy={save.isPending} disabled={parsed < 1 || parsed > 365 || !reason.trim()}>{w("দিন", "Give")}</Button>
+        <Button type="submit" look="primary" className="w-full" busy={save.isPending} disabled={parsed < 1 || parsed > 365 || !reason.trim()}>{w("যোগ করুন", "Give")}</Button>
       </form>
     </Dialog>
   );

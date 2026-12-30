@@ -35,6 +35,11 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by('login|'.$phone($request).'|'.$request->ip()),
             Limit::perHour(30)->by('login|'.$phone($request)),
         ]);
+        // The first step has no number yet, so everyone would share one count. Each address has its own instead.
+        RateLimiter::for('google', fn (Request $request) => [
+            Limit::perMinute(10)->by('google|'.($request->user()?->id ?? $request->ip())),
+            ...($request->filled('phone') ? [Limit::perHour(30)->by('login|'.$phone($request))] : []),
+        ]);
         RateLimiter::for('admin-login', fn (Request $request) => [
             Limit::perMinute(5)->by('admin|'.$request->ip()),
             Limit::perHour(20)->by('admin|'.mb_strtolower((string) $request->input('email'))),

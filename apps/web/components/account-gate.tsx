@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, rememberShop, type Me } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import { useSave } from "@/lib/session";
+import { useMe, useSave } from "@/lib/session";
 import type { StringKey } from "@/lib/strings";
 import { PasswordField } from "./password";
 import { useToast } from "./providers";
@@ -14,18 +14,20 @@ export function PasswordForm({ first, onDone }: { first?: boolean; onDone?: () =
   const { t } = useI18n();
   const toast = useToast();
   const client = useQueryClient();
+  // Someone who came with Google has no password to type.
+  const none = useMe().data?.has_password === false;
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
-  const save = useSave(() => api<{ data: Me }>("POST", "auth/change-password", { current, password }), {
+  const save = useSave(() => api<{ data: Me }>("POST", "auth/change-password", { ...(!none && { current }), password }), {
     onSuccess: ({ data }) => { client.setQueryData(["me"], data); toast(t("password.changed")); onDone?.(); },
   });
   return (
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       {first && <div><h1 className="text-3xl font-bold">{t("password.first")}</h1><p className="mt-1 text-ink-2">{t("password.first.lead")}</p></div>}
-      <PasswordField label={t(first ? "team.password" : "password.current")} autoComplete="current-password" value={current} onChange={setCurrent} />
+      {none ? <p>{t("password.set.lead")}</p> : <PasswordField label={t(first ? "team.password" : "password.current")} autoComplete="current-password" value={current} onChange={setCurrent} />}
       <PasswordField label={t("password.new")} autoComplete="new-password" hint={t("auth.password.hint")} value={password} onChange={setPassword} />
       <ErrorNote error={save.error} />
-      <Button type="submit" look="primary" className="w-full" busy={save.isPending} disabled={!current || password.length < 8}>{t("password.change")}</Button>
+      <Button type="submit" look="primary" className="w-full" busy={save.isPending} disabled={(!none && !current) || password.length < 8}>{t(none ? "password.set" : "password.change")}</Button>
     </form>
   );
 }

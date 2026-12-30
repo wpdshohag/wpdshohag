@@ -1,6 +1,7 @@
 /** What only this app says: [Bangla, English]. Everything else comes from apps/web/lib/strings.ts. */
 export const own = {
   "front.ended": ["আগের লগইনটা আর চলছে না। আবার লগইন করুন।", "Your earlier login has ended. Please log in again."],
+  "delete.no_password": ["মুছতে পাসওয়ার্ড লাগে। আপনি Google দিয়ে ঢুকেছেন, তাই আগে একটা পাসওয়ার্ড বসান।", "Deleting needs a password. You came in with Google, so set one first."],
   "home.baki": ["বাকি জমা", "Collect Baki"],
   "home.sales": ["রসিদ", "Receipts"],
   "home.goods": ["পণ্য যোগ", "Add product"],
@@ -13,6 +14,8 @@ export const own = {
   "scan.light": ["আলো", "Light"],
   "more.web": ["মাল কেনা, খরচ, ক্যাশ বই, রিপোর্ট ও কর্মচারী এখনো অ্যাপে আসেনি। ওগুলোর জন্য ওয়েবসাইট খুলুন।", "Purchases, expenses, the cash book, reports and staff are not in this app yet. Open the website for them."],
   "more.web.open": ["ওয়েবসাইট খুলুন", "Open the website"],
+  "more.web.play": ["মাল কেনা, খরচ, ক্যাশ বই, রিপোর্ট ও কর্মচারীর কাজ কম্পিউটার বা ফোনের ব্রাউজারে {site} ঠিকানায় করুন। একই নম্বর আর পাসওয়ার্ড চলবে।", "For purchases, expenses, the cash book, reports and staff, use {site} in a browser, with the same number and password."],
+  "more.privacy": ["প্রাইভেসি পলিসি", "Privacy policy"],
   "more.version": ["অ্যাপ ভার্সন", "App version"],
   "more.shop": ["দোকান", "Shop"],
   "update.ready": ["অ্যাপের নতুন ভার্সন এসেছে", "A new version of the app is ready"],
