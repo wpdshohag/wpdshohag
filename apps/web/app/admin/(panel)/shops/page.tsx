@@ -54,7 +54,7 @@ function ShopList({ start }: { start: Filter }) {
   });
   const box = (shop: AdminShop) => (
     <label className="-my-1 -ml-3 grid size-11 shrink-0 cursor-pointer place-items-center">
-      <input type="checkbox" className="size-5 accent-green" aria-label={w(`${shop.name} বাছুন`, `Select ${shop.name}`)} checked={picked.has(shop.id)} onChange={(e) => pick([shop], e.target.checked)} />
+      <input type="checkbox" className="size-5 accent-brand" aria-label={w(`${shop.name} বাছুন`, `Select ${shop.name}`)} checked={picked.has(shop.id)} onChange={(e) => pick([shop], e.target.checked)} />
     </label>
   );
   const all = here.length > 0 && here.every((shop) => picked.has(shop.id));
@@ -67,7 +67,7 @@ function ShopList({ start }: { start: Filter }) {
       </div>
       {here.length > 0 && (
         <label className="flex min-h-11 w-fit cursor-pointer items-center gap-3 px-4 pr-6 text-ink-2 lg:px-8">
-          <input type="checkbox" className="size-5 accent-green" checked={all} ref={(el) => { if (el) el.indeterminate = !all && here.some((shop) => picked.has(shop.id)); }} onChange={(e) => pick(here, e.target.checked)} />
+          <input type="checkbox" className="size-5 accent-brand" checked={all} ref={(el) => { if (el) el.indeterminate = !all && here.some((shop) => picked.has(shop.id)); }} onChange={(e) => pick(here, e.target.checked)} />
           {w("এই পাতার সবগুলো বাছুন", "Select all on this page")}
         </label>
       )}
