@@ -316,3 +316,39 @@ test('ADM-10: outside of it no record of a shop can be removed, and the platform
     expect($delete('platform_events'))->toThrow(QueryException::class, 'append-only');
     expect(fn () => $shop->inside(fn () => DB::transaction(fn () => DB::table('ledger_entries')->update(['debit' => 1]))))->toThrow(QueryException::class, 'append-only');
 });
+
+test('ADM-11: one change reaches all chosen shops, and those that cannot take it are named', function () {
+    [$trial, $paid, $ended, $blocked] = array_map(fn ($name) => shop(['name' => $name]), ['Trial', 'Paid', 'Ended', 'Blocked']);
+    $over = ['trial_ends_at' => now()->subDays(40)];
+    $set = fn (Shop $shop, array $plan) => TenantContext::asPlatform(fn () => DB::table('subscriptions')->where('tenant_id', $shop->id)->update($plan));
+    $set($paid, $over + ['plan_id' => 'starter', 'monthly_price' => 199, 'paid_until' => '2099-01-01 00:00:00+00']);
+    $set($ended, $over);
+    $until = fn (Shop $shop) => TenantContext::asPlatform(fn () => DB::table('subscriptions')->where('tenant_id', $shop->id)->first());
+    $trialEnd = $until($trial)->trial_ends_at;
+    $admin = platformAdmin();
+    $bulk = fn (array $shops, array $data) => $admin('POST', 'shops/bulk', $data + ['client_id' => (string) Str::uuid(), 'shops' => array_map(fn (Shop $s) => $s->id, $shops)]);
+    $admin('POST', "shops/{$blocked->id}/block", ['reason' => 'Old'])->assertOk();
+
+    // On each shop's own plan. Asking again with the same ID gives nothing twice.
+    $days = ['action' => 'days', 'days' => 10, 'reason' => 'Eid', 'client_id' => (string) Str::uuid()];
+    foreach ([1, 2] as $try) {
+        $bulk([$trial, $paid, $ended], $days)->assertOk()->assertJsonPath('data.done', 2)->assertJsonPath('data.skipped', [['id' => $ended->id, 'name' => 'Ended', 'code' => 'no_plan_running']]);
+    }
+    expect(substr($until($paid)->paid_until, 0, 10))->toBe('2099-01-11')->and($until($paid)->plan_id)->toBe('starter')->and($until($paid)->monthly_price)->toBe('199.00')
+        ->and(Carbon\Carbon::parse($trialEnd)->addDays(10)->equalTo($until($trial)->paid_until))->toBeTrue()->and($until($ended)->paid_until)->toBeNull();
+    // A plan that was paid for is never swapped.
+    $bulk([$paid, $ended], ['action' => 'days', 'days' => 5, 'plan' => 'premium', 'reason' => 'Gift'])->assertJsonPath('data.done', 1)->assertJsonPath('data.skipped.0.code', 'other_plan_running');
+    expect($until($paid)->plan_id)->toBe('starter')->and($until($ended)->plan_id)->toBe('premium');
+
+    $bulk([$trial, $blocked], ['action' => 'block', 'reason' => 'Check'])->assertJsonPath('data.done', 1)->assertJsonPath('data.skipped.0.code', 'already_blocked');
+    $trial->get('products')->assertForbidden();
+    $admin('GET', "shops/{$blocked->id}")->assertJsonPath('data.blocked_reason', 'Old');
+    $bulk([$trial, $blocked, $paid], ['action' => 'unblock'])->assertJsonPath('data.done', 2)->assertJsonPath('data.skipped.0.code', 'already_open');
+    $trial->get('products')->assertOk();
+
+    // Each shop has its own line in the log.
+    expect(collect($admin('GET', 'events')->json('data'))->where('action', 'shop.days_given'))->toHaveCount(3);
+    $bulk([$trial], ['action' => 'erase', 'reason' => 'x'])->assertStatus(422);
+    $bulk([$trial], ['action' => 'days', 'days' => 10])->assertStatus(422);
+    $bulk([], ['action' => 'unblock'])->assertStatus(422);
+});

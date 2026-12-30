@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { MessageCircle, Phone } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Tag } from "@/components/ui";
 import { useWords, type AdminShop } from "@/lib/admin";
 
@@ -10,7 +11,7 @@ type Care = NonNullable<AdminShop["care"]>;
 const tones = { grace: "khata", plan_ending: "amber", trial_ending: "amber", quiet: "neutral" } as const;
 
 /** Shops that need a talk: why, and the owner one tap away. */
-export function CareList({ shops }: { shops: AdminShop[] }) {
+export function CareList({ shops, pick }: { shops: AdminShop[]; pick?: (shop: AdminShop) => ReactNode }) {
   const { w, day, planName } = useWords();
   const why = ({ reason, date }: Care) => ({
     grace: w(`${day(date)} মেয়াদ শেষ`, `Ended ${day(date)}`), plan_ending: w(`${day(date)} মেয়াদ শেষ হবে`, `Ends ${day(date)}`),
@@ -20,6 +21,7 @@ export function CareList({ shops }: { shops: AdminShop[] }) {
     <ul className="divide-y divide-line border-y border-line bg-sheet">
       {shops.map((shop) => shop.care && (
         <li key={shop.id} className="flex items-center gap-x-4 px-4 py-2 hover:bg-sunk lg:px-8">
+          {pick?.(shop)}
           <Link href={`/admin/shops?id=${shop.id}`} className="grid min-w-0 flex-1 gap-x-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_7rem]">
             <span className="min-w-0"><span className="block truncate font-semibold">{shop.name}</span><span className="block truncate text-sm text-ink-2">{shop.owner?.name}</span></span>
             <span><Tag tone={tones[shop.care.reason]}>{why(shop.care)}</Tag></span>

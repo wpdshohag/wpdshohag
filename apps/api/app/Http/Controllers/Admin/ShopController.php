@@ -16,6 +16,7 @@ use App\Services\PlatformLog;
 use App\Services\ShopEraser;
 use App\Support\Phone;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -94,6 +95,81 @@ class ShopController extends Controller
         $this->log->record('shop.unblocked', $shop);
 
         return $this->show($shop);
+    }
+
+    /**
+     * One change for several shops. A shop that cannot take it is left as it was and named in the answer, and the
+     * others go on. Erasing is not here on purpose: that is done one shop at a time.
+     */
+    public function bulk(Request $request, BillingService $billing)
+    {
+        $data = $request->validate([
+            'client_id' => ['required', 'uuid'],
+            'shops' => ['required', 'array', 'min:1', 'max:100'], 'shops.*' => ['uuid', 'distinct'],
+            'action' => ['required', 'in:days,block,unblock'],
+            // Without a plan, each shop gets the days on the plan it has now.
+            'plan' => ['nullable', 'string', Rule::exists('plans', 'id')->whereNot('id', Plan::FREE)],
+            'days' => ['required_if:action,days', 'integer', 'min:1', 'max:365'],
+            'reason' => ['required_unless:action,unblock', 'nullable', 'string', 'max:255'],
+        ]);
+        // Sent twice after a lost answer, the days must not be given twice.
+        $key = "admin-bulk:{$request->user('platform')->id}:{$data['client_id']}";
+        $answer = Cache::lock("{$key}:lock", 120)->block(60, function () use ($key, $data, $billing) {
+            if ($earlier = Cache::get($key)) {
+                return $earlier;
+            }
+            $answer = DB::transaction(fn () => $this->applyToAll($data, $billing));
+            Cache::put($key, $answer, now()->addDay());
+
+            return $answer;
+        });
+
+        return $this->data($answer);
+    }
+
+    /** @return array{done: int, skipped: list<array{id: string, name: string, code: string}>} */
+    private function applyToAll(array $data, BillingService $billing): array
+    {
+        $done = 0;
+        $skipped = [];
+        $shops = Tenant::query()->open()->whereKey($data['shops'])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+        foreach ($data['shops'] as $id) {
+            $shop = $shops->get($id);
+            try {
+                if (! $shop) {
+                    throw new DomainRuleException('not_found', 'This shop is not here any more.', 404);
+                }
+                match ($data['action']) {
+                    'days' => $this->giveDays($shop, $data, $billing),
+                    'block' => $this->setBlocked($shop, $data['reason']),
+                    'unblock' => $this->setBlocked($shop, null),
+                };
+                $done++;
+            } catch (DomainRuleException $problem) {
+                $skipped[] = ['id' => $id, 'name' => $shop->name ?? '', 'code' => $problem->errorCode];
+            }
+        }
+
+        return compact('done', 'skipped');
+    }
+
+    private function giveDays(Tenant $shop, array $data, BillingService $billing): void
+    {
+        $plan = isset($data['plan']) ? Plan::findOrFail($data['plan']) : $this->plan->of($shop->id)['plan'];
+        if ($plan->id === Plan::FREE) {
+            throw new DomainRuleException('no_plan_running', 'The shop has no plan now. Choose one.', 409);
+        }
+        $billing->grant($shop->id, $plan, (int) $data['days']);
+        $this->log->record('shop.days_given', $shop->id, ['plan' => $plan->id, 'days' => (int) $data['days'], 'reason' => $data['reason']]);
+    }
+
+    private function setBlocked(Tenant $shop, ?string $reason): void
+    {
+        if (($shop->blocked_at !== null) === ($reason !== null)) {
+            throw new DomainRuleException($reason === null ? 'already_open' : 'already_blocked', 'Nothing to change.', 409);
+        }
+        $shop->forceFill(['blocked_at' => $reason === null ? null : now(), 'blocked_reason' => $reason])->save();
+        $this->log->record($reason === null ? 'shop.unblocked' : 'shop.blocked', $shop->id, $reason === null ? [] : ['reason' => $reason]);
     }
 
     /** For good. The name and the staff member's own password are asked again, and the log keeps who did it and why. */
