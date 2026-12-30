@@ -16,10 +16,10 @@ class PaymentController extends Controller
         $status = $data['status'] ?? 'waiting';
 
         return $this->page(
-            SubscriptionPayment::with(['tenant:id,name,phone', 'invoice.plan:id,name_bn,name_en'])->where('status', $status)
+            SubscriptionPayment::with(['tenant:id,name,phone,erased_at', 'invoice.plan:id,name_bn,name_en'])->where('status', $status)
                 ->orderBy('created_at', $status === 'waiting' ? 'asc' : 'desc')->orderBy('id')->paginate(30),
             fn (SubscriptionPayment $p) => $p->only('id', 'gateway', 'status', 'amount', 'channel', 'sender', 'transaction_id', 'details', 'note', 'created_at', 'reviewed_at')
-                + ['shop' => $p->tenant->only('id', 'name', 'phone'), 'invoice' => $p->invoice->only('number', 'plan', 'months', 'amount', 'status')],
+                + ['shop' => $p->tenant->erased_at ? null : $p->tenant->only('id', 'name', 'phone'), 'invoice' => $p->invoice->only('number', 'plan', 'months', 'amount', 'status')],
         );
     }
 

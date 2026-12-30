@@ -2,47 +2,88 @@
 
 import clsx from "clsx";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { History, House, Menu, MessageCircleQuestion, Settings, Store, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Logo } from "@/components/logo";
-import { Button, LoadError } from "@/components/ui";
-import { useWords, type Admin } from "@/lib/admin";
+import { ThemeButton } from "@/components/theme-button";
+import { Button, Dialog, LoadError } from "@/components/ui";
+import { useWaiting, useWords, type Admin } from "@/lib/admin";
 import { api, ApiError } from "@/lib/api";
 import { useSave } from "@/lib/session";
 
+type Item = { href: string; label: string; icon: LucideIcon; waiting?: number };
+
 /** The platform's own panel. The server checks every request; this only decides what to show. */
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  const { w, language, setLanguage } = useWords();
-  const path = usePathname();
+  const { w } = useWords();
   const router = useRouter();
-  const client = useQueryClient();
   const me = useQuery({ queryKey: ["admin", "me"], retry: false, queryFn: () => api<{ data: Admin }>("GET", "admin/me").then((r) => r.data) });
-  const logout = useSave(() => api("POST", "admin/logout"), { onSuccess: () => { client.clear(); router.replace("/admin/login"); } });
   const signedOut = me.error instanceof ApiError && me.error.status === 401;
   useEffect(() => { if (signedOut) router.replace("/admin/login"); }, [signedOut, router]);
   if (me.error && !signedOut) return <main className="mx-auto max-w-lg pt-24"><LoadError error={me.error} retry={() => me.refetch()} /></main>;
-  if (!me.data) return <div className="grid min-h-dvh place-items-center" aria-busy="true"><Logo size={44} /></div>;
-  const links = [["/admin", w("সারসংক্ষেপ", "Overview")], ["/admin/payments", w("টাকা", "Payments")], ["/admin/shops", w("দোকান", "Shops")], ["/admin/tickets", w("প্রশ্ন", "Questions")], ["/admin/settings", w("সেটিংস", "Settings")]] as const;
+  if (!me.data) return <div className="grid min-h-dvh place-items-center" aria-busy="true" aria-label={w("খুলছে", "Opening")}><Logo size={44} /></div>;
+  return <Frame me={me.data}>{children}</Frame>;
+}
+
+function Frame({ me, children }: { me: Admin; children: ReactNode }) {
+  const { w, count, language, setLanguage } = useWords();
+  const path = usePathname();
+  const router = useRouter();
+  const client = useQueryClient();
+  const [more, setMore] = useState(false);
+  const waiting = useWaiting().data;
+  const logout = useSave(() => api("POST", "admin/logout"), { onSuccess: () => { client.clear(); router.replace("/admin/login"); } });
+
+  const daily: Item[] = [
+    { href: "/admin", label: w("সারসংক্ষেপ", "Overview"), icon: House },
+    { href: "/admin/payments", label: w("টাকা", "Payments"), icon: Wallet, waiting: waiting?.payments },
+    { href: "/admin/shops", label: w("দোকান", "Shops"), icon: Store },
+    { href: "/admin/tickets", label: w("প্রশ্ন", "Questions"), icon: MessageCircleQuestion, waiting: waiting?.tickets },
+  ];
+  const rare: Item[] = [
+    { href: "/admin/activity", label: w("আমরা যা করেছি", "What we did"), icon: History },
+    { href: "/admin/settings", label: w("সেটিংস", "Settings"), icon: Settings },
+  ];
+  const active = (href: string) => (href === "/admin" ? path === href : path.startsWith(href));
+  const badge = (item: Item) => !!item.waiting && <span className="num min-w-5 rounded-sm bg-amber px-1 text-center text-xs leading-5 font-semibold text-sheet" aria-label={w(`${count(item.waiting)}টি বাকি`, `${item.waiting} waiting`)}>{count(item.waiting)}</span>;
+  const link = (item: Item, onClick?: () => void) => (
+    <Link key={item.href} href={item.href} onClick={onClick} aria-current={active(item.href) ? "page" : undefined}
+      className={clsx("flex min-h-11 items-center gap-3 rounded-md px-3", active(item.href) ? "bg-green-soft font-semibold text-green-deep" : "text-ink-2 hover:bg-sunk hover:text-ink")}>
+      <item.icon size={19} strokeWidth={1.9} aria-hidden /><span className="flex-1">{item.label}</span>{badge(item)}
+    </Link>
+  );
+  const tab = "relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-sm";
+  const account = (
+    <div className="flex items-center gap-1">
+      <button type="button" className="min-h-11 flex-1 rounded-md px-3 text-left text-ink-2 hover:bg-sunk hover:text-ink" onClick={() => setLanguage(language === "bn" ? "en" : "bn")}>{language === "bn" ? "English" : "বাংলা"}</button>
+      <ThemeButton />
+      <Button look="quiet" className="px-3 whitespace-nowrap text-ink-2! hover:bg-sunk" busy={logout.isPending} onClick={() => logout.mutate()}>{w("বের হন", "Sign out")}</Button>
+    </div>
+  );
+  const who = <div className="min-w-0"><p className="leading-tight font-bold">{w("DokanOS পরিচালনা", "DokanOS admin")}</p><p className="truncate text-sm text-ink-2">{me.name}</p></div>;
+
   return (
-    <div className="min-h-dvh pb-12">
-      <header className="border-b border-line bg-ink text-page">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 px-4 lg:px-8">
-          <span className="py-3 font-bold">DokanOS <span className="font-normal opacity-75">{w("পরিচালনা", "admin")}</span></span>
-          <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto max-md:order-last max-md:w-full max-md:flex-none">
-            {links.map(([href, label]) => {
-              const active = href === "/admin" ? path === href : path.startsWith(href);
-              return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={clsx("flex min-h-11 items-center border-b-2 px-3 whitespace-nowrap", active ? "border-current font-semibold" : "border-transparent opacity-80 hover:opacity-100")}>{label}</Link>;
-            })}
-          </nav>
-          <div className="ml-auto flex items-center gap-1 text-sm">
-            <span className="max-w-40 truncate max-sm:hidden">{me.data.name}</span>
-            <button type="button" className="min-h-11 px-2" onClick={() => setLanguage(language === "bn" ? "en" : "bn")}>{language === "bn" ? "English" : "বাংলা"}</button>
-            <Button look="quiet" className="text-page! hover:bg-transparent hover:underline" busy={logout.isPending} onClick={() => logout.mutate()}>{w("বের হন", "Sign out")}</Button>
-          </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl">{children}</main>
+    <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <aside className="sticky top-0 hidden h-dvh flex-col overflow-y-auto border-r border-line bg-sheet p-3 lg:flex">
+        <div className="mb-5 flex items-center gap-2.5 px-2 pt-2"><Logo size={30} />{who}</div>
+        <nav className="flex-1 space-y-0.5">{daily.map((item) => link(item))}<hr className="my-3 border-line" />{rare.map((item) => link(item))}</nav>
+        <div className="border-t border-line pt-2">{account}</div>
+      </aside>
+      <main className="min-w-0 pb-24 lg:pb-14">
+        <div className="flex items-center gap-2.5 border-b border-line bg-sheet px-4 py-2.5 lg:hidden"><Logo size={28} />{who}</div>
+        <div className="mx-auto max-w-[88rem]">{children}</div>
+      </main>
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-sheet pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {daily.map((item) => (
+          <Link key={item.href} href={item.href} aria-current={active(item.href) ? "page" : undefined} className={clsx(tab, active(item.href) ? "font-semibold text-green-deep" : "text-ink-2")}>
+            <item.icon size={21} strokeWidth={active(item.href) ? 2.3 : 1.8} aria-hidden />{item.label}<span className="absolute top-1 left-1/2 ml-2">{badge(item)}</span>
+          </Link>
+        ))}
+        <button type="button" className={clsx(tab, rare.some((item) => active(item.href)) ? "font-semibold text-green-deep" : "text-ink-2")} onClick={() => setMore(true)}><Menu size={21} strokeWidth={1.8} aria-hidden />{w("আরও", "More")}</button>
+      </nav>
+      {more && <Dialog title={me.name} onClose={() => setMore(false)}><nav className="space-y-1">{rare.map((item) => link(item, () => setMore(false)))}</nav><div className="mt-3 border-t border-line pt-3">{account}</div></Dialog>}
     </div>
   );
 }

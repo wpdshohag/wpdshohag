@@ -86,7 +86,7 @@ class DemoShop extends Command
         $user = $oldest
             ? User::orderBy('created_at')->first()
             : User::where('phone', Phone::normalize($this->argument('phone')))->first();
-        if ($oldest && (! $user || $this->hasShop($user))) {
+        if ($oldest && (! $user || $this->hasShop($user) || $this->erasedOne($user))) {
             $this->info('No example shop was added.');
 
             return self::SUCCESS;
@@ -117,6 +117,12 @@ class DemoShop extends Command
         } finally {
             $context->leave();
         }
+    }
+
+    /** A deploy must not bring back an example shop that the platform erased. The row left behind has no name, so any erased shop counts. */
+    private function erasedOne(User $user): bool
+    {
+        return Tenant::where('owner_id', $user->id)->whereNotNull('erased_at')->exists();
     }
 
     public function fill(User $user): void

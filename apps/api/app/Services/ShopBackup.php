@@ -39,7 +39,7 @@ final class ShopBackup
     /** Left out on purpose: access, the plan, messages that cost money, and talks with the platform. ShopBooks carries what must stay. */
     public const LEFT_OUT = [
         'tenant_user_memberships', 'subscriptions', 'subscription_invoices', 'subscription_payments', 'support_tickets', 'support_messages',
-        'sms_messages', 'notices', 'platform_events', 'assistant_questions',
+        'sms_messages', 'notices', 'platform_events', 'assistant_questions', 'shop_days',
     ];
 
     /** What the shop says about itself. Switches that send records or messages out stay as they are now. */

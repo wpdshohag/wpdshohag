@@ -31,7 +31,7 @@ class ReportController extends Controller
             $mine = ! $this->context->can(Permission::ViewAllSales);
             $sales = fn () => Sale::query()->when($here, fn ($q, $id) => $q->where('branch_id', $id))->when($mine, fn ($q) => $q->where('user_id', $request->user()->id));
             $data['sales_count'] = $sales()->where('status', 'posted')->where('occurred_at', '>=', $start)->where('occurred_at', '<', $end)->count();
-            $data['recent'] = $sales()->with(['customer:id,name', 'items:id,sale_id,name'])->latest('occurred_at')->limit(6)->get()
+            $data['recent'] = $sales()->with(['customer:id,name', 'items:id,sale_id,name'])->latest('occurred_at')->orderByDesc('id')->limit(6)->get()
                 ->map(fn (Sale $s) => $s->only('id', 'number', 'status', 'total', 'due', 'occurred_at') + ['customer' => $s->customer?->name, 'products' => $s->items->pluck('name')->all()]);
         }
         if ($this->context->can(Permission::ViewReports)) {

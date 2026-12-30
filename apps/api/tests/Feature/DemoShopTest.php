@@ -36,3 +36,13 @@ test('the first account gets the example shop once', function () {
     $shop = new Shop($this->getJson('/api/v1/auth/me')->json('data.shops.0.id'), $user);
     $shop->assertBooksAgree();
 });
+
+test('a deploy does not bring back an example shop that was erased', function () {
+    $user = User::create(['name' => 'Owner', 'phone' => '01710000999', 'password' => 'secret-pass'])->fresh();
+    $shop = shop(['name' => 'ভাই ভাই জেনারেল স্টোর (নমুনা)'], $user);
+    $admin = platformAdmin();
+    $admin('POST', "shops/{$shop->id}/block", ['reason' => 'Test'])->assertOk();
+    $admin('POST', "shops/{$shop->id}/erase", ['name' => 'ভাই ভাই জেনারেল স্টোর (নমুনা)', 'reason' => 'Test', 'password' => 'a-long-password'])->assertNoContent();
+    $this->artisan('dokanos:demo', ['--oldest' => true])->expectsOutputToContain('No example shop')->assertSuccessful();
+    expect(DB::table('tenants')->count())->toBe(1);
+});

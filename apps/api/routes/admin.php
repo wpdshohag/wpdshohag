@@ -17,14 +17,18 @@ Route::middleware(['auth:platform', 'platform'])->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
 
     Route::get('overview', [OverviewController::class, 'show']);
+    Route::get('waiting', [OverviewController::class, 'waiting']);
     Route::get('health', [OverviewController::class, 'health']);
     Route::get('events', [OverviewController::class, 'events']);
 
     Route::get('shops', [ShopController::class, 'index']);
+    Route::post('shops/bulk', [ShopController::class, 'bulk'])->middleware('throttle:20,1,bulk');
     Route::get('shops/{shop}', [ShopController::class, 'show'])->whereUuid('shop');
     Route::post('shops/{shop}/days', [ShopController::class, 'grant'])->whereUuid('shop');
     Route::post('shops/{shop}/block', [ShopController::class, 'block'])->whereUuid('shop');
     Route::post('shops/{shop}/unblock', [ShopController::class, 'unblock'])->whereUuid('shop');
+
+    Route::post('shops/{shop}/erase', [ShopController::class, 'erase'])->whereUuid('shop')->middleware('throttle:5,1,erase');
 
     Route::get('payments', [PaymentController::class, 'index']);
     Route::post('payments/{payment}/review', [PaymentController::class, 'review'])->whereUuid('payment');

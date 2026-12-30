@@ -116,7 +116,7 @@ test('BOOKS-2: branches, staff, plan, bills and support talks go along', functio
     $admin = platformAdmin();
     $admin('POST', 'payments/'.$admin('GET', 'payments')->json('data.0.id').'/review', ['received' => true])->assertOk();
     $admin('GET', 'shops')->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $fresh->id)->assertJsonPath('data.0.plan.id', 'premium');
-    $admin('GET', 'overview')->assertJsonPath('data.shops', 1)->assertJsonPath('data.new_this_month', 1);
+    $admin('GET', 'overview')->assertJsonPath('data.shops', 1)->assertJsonPath('data.growth.new', 1);
 
     // Someone let go afterwards stays out when the old books open again.
     $id = collect($fresh->get('employees')->json('data'))->firstWhere('name', 'Manager')['id'];

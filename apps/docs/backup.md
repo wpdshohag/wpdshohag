@@ -21,8 +21,19 @@ one `tenants` row each:
 - A person who was let go stays out of books that are opened again.
 - Closed books answer `409 shop_replaced` with the ID of the open ones, and devices follow by themselves.
   The one thing closed books still accept is a sale made without internet, because it was made in them.
-- There is no erasing for good yet. A shop that leaves and asks for its data to be deleted needs a person at the platform, and a decision
-  on how long financial records must be kept by law.
+- A shop cannot erase itself. Only the platform's staff can, see below.
+
+## Erasing a shop for good
+
+Code: `api/app/Services/ShopEraser.php`, in the panel at the end of a shop's page. It cannot be undone.
+
+- The shop must be blocked first. Then staff type its name, a reason and their own password. A payment that is not settled stops it.
+- Every record of the shop goes, in open and closed books alike: sales, stock, Baki, purchases, wages, VAT papers, SMS, support talks, access.
+- What stays: the platform's own paid bills without the shop's name or phone, the log (name of the shop, who, when, why), and people's accounts.
+- The append-only triggers let a row go only when `app.erase_shop` names its shop, for that one transaction. Records inside a shop that is kept
+  still cannot be removed.
+- Copies outside the database are not touched: the server's own backups, and files the shop downloaded.
+- **How long the law wants VAT and accounting records kept is not settled here.** Give the shop its backup file before erasing.
 
 ## The file
 
