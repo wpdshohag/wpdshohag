@@ -89,7 +89,7 @@ function ShopDetail({ id }: { id: string }) {
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => router.push("/admin/shops")}>{w("সব দোকান", "All shops")}</Button>
           {shop.is_blocked ? <Button busy={unblock.isPending} onClick={() => unblock.mutate()}>{w("আবার খুলে দিন", "Unblock")}</Button> : <Button className="text-khata" onClick={() => setDialog("block")}>{w("দোকান বন্ধ করুন", "Block shop")}</Button>}
-          <Button look="primary" onClick={() => setDialog("days")}>{w("ফ্রি দিন দিন", "Give free days")}</Button>
+          <Button look="primary" onClick={() => setDialog("days")}>{w("ফ্রি মেয়াদ যোগ করুন", "Give free days")}</Button>
         </div>
       </PageHead>
       {shop.is_blocked && <p className="mx-4 mb-4 rounded-md bg-khata-soft px-3 py-2 font-medium text-khata lg:mx-8">{w("বন্ধ", "Blocked")}: {shop.blocked_reason}</p>}
@@ -193,13 +193,13 @@ function DaysForm({ shop, onClose }: { shop: Detail; onClose: () => void }) {
   const parsed = Number(parseNumber(days, 0) ?? 0);
   const save = useSave(() => api("POST", `admin/shops/${shop.id}/days`, { plan, days: parsed, reason: reason.trim() }), { onSuccess: () => { toast(w("সেভ হয়েছে", "Saved")); onClose(); } });
   return (
-    <Dialog title={w("ফ্রি দিন দিন", "Give free days")} onClose={onClose}>
+    <Dialog title={w("ফ্রি মেয়াদ যোগ করুন", "Give free days")} onClose={onClose}>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         <SelectField label={w("প্ল্যান", "Plan")} value={plan} onChange={setPlan}>{shop.plans.map((p) => <option key={p.id} value={p.id}>{planName(p)}</option>)}</SelectField>
         <NumberField decimals={0} label={w("কত দিন", "Days")} value={days} onChange={setDays} />
         <TextField required label={w("কেন", "Why")} value={reason} onChange={setReason} maxLength={255} />
         <ErrorNote error={save.error} />
-        <Button type="submit" look="primary" className="w-full" busy={save.isPending} disabled={parsed < 1 || parsed > 365 || !reason.trim()}>{w("দিন", "Give")}</Button>
+        <Button type="submit" look="primary" className="w-full" busy={save.isPending} disabled={parsed < 1 || parsed > 365 || !reason.trim()}>{w("যোগ করুন", "Give")}</Button>
       </form>
     </Dialog>
   );
