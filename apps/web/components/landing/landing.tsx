@@ -9,6 +9,7 @@ import { useI18n } from "@/lib/i18n";
 import { copy } from "./copy";
 import { Day } from "./day";
 import { Khata } from "./khata";
+import { Market } from "./market";
 import { Prices, useOffers } from "./prices";
 import "./landing.css";
 
@@ -21,7 +22,7 @@ export function Landing() {
   const app = useGetApp();
   const href = member ? "/" : "/signup";
   const start = member ? c.nav.open : c.nav.start;
-  const sections = [["#day", c.nav.day], ["#shops", c.nav.shops], ["#price", c.nav.price], ["#questions", c.nav.questions]];
+  const sections = [["#shops", c.nav.shops], ["#day", c.nav.day], ["#price", c.nav.price], ["#questions", c.nav.questions]];
   const cta = "inline-flex min-h-13 items-center justify-center rounded-md bg-brand px-7 text-lg font-semibold text-on-brand hover:bg-brand-hover";
 
   return (
@@ -30,7 +31,7 @@ export function Landing() {
         <div className="glass -mx-2 flex h-15 items-center gap-1 rounded-lg pr-2 pl-4 sm:gap-4 lg:mx-0">
           {/* The narrowest phones keep the mark and leave out the name. */}
           <a href="#top" aria-label="Khatapati" className="mr-auto max-[359px]:[&_svg+svg]:hidden"><span className="sm:hidden"><Wordmark size={26} /></span><span className="max-sm:hidden"><Wordmark /></span></a>
-          <nav aria-label={c.nav.menu} className="mr-4 hidden gap-1 lg:flex">{sections.map(([to, label]) => <a key={to} href={to} className="flex min-h-11 items-center px-3 text-ink-2 hover:text-ink">{label}</a>)}</nav>
+          <nav aria-label={c.nav.menu} className="mr-4 hidden gap-1 whitespace-nowrap xl:flex">{sections.map(([to, label]) => <a key={to} href={to} className="flex min-h-11 items-center px-3 text-ink-2 hover:text-ink">{label}</a>)}</nav>
           <button type="button" lang={language === "bn" ? "en" : "bn"} className="min-h-11 px-2 text-ink-2 hover:text-ink" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} aria-label={c.other}><span className="sm:hidden">{c.otherShort}</span><span className="max-sm:hidden">{c.other}</span></button>
           {!member && <Link href="/login" className="flex min-h-11 items-center px-2 font-medium">{c.nav.login}</Link>}
           {app.offered && <GetAppButton link={app.link} className="min-h-11" />}
@@ -40,15 +41,23 @@ export function Landing() {
 
       <main id="top">
         <section>
-          <div className="front -mt-17 pt-21 pb-14 lg:-mt-18 lg:pt-27 lg:pb-24"><div className="wrap"><div className="glass board -mx-2 lg:mx-0">
-          <h1 className="headline">{c.hero.lines.map(([first, rest], index) => <span key={index} className="block">{index === 1 ? <><span className="text-khata">{first}</span>{rest}</> : first}</span>)}</h1>
-          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
-            <p className="lead">{c.hero.lead}</p>
-            <div>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-3"><Link href={href} className={`${cta} max-sm:w-full`}>{start}</Link><p className="text-ink-2">{c.hero.note}</p></div>
+          <div className="front">
+            <picture>
+              <source media="(min-width: 75rem)" srcSet="/app/landing/shop-wide.webp 2280w, /app/landing/shop-wide-2x.webp 3420w" sizes="max(100vw, 2100px)" />
+              <img src="/app/landing/shop-phone.webp" srcSet="/app/landing/shop-phone.webp 840w, /app/landing/shop-phone-2x.webp 1260w" sizes="100vw" width={840} height={756} fetchPriority="high" alt={c.hero.photo} className="front-photo" />
+            </picture>
+            <div className="front-glass glass">
+              <h1 className="headline">{c.hero.lines.map(([first, rest], index) => <span key={index} className="block">{index === 1 ? <><span className="text-khata">{first}</span>{rest}</> : first}</span>)}</h1>
+              <p className="lead mt-5">{c.hero.lead}</p>
+              <Link href={href} className={`${cta} mt-7 max-sm:w-full`}>{start}</Link>
+              <p className="mt-3 text-ink-2">{c.hero.note}</p>
             </div>
           </div>
-          </div></div></div>
+        </section>
+
+        <Market c={c.shops} />
+
+        <section>
           <div className="wrap pb-6">
             <a href="#khata" className="mt-6 mb-4 inline-flex min-h-11 items-center gap-2 text-lg font-semibold underline decoration-line-strong underline-offset-8 hover:decoration-ink lg:mt-10">{c.hero.try} <ArrowDown size={18} aria-hidden /></a>
             <Khata c={c.till} />
@@ -72,21 +81,6 @@ export function Landing() {
               </div>
               <figcaption className="mt-6 text-ink-2">{c.real.caption}</figcaption>
             </figure>
-          </div>
-        </section>
-
-        <section id="shops" className="scroll-mt-16 bg-sheet py-18 lg:py-36">
-          <div className="wrap">
-            <h2 className="title max-w-4xl">{c.shops.title}</h2>
-            <p className="lead mt-4 mb-12">{c.shops.lead}</p>
-            <ul className="border-t-2 border-ink">
-              {c.shops.rows.map(([name, ...facts]) => (
-                <li key={name} className="grid gap-x-8 gap-y-2 border-b border-line-strong py-6 lg:grid-cols-[1.25fr_1fr_1fr_1fr] lg:items-baseline lg:py-8">
-                  <h3 className="text-3xl leading-tight font-bold">{name}</h3>
-                  {facts.map((fact) => <p key={fact} className="text-lg text-ink-2">{fact}</p>)}
-                </li>
-              ))}
-            </ul>
           </div>
         </section>
 

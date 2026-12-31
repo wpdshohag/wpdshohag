@@ -7,6 +7,7 @@ const bn = {
     lines: [["আপনি বিক্রি করুন।"], ["বাকি", " হিসাব Khatapati-র।"]],
     lead: "একটা বিক্রি লিখলেই ক্যাশ, বাকি খাতা, স্টক আর লাভ নিজে থেকে মিলে যায়। ইন্টারনেট চলে গেলেও বিক্রি থামে না।",
     note: "মোবাইল নম্বর হলেই চলে, কার্ড লাগে না।",
+    photo: "মুদি দোকানে বসে একজন দোকানদার ল্যাপটপে Khatapati-তে আজকের হিসাব দেখছেন",
     try: "আগে নিচের খাতায় বিক্রি করে দেখুন",
   },
   till: {
@@ -39,9 +40,10 @@ const bn = {
   },
   real: { title: "ভেতরটা দেখতে এমন", body: "রাতের জন্য গাঢ় রং, দিনের জন্য উজ্জ্বল। একই দোকান ফোনে, ট্যাবে আর কম্পিউটারে।", caption: "Khatapati-র আসল পর্দা, নমুনা দোকানের হিসাবসহ", app: "Android অ্যাপ নামান", appNote: "Android ৮ বা তার পরের ফোনে চলে। অ্যাপ ছাড়াও ব্রাউজারে সবই পাবেন।", desktop: "কম্পিউটারে আজকের হিসাবের পাতা", phone: "ফোনে বিক্রির পাতা" },
   shops: {
-    title: "যেমন দোকান, তেমন খাতা", lead: "মুদির মেয়াদ, কাপড়ের সাইজ, মোবাইলের IMEI। যার যেটা লাগে, সেটাই সামনে থাকে।",
+    title: "যেমন দোকান, তেমন খাতা", lead: "ওষুধের মেয়াদ, কাপড়ের সাইজ, মোবাইলের IMEI। যার যেটা লাগে, সেটাই সামনে থাকে।", pick: "আপনার দোকানটা কেমন?",
     rows: [
       ["মুদি ও জেনারেল", "মেয়াদ আগে যার শেষ, সেটা আগে বিক্রি হয়", "কেজি, গ্রাম, লিটারে খোলা মাল", "নাম না লিখে শুধু টাকার অঙ্কে বিক্রি"],
+      ["ওষুধের দোকান", "প্রতিটি ব্যাচের আলাদা মেয়াদ", "যে ব্যাচের মেয়াদ আগে শেষ, সেটা আগে বিক্রি হয়", "মেয়াদ ফুরানোর আগেই খবর"],
       ["কাপড় ও জুতা", "প্রতিটি সাইজ আর রঙের আলাদা স্টক", "নিজের দোকানের নামে বারকোড লেবেল", "একটা রসিদের একটা জিনিসও ফেরত নেওয়া যায়"],
       ["কসমেটিকস", "শেড আর সাইজ আলাদা", "মেয়াদ শেষ হওয়ার আগেই খবর", "স্টক কমলে তালিকায় ওঠে"],
       ["মোবাইল ও ইলেকট্রনিকস", "প্রতিটি সেটের IMEI", "ওয়ারেন্টি কবে শেষ, নম্বর দিলেই জানা যায়", "কিস্তিতে বিক্রি, কিস্তির তারিখসহ"],
@@ -93,6 +95,7 @@ const en: typeof bn = {
     lines: [["You do the selling."], ["Baki", " and books are on us."]],
     lead: "Write one sale, and the cash box, Baki khata, stock and profit agree by themselves. Selling goes on when the internet does not.",
     note: "A mobile number is enough. No card.",
+    photo: "A shopkeeper in a grocery shop looks at today's accounts in Khatapati on a laptop",
     try: "Make a sale in the khata below first",
   },
   till: {
@@ -125,9 +128,10 @@ const en: typeof bn = {
   },
   real: { title: "This is what it looks like", body: "Dark for the night, bright for the day. The same shop on a phone, a tablet and a computer.", caption: "Real Khatapati screens with an example shop's records", app: "Get the Android app", appNote: "For Android 8 and later. Everything works in the browser too.", desktop: "Today's figures on a computer", phone: "The till on a phone" },
   shops: {
-    title: "Every shop keeps its own kind of khata", lead: "Expiry for grocers, sizes for clothing, IMEI for phones. You see what your trade needs.",
+    title: "Every shop keeps its own kind of khata", pick: "What kind of shop is yours?", lead: "Expiry for medicine, sizes for clothing, IMEI for phones. You see what your trade needs.",
     rows: [
       ["Grocery and general", "Goods that expire first are sold first", "Loose goods by kilo, gram and litre", "Sell by amount alone, without naming the product"],
+      ["Pharmacy", "An expiry date for every batch", "The batch that expires first is sold first", "Notice before medicine expires"],
       ["Clothing and shoes", "Separate stock for every size and colour", "Barcode labels with your shop's name", "Take back a single item from a receipt"],
       ["Cosmetics", "Shades and sizes kept apart", "Notice before goods expire", "Low stock goes on a list"],
       ["Mobile and electronics", "The IMEI of every set", "Type the number to see when the warranty ends", "Instalments with their dates"],
