@@ -5,7 +5,7 @@ import ArrowLeft from "lucide-react-native/icons/arrow-left";
 import { createContext, useContext, useMemo, useRef, type ReactElement, type ReactNode, type RefObject } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Behind, ClockShade, EdgesProvider, Glass, type Target } from "./glass";
+import { Behind, EdgesProvider, Glass, Shade, type Target } from "./glass";
 import { useI18n } from "./i18n";
 import { fonts, useTheme } from "./theme";
 import { IconButton, Txt, useKeyboardOpen } from "./ui";
@@ -24,7 +24,7 @@ export function PageFrame({ options, navigation, children }: { options: NativeSt
   return (
     <View style={{ flex: 1 }}>
       <EdgesProvider value={{ top: insets.top + 8 + (bar ? BAR + 14 : 0), bottom: insets.bottom + 24 }}><Behind target={target}>{children}</Behind></EdgesProvider>
-      <ClockShade height={insets.top + 10} />
+      <Shade height={insets.top + (bar ? 8 + BAR / 2 : 10)} />
       {bar && (
         <Glass target={target} style={{ position: "absolute", top: insets.top + 8, left: GAP, right: GAP, height: BAR, flexDirection: "row", alignItems: "center", paddingLeft: 4, paddingRight: 18 }}>
           <IconButton label={t("common.back")} onPress={() => navigation.goBack()}><ArrowLeft size={22} color={c.ink} /></IconButton>
@@ -50,7 +50,8 @@ export function TabFrame({ route, children }: { route: RouteProp<ParamListBase>;
   return (
     <View style={{ flex: 1 }}>
       <EdgesProvider value={{ top: 0, bottom: insets.bottom + 10 + TABS + 22 }}><Behind target={target}>{children}</Behind></EdgesProvider>
-      {insets.top > 0 && <ClockShade height={insets.top + 6} />}
+      {insets.top > 0 && <Shade height={insets.top + 6} />}
+      {insets.bottom > 0 && <Shade foot height={insets.bottom + 10 + TABS / 2} />}
     </View>
   );
 }

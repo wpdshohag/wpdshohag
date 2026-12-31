@@ -23,7 +23,8 @@ export function Glass({ target, night, style, children }: { target: Target; nigh
   const edge = <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius.lg, borderWidth: 1, borderColor: dim ? "#ffffff21" : c.glassEdge }]} />;
   return (
     <View style={[shape, !frosts && { backgroundColor: night ? "#222427" : c.glassSolid }, style]}>
-      {frosts && <BlurView blurTarget={target} blurMethod="dimezisBlurViewSdk31Plus" tint={dim ? "systemThickMaterialDark" : "light"} intensity={82} blurReductionFactor={6} style={[StyleSheet.absoluteFill, { borderRadius: radius.lg, overflow: "hidden" }]} />}
+      {frosts && <BlurView blurTarget={target} blurMethod="dimezisBlurViewSdk31Plus" tint={dim ? "systemThickMaterialDark" : "light"} intensity={82} blurReductionFactor={2} style={[StyleSheet.absoluteFill, { borderRadius: radius.lg, overflow: "hidden" }]} />}
+      {frosts && !night && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius.lg, backgroundColor: c.glassSolid, opacity: 0.4 }]} />}
       {edge}
       {children}
     </View>
@@ -55,14 +56,14 @@ export function Floor() {
   );
 }
 
-/** The page fades out under the phone's clock, so a scrolled list never runs into it. */
-export function ClockShade({ height }: { height: number }) {
+/** The page fades out under the phone's clock, and with `foot` under its buttons, so a scrolled list never runs into them. */
+export function Shade({ height, foot }: { height: number; foot?: boolean }) {
   const { c } = useTheme();
   return (
-    <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height }}>
+    <View pointerEvents="none" style={{ position: "absolute", ...(foot ? { bottom: 0 } : { top: 0 }), left: 0, right: 0, height }}>
       <Svg width="100%" height={height}>
-        <Defs><LinearGradient id="clock" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={c.page} stopOpacity={0.96} /><Stop offset="0.6" stopColor={c.page} stopOpacity={0.8} /><Stop offset="1" stopColor={c.page} stopOpacity={0} /></LinearGradient></Defs>
-        <Rect width="100%" height={height} fill="url(#clock)" />
+        <Defs><LinearGradient id={foot ? "foot" : "clock"} x1="0" y1={foot ? "1" : "0"} x2="0" y2={foot ? "0" : "1"}><Stop offset="0" stopColor={c.page} stopOpacity={0.97} /><Stop offset="0.65" stopColor={c.page} stopOpacity={0.94} /><Stop offset="1" stopColor={c.page} stopOpacity={0} /></LinearGradient></Defs>
+        <Rect width="100%" height={height} fill={foot ? "url(#foot)" : "url(#clock)"} />
       </Svg>
     </View>
   );

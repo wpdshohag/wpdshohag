@@ -19,7 +19,7 @@ import { forgetPhone, rememberMe } from "../store";
 import { radius, useTheme } from "../theme";
 import { Button, Choice, ErrorNote, Field, IconButton, Note, NumberField, Page, Txt, useFieldError, useToast } from "../ui";
 import evening from "../../assets/evening.webp";
-import { Behind, ClockShade, EdgesProvider, Glass, type Target } from "../glass";
+import { Behind, EdgesProvider, Glass, Shade, type Target } from "../glass";
 import { Logo } from "../logo";
 
 export function PasswordField({ label, ...rest }: { label?: string; value: string; onChange: (value: string) => void; hint?: string; error?: string; fresh?: boolean; testID?: string }) {
@@ -41,7 +41,7 @@ function Front({ title, lead, picture, children }: { title: string; lead?: strin
   const { language, setLanguage } = useI18n();
   const target: Target = useRef(null);
   // On a phone held sideways or a small one the fields matter more than the picture.
-  const tall = picture && height > 620 ? Math.min(insets.top + height * 0.33, 420) : 0;
+  const tall = picture && height > 620 ? Math.min(insets.top + height * 0.26, 420) : 0;
   const night = tall > 0;
   return (
     <View style={{ flex: 1 }}>
@@ -57,7 +57,7 @@ function Front({ title, lead, picture, children }: { title: string; lead?: strin
           </ScrollView>
         </KeyboardAvoidingView>
       </Behind>
-      {!night && <ClockShade height={insets.top + 10} />}
+      {!night && <Shade height={insets.top + 10} />}
       <Glass target={target} night={night} style={{ position: "absolute", top: insets.top + 8, left: 12, right: 12, height: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 16, paddingRight: 6 }}>
         <Logo night={night} />
         <Pressable accessibilityRole="button" hitSlop={6} android_ripple={{ color: "#ffffff22", borderless: true, radius: 40 }} onPress={() => setLanguage(language === "bn" ? "en" : "bn")} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 12 }}>
