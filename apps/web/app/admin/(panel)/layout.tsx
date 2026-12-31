@@ -66,14 +66,14 @@ function Frame({ me, children }: { me: Admin; children: ReactNode }) {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)]">
-      <aside className="under-awning sticky top-0 z-10 hidden h-dvh p-3 pr-0 lg:block"><div className="glass menu-scroll flex h-full flex-col overflow-y-auto rounded-lg p-3">
+      <aside className="sticky top-0 z-10 hidden h-dvh p-3 pr-0 lg:block"><div className="glass menu-scroll flex h-full flex-col overflow-y-auto rounded-lg p-3">
         <div className="mb-5 flex items-center gap-2.5 px-2 pt-2"><Logo size={30} />{who}</div>
         <nav className="flex-1 space-y-0.5">{daily.map((item) => link(item))}<hr className="my-3 border-line" />{rare.map((item) => link(item))}</nav>
         <div className="border-t border-line pt-2">{account}</div>
       </div></aside>
       <main className="min-w-0 pb-28 lg:pb-14">
-        <div aria-hidden className="under-awning relative hidden h-[4.5rem] lg:block" />
-        <div className="under-awning relative px-3 pt-2 pb-6 lg:hidden"><div className="glass flex items-center gap-2.5 rounded-lg px-4 py-2"><Logo size={28} />{who}</div></div>
+        <div aria-hidden className="hidden h-3 lg:block" />
+        <div className="px-3 pt-2 pb-4 lg:hidden"><div className="glass flex items-center gap-2.5 rounded-lg px-4 py-2"><Logo size={28} />{who}</div></div>
         <div className="mx-auto max-w-[88rem]">{children}</div>
       </main>
       <nav className="glass fixed inset-x-3 bottom-[calc(0.6rem+env(safe-area-inset-bottom))] z-30 flex rounded-lg px-1 lg:hidden">

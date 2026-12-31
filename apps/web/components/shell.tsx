@@ -85,7 +85,7 @@ function Frame({ children }: { children: ReactNode }) {
 
   return (
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[16.5rem_minmax(0,1fr)]">
-      <aside className="under-awning no-print sticky top-0 z-10 hidden h-dvh p-3 pr-0 lg:block">
+      <aside className="no-print sticky top-0 z-10 hidden h-dvh p-3 pr-0 lg:block">
         <div className="glass menu-scroll flex h-full flex-col overflow-y-auto rounded-lg p-3">
         <Link href="/settings" title={t(can("manage_shop") ? "profile.open" : "profile.own")} className="mb-3 flex items-center gap-2.5 rounded-md px-2 py-2 hover:bg-sunk">
           {logo ? <ShopLogo image={logo} className="size-9" /> : <Logo size={30} />}

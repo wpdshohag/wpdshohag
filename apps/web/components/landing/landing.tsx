@@ -2,6 +2,7 @@
 
 import { ArrowDown, Download, Plus } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { GetAppButton, useGetApp } from "@/components/get-app";
 import { Logo, Wordmark } from "@/components/logo";
 import { useBelongs } from "@/lib/belongs";
@@ -22,12 +23,20 @@ export function Landing() {
   const app = useGetApp();
   const href = member ? "/" : "/signup";
   const start = member ? c.nav.open : c.nav.start;
+  // The bar is dark while it stands over the evening picture.
+  const front = useRef<HTMLDivElement>(null);
+  const [night, setNight] = useState(true);
+  useEffect(() => {
+    const watch = new IntersectionObserver(([entry]) => setNight(entry.isIntersecting), { rootMargin: "-40px 0px -100% 0px" });
+    if (front.current) watch.observe(front.current);
+    return () => watch.disconnect();
+  }, []);
   const sections = [["#shops", c.nav.shops], ["#day", c.nav.day], ["#price", c.nav.price], ["#questions", c.nav.questions]];
   const cta = "inline-flex min-h-13 items-center justify-center rounded-md bg-brand px-7 text-lg font-semibold text-on-brand hover:bg-brand-hover";
 
   return (
     <div className="landing bg-page text-ink">
-      <header className="wrap sticky top-2 z-20 lg:top-3">
+      <header data-night={night || undefined} className="wrap sticky top-2 z-20 lg:top-3">
         <div className="glass -mx-2 flex h-15 items-center gap-1 rounded-lg pr-2 pl-4 sm:gap-4 lg:mx-0">
           {/* The narrowest phones keep the mark and leave out the name. */}
           <a href="#top" aria-label="Khatapati" className="mr-auto max-[359px]:[&_svg+svg]:hidden"><span className="sm:hidden"><Wordmark size={26} /></span><span className="max-sm:hidden"><Wordmark /></span></a>
@@ -41,7 +50,7 @@ export function Landing() {
 
       <main id="top">
         <section>
-          <div className="front">
+          <div ref={front} className="front">
             <picture>
               <source media="(min-width: 75rem)" srcSet="/app/landing/shop-wide.webp 1700w, /app/landing/shop-wide-2x.webp 2720w" sizes="max(100vw, 1960px)" />
               <img src="/app/landing/shop-phone.webp" srcSet="/app/landing/shop-phone.webp 650w, /app/landing/shop-phone-2x.webp 1300w" sizes="100vw" width={650} height={650} fetchPriority="high" alt={c.hero.photo} className="front-photo" />

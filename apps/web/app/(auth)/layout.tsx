@@ -9,7 +9,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="flex min-h-dvh flex-col">
-        <header className="under-awning relative px-3 pt-2 pb-5 lg:px-12 lg:pt-5 lg:before:hidden"><div className="glass flex h-13 items-center justify-between rounded-lg pr-1 pl-3.5">
+        <header className="px-3 pt-2 pb-5 lg:px-12 lg:pt-5"><div className="glass flex h-13 items-center justify-between rounded-lg pr-1 pl-3.5">
           <Wordmark />
           <button type="button" className="min-h-11 px-2 font-medium text-ink" onClick={() => setLanguage(language === "bn" ? "en" : "bn")}>
             {language === "bn" ? "English" : "বাংলা"}
@@ -31,11 +31,10 @@ function SampleKhata({ title }: { title: string }) {
     { label: t("entry.collection"), amount: "-300", balance: "1200" },
   ];
   return (
-    <aside className="relative isolate hidden flex-col justify-center px-14 lg:flex">
-      <div aria-hidden className="awning absolute inset-x-0 top-0 -z-10 h-[86%] [--stripe:72px]" />
-      <div className="glass max-w-xl rounded-lg p-9">
-      <p className="max-w-md text-4xl text-balance leading-snug font-extrabold">{title}</p>
-      <figure className="mt-8 overflow-hidden rounded-md bg-sheet">
+    <aside className="hidden flex-col justify-end bg-[#140d08] bg-[url(/app/landing/shop-tall.webp)] bg-cover bg-[position:50%_0] p-10 lg:flex">
+      <div className="glass max-w-xl rounded-lg p-7">
+      <p className="max-w-md text-3xl text-balance leading-snug font-extrabold">{title}</p>
+      <figure className="mt-5 overflow-hidden rounded-md bg-sheet">
         <figcaption className="border-b border-line px-5 py-3 text-ink-2">{language === "bn" ? "নমুনা: করিম সাহেবের বাকি" : "Example: Mr Karim's Baki"}</figcaption>
         <ul className="khata-rule text-lg [--rule-x:3.25rem]">
           {rows.map((row, index) => (

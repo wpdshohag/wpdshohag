@@ -115,7 +115,7 @@ What staff do there is written to an append-only log. There is no two-factor sig
 
 ## How it looks
 
-- **A shop front.** The orange and white awning of the logo hangs over every page, and frosted glass stands under it. It is drawn in CSS: `awning`, `glass` and `panel` in `web/app/globals.css`.
+- **Frosted glass in daylight.** `glass` and `panel` in `web/app/globals.css`. Orange is for what can be pressed. An awning over every page was tried and taken away at the owner's wish; it stays in the logo only.
 - `glass` blurs what is behind it, so it is only for the few things with something behind them: the bars, the menu, the bill. A list or form of a page is a `panel`, which is only see-through and costs nothing to draw.
 - A device with 2 GB of memory or less, and anyone who asked for less transparency, gets the same shapes without the blur.
 - The people on the front page (`web/public/landing`) are made pictures, not customers. Only the screens in them are real: a screenshot of the example shop is set into each display. Retake them when the look of the shop pages changes.

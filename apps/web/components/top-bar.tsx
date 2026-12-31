@@ -31,7 +31,7 @@ export function TopBar({ children, titleRef }: { children: ReactNode; titleRef: 
   const [searchingOn, setSearchingOn] = useState<string | null>(null);
   const searching = below && searchingOn === path;
   return (
-    <div className={clsx("under-awning no-print z-20 px-3 pt-2 pb-5 lg:sticky lg:top-0 lg:px-8 lg:pt-3 lg:pb-7", path === "/pos" ? "relative" : "sticky top-0")}>
+    <div className={clsx("bar-top no-print z-20 px-3 pt-2 pb-3 lg:sticky lg:top-0 lg:px-8 lg:pt-3 lg:pb-5", path === "/pos" ? "relative" : "sticky top-0")}>
     <div className="glass relative flex h-13 items-center justify-between gap-1 rounded-lg pr-1 pl-1.5 [&_input]:min-h-10">
       {below && !searching && <><BackButton /><div ref={titleRef} className="min-w-0 flex-1" /></>}
       {below && !searching && can("collect_due") && (
