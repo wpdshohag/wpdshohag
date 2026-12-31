@@ -39,6 +39,9 @@
   }
 }
 
+/* The bar passes over the dark picture, so it lets less through than other glass. */
+.landing header .glass { --glass: rgb(255 255 255 / 0.84); }
+
 /* The shop front at dusk: the awning above, one lamp, and the words in the quiet part of the picture. */
 .landing .front { --night: #140d08; position: relative; isolation: isolate; overflow: hidden; margin-top: -4.25rem; padding-top: 3.25rem; background: var(--night); color: #fbf4ec; }
 .landing .front::before { content: ""; position: absolute; inset: 0 0 auto; z-index: 1; height: 5.25rem; @apply awning; --stripe: 28px; --cloth: #d9560c; --cloth-light: #f3e4d5; --cloth-shade: rgb(40 14 0 / 0.5); filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.45)); }
