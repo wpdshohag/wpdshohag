@@ -85,7 +85,7 @@ export async function download(path: string) {
   if (!response.ok) throw new ApiError(response.status, (await response.json().catch(() => null))?.code ?? "server", "");
   const link = document.createElement("a");
   link.href = URL.createObjectURL(await response.blob());
-  link.download = response.headers.get("Content-Disposition")?.match(/filename="?([^";]+)/)?.[1] ?? "dokanos.csv";
+  link.download = response.headers.get("Content-Disposition")?.match(/filename="?([^";]+)/)?.[1] ?? "khatapati.csv";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }

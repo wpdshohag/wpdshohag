@@ -7,10 +7,10 @@ import { useI18n } from "@/lib/i18n";
 import { buttonClass, Dialog } from "./ui";
 
 /** Put on the server by deploy/cpanel.sh. */
-const apk = "/dokanos.apk";
+const apk = "/khatapati.apk";
 
 /**
- * The offer to install DokanOS. An Android phone starts the download at once and is told how to finish; an iPhone cannot
+ * The offer to install Khatapati. An Android phone starts the download at once and is told how to finish; an iPhone cannot
  * open an APK and gets the way to its Home Screen; a computer shows a code for the phone's camera.
  */
 export function useGetApp() {

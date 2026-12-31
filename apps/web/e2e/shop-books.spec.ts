@@ -16,7 +16,7 @@ test("an owner keeps a backup, resets the shop, brings the backup back and retur
 
   await page.goto("/settings");
   const [file] = await Promise.all([page.waitForEvent("download"), click(page, "ব্যাকআপ নামান")]);
-  expect(file.suggestedFilename()).toMatch(/^dokanos-backup-\d{4}-\d\d-\d\d\.json\.gz$/);
+  expect(file.suggestedFilename()).toMatch(/^khatapati-backup-\d{4}-\d\d-\d\d\.json\.gz$/);
   const path = info.outputPath("backup.json.gz");
   await file.saveAs(path);
 

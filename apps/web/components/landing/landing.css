@@ -62,7 +62,6 @@
   .landing .khata-cover {
     display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotateY(180deg);
     background: var(--khata-cloth); color: var(--color-on-brand); border: 9px solid var(--khata-edge); margin: -9px 0 -9px -9px;
-    --color-brand: #17191c; --logo-line: var(--khata-cloth);
   }
 }
 @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {

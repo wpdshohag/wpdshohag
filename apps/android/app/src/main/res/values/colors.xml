@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="brand">#f0600e</color>
+    <color name="icon_ground">#ffffff</color>
     <color name="paper">#f4f5f6</color>
 </resources>

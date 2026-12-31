@@ -35,7 +35,7 @@ final class SelectShop
 
         $tenant = $membership->tenant;
         if ($tenant->blocked_at) {
-            throw new DomainRuleException('shop_blocked', 'This shop is closed by DokanOS. Contact support.', 403, array_filter(['reason' => $tenant->blocked_reason]));
+            throw new DomainRuleException('shop_blocked', 'This shop is closed by Khatapati. Contact support.', 403, array_filter(['reason' => $tenant->blocked_reason]));
         }
         if ($tenant->archived_at) {
             $this->assertLateSale($request, $tenant);

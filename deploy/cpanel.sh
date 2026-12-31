@@ -1,9 +1,11 @@
 #!/bin/bash
-# Deploys DokanOS to a cPanel account as a test site. Safe to run again: secrets are created once and kept.
-# Usage: deploy/cpanel.sh hostname
+# Deploys Khatapati to a cPanel account as a test site. Safe to run again: secrets are created once and kept.
+# Usage: deploy/cpanel.sh hostname [older hostname]...
+# Older names of the site must point at the same folder. They keep answering, for phones that still hold unsent sales or an older app.
 set -euo pipefail
 
-host="${1:?Usage: deploy/cpanel.sh hostname}"
+host="${1:?Usage: deploy/cpanel.sh hostname [older hostname]...}"
+hosts="$(IFS=,; echo "$*")"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 api="$root/apps/api"
 web="$root/apps/web"
@@ -55,7 +57,7 @@ if [ ! -f .env ]; then
     call Postgresql grant_all_privileges user="$user" database="$name"
     umask 077
     cat > .env.new <<ENV
-APP_NAME=DokanOS
+APP_NAME=Khatapati
 APP_ENV=staging
 APP_KEY=
 APP_DEBUG=false
@@ -69,7 +71,7 @@ DB_DATABASE=$name
 DB_USERNAME=$user
 DB_PASSWORD=$password
 OTP_DRIVER=screen
-SANCTUM_STATEFUL_DOMAINS=$host
+SANCTUM_STATEFUL_DOMAINS=$hosts
 SESSION_DRIVER=database
 SESSION_SECURE_COOKIE=true
 CACHE_STORE=database
@@ -81,6 +83,11 @@ ENV
     php artisan key:generate --force --no-interaction
 fi
 
+# The name and the addresses may change later. The rest of .env, with its secrets, is never touched.
+cp -p .env .env.new
+sed -i -e "s|^APP_NAME=.*|APP_NAME=Khatapati|" -e "s|^APP_URL=.*|APP_URL=https://$host|" -e "s|^SANCTUM_STATEFUL_DOMAINS=.*|SANCTUM_STATEFUL_DOMAINS=$hosts|" .env.new
+mv .env.new .env
+
 php artisan config:clear
 php artisan migrate --force --no-interaction
 
@@ -88,7 +95,8 @@ php artisan migrate --force --no-interaction
 rm -rf "$api/public/app.new"
 mkdir "$api/public/app.new"
 tar -xzf "$root/deploy/web.tar.gz" -C "$api/public/app.new"
-cp "$root/deploy/dokanos.apk" "$api/public/app.new/dokanos.apk"
+cp "$root/deploy/khatapati.apk" "$api/public/app.new/khatapati.apk"
+cp "$root/deploy/khatapati.apk" "$api/public/app.new/dokanos.apk" # The name in links given out before.
 [ ! -f "$root/deploy/dokanos-app.apk" ] || cp "$root/deploy/dokanos-app.apk" "$api/public/app.new/dokanos-app.apk"
 rm -rf "$api/public/app"
 mv "$api/public/app.new" "$api/public/app"

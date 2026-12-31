@@ -67,7 +67,7 @@ class ExportController extends Controller
             rewind($file);
             fpassthru($file);
             fclose($file);
-        }, "dokanos-{$data['kind']}-{$reports->today()}.csv", ['Content-Type' => 'text/csv; charset=utf-8']);
+        }, "khatapati-{$data['kind']}-{$reports->today()}.csv", ['Content-Type' => 'text/csv; charset=utf-8']);
     }
 
     /** A name that starts like a formula would run when the file is opened in a spreadsheet. */

@@ -37,7 +37,7 @@ class ShopBooksController extends Controller
             throw $problem;
         }
 
-        return response()->download($path, "dokanos-backup-{$reports->today()}.json.gz", ['Content-Type' => 'application/gzip'])->deleteFileAfterSend();
+        return response()->download($path, "khatapati-backup-{$reports->today()}.json.gz", ['Content-Type' => 'application/gzip'])->deleteFileAfterSend();
     }
 
     public function reset(Request $request)

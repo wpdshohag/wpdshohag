@@ -1,4 +1,4 @@
-name: DokanOS
+name: Khatapati
 on:
   pull_request:
     paths: ["apps/**", ".github/workflows/dokanos.yml"]

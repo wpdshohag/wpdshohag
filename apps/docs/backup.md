@@ -37,7 +37,7 @@ Code: `api/app/Services/ShopEraser.php`, in the panel at the end of a shop's pag
 
 ## The file
 
-`dokanos-backup-YYYY-MM-DD.json.gz`: gzip, one JSON value per line.
+`khatapati-backup-YYYY-MM-DD.json.gz`: gzip, one JSON value per line.
 
 1. `{"dokanos_backup":1,"made_at",…,"schema","shop":{settings},"counts"}`
 2. for each table `["table",["column",…]]`, then one list of values per row

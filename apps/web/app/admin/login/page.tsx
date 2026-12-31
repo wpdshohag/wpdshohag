@@ -23,7 +23,7 @@ export default function AdminLogin() {
     <main className="mx-auto grid min-h-dvh max-w-sm content-center px-5 py-10">
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); login.mutate(); }}>
         <Logo size={36} />
-        <div><h1 className="text-3xl font-bold">{w("DokanOS পরিচালনা", "DokanOS admin")}</h1><p className="text-ink-2">{w("এটি দোকানের জন্য নয়, আমাদের নিজেদের জন্য।", "For our own staff, not for shops.")}</p></div>
+        <div><h1 className="text-3xl font-bold">{w("Khatapati পরিচালনা", "Khatapati admin")}</h1><p className="text-ink-2">{w("এটি দোকানের জন্য নয়, আমাদের নিজেদের জন্য।", "For our own staff, not for shops.")}</p></div>
         <TextField type="email" autoComplete="username" required label={w("ইমেইল", "Email")} value={email} onChange={setEmail} />
         <PasswordField autoComplete="current-password" value={password} onChange={setPassword} />
         <ErrorNote error={login.error} />

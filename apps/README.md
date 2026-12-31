@@ -1,4 +1,7 @@
-# DokanOS
+# Khatapati
+
+Called DokanOS until 24 December 2026. Commands, configuration keys, the database, browser storage, the backup header and both Android application IDs
+keep that first name on purpose: changing them would lose data on phones, old backups or app updates. People never see it.
 
 Bangla-first shop management for small retailers in Bangladesh: sales, Baki, stock, purchases, expenses and profit.
 Many shops share one installation, and each shop sees only its own records.
@@ -90,7 +93,7 @@ What staff do there is written to an append-only log. There is no two-factor sig
 - Prices, limits, numbers and the support phone are changed in the panel, not in code.
 - **SMS** are counted against the plan. When a provider gives no clear answer, the message is shown as "not sure" and is not sent again by itself.
 - **The SMS account** (BulkSMSBD or sms.net.bd) is typed in the panel under settings. The key is stored encrypted, is never shown again and is not logged. From then on sign-up and
-  password codes go by SMS, also with `OTP_DRIVER=screen`. The panel shows the balance, sends a test message and explains the provider's refusal. BulkSMSBD refuses servers that are not on its IP white list (code 1032) and wants codes worded as "Your DokanOS OTP is …".
+  password codes go by SMS, also with `OTP_DRIVER=screen`. The panel shows the balance, sends a test message and explains the provider's refusal. BulkSMSBD refuses servers that are not on its IP white list (code 1032) and wants codes worded as "Your Khatapati OTP is …".
 - Automatic reminders go out once on the promised day, when the owner has switched them on and the plan includes them.
 
 ## Questions about the shop (the assistant)
@@ -152,6 +155,9 @@ None of these has been tried with a real account yet; the tests use recorded for
 On a cPanel test host, `deploy/cpanel.sh hostname` does steps 2 to 7. cPanel's Git Version Control runs it through `.cpanel.yml`.
 It creates the database and `.env` once, on the server. Shared hosts have too little memory for the Next.js build,
 so run `deploy/build-web.sh` after a change in `apps/web` and commit `deploy/web.tar.gz`. The deploy stops if that archive is out of date.
+`.cpanel.yml` names the address first and older addresses after it. The old one, `dokanos.floeb.com`, points at the same folder and must keep answering
+without a redirect: installed apps call its API, and phones may still hold unsent sales there. Its web pages move by themselves once everything is sent (`apps/web/lib/moved.ts`).
+
 It ends with `php artisan dokanos:check`, which trades for a month in a temporary shop on the server's own database and rolls it all back.
 The first account of the site then gets the example shop, once.
 

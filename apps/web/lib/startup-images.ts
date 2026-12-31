@@ -1,5 +1,5 @@
-/** The colour behind the mark in the opening pictures. The same as --color-brand and theme_color. */
-export const startColor = "#f0600e";
+/** The colour behind the mark in the opening pictures. The mark has orange in it, so it stands on white. */
+export const startColor = "#ffffff";
 
 /** Width, height and pixel density of the iPhones that can hold the app. An iPhone takes only a picture of its exact size. */
 export const iphones = [

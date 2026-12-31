@@ -3,7 +3,7 @@ import { click, openShop } from "./helpers";
 
 test("a visitor tries the khata, sees today's prices and starts an account", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("আপনি বিক্রি করুন।বাকি হিসাব DokanOS-এর।");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("আপনি বিক্রি করুন।বাকি হিসাব Khatapati-র।");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
   // 2 kg of rice and 4 eggs are on the bill: 200 taka, of which 17 is profit.
@@ -24,7 +24,7 @@ test("a visitor tries the khata, sees today's prices and starts an account", asy
   await expect(page.getByText("সব খাতায় উঠেছে")).toBeVisible();
 
   await expect(page.locator("#price")).toContainText("৳১৯৯");
-  await expect(page.getByRole("main").getByRole("link", { name: "Android অ্যাপ নামান" })).toHaveAttribute("href", "/dokanos.apk");
+  await expect(page.getByRole("main").getByRole("link", { name: "Android অ্যাপ নামান" })).toHaveAttribute("href", "/khatapati.apk");
   await click(page, "English");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("You do the selling.");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

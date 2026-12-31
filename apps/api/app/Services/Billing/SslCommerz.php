@@ -41,7 +41,7 @@ final class SslCommerz implements PaymentGateway
             $answer = Http::asForm()->timeout(15)->connectTimeout(5)->post($this->url('/gwprocess/v4/api.php'), $this->credentials() + [
                 'total_amount' => $payment->amount, 'currency' => 'BDT', 'tran_id' => $payment->reference,
                 'success_url' => $back('success'), 'fail_url' => $back('fail'), 'cancel_url' => $back('cancel'), 'ipn_url' => $back('ipn'),
-                'product_name' => "DokanOS {$plan->name_en}, {$payment->invoice->months} month", 'product_category' => 'subscription',
+                'product_name' => "Khatapati {$plan->name_en}, {$payment->invoice->months} month", 'product_category' => 'subscription',
                 'product_profile' => 'non-physical-goods', 'shipping_method' => 'NO', 'num_of_item' => 1,
                 'cus_name' => $input['name'], 'cus_phone' => $input['phone'], 'cus_email' => $this->config()['email'],
                 'cus_add1' => mb_substr($tenant->address ?: 'Bangladesh', 0, 50), 'cus_city' => 'Dhaka', 'cus_postcode' => '1000', 'cus_country' => 'Bangladesh',

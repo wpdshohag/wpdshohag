@@ -29,7 +29,7 @@ export function Landing() {
       <header className="sticky top-0 z-20 border-b border-line bg-page">
         <div className="wrap flex h-16 items-center gap-1 sm:gap-4">
           {/* The narrowest phones keep the mark and leave out the name. */}
-          <a href="#top" aria-label="DokanOS" className="mr-auto max-[359px]:*:text-[0px]"><Wordmark /></a>
+          <a href="#top" aria-label="Khatapati" className="mr-auto max-[359px]:[&_svg+svg]:hidden"><span className="sm:hidden"><Wordmark size={26} /></span><span className="max-sm:hidden"><Wordmark /></span></a>
           <nav aria-label={c.nav.menu} className="mr-4 hidden gap-1 lg:flex">{sections.map(([to, label]) => <a key={to} href={to} className="flex min-h-11 items-center px-3 text-ink-2 hover:text-ink">{label}</a>)}</nav>
           <button type="button" lang={language === "bn" ? "en" : "bn"} className="min-h-11 px-2 text-ink-2 hover:text-ink" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} aria-label={c.other}><span className="sm:hidden">{c.otherShort}</span><span className="max-sm:hidden">{c.other}</span></button>
           {!member && <Link href="/login" className="flex min-h-11 items-center px-2 font-medium">{c.nav.login}</Link>}

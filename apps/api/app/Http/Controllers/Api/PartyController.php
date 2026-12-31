@@ -78,7 +78,7 @@ class PartyController extends Controller
         return $this->data(['id' => $payment->id, 'balance' => (string) $this->ledger->customerBalance($customer->id)], 201);
     }
 
-    /** Notes that a reminder was opened in WhatsApp or SMS. DokanOS does not send it, so it never says "sent". */
+    /** Notes that a reminder was opened in WhatsApp or SMS. Khatapati does not send it, so it never says "sent". */
     public function remind(Request $request, Customer $customer)
     {
         $data = $request->validate(['channel' => ['required', 'in:whatsapp,sms,call']]);

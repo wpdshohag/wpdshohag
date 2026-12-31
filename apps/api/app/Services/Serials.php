@@ -53,7 +53,7 @@ final class Serials
         }
     }
 
-    /** The first number that cannot be sold. A number never seen before is fine: the goods may be older than DokanOS here. */
+    /** The first number that cannot be sold. A number never seen before is fine: the goods may be older than Khatapati here. */
     public function problem(string $variantId, string $name, array $serials): ?DomainRuleException
     {
         foreach ($this->find($variantId, $serials) as $serial) {

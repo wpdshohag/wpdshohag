@@ -4,7 +4,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { useToast } from "@/components/providers";
+import { currentShop } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { mayLeave, newAddress, opens } from "@/lib/moved";
 import { settle, untouched, touch } from "@/lib/touched";
 
 const CHECK_EVERY = 15 * 60_000;
@@ -13,7 +15,8 @@ const QUIET = 5_000;
 const JUST_UPDATED = "dokanos.updated";
 
 /**
- * Keeps the app itself on the device, and moves an open page to a new version without anyone doing anything.
+ * Keeps the app itself on the device, and moves an open page to a new version, or to the new address of the site, without anyone
+ * doing anything.
  * It reloads only between pages, or on a page where nothing was tapped or typed, so a bill or a form is never lost.
  */
 export function KeepCurrent() {
@@ -39,6 +42,24 @@ export function KeepCurrent() {
     } catch { return; }
     toast(t("app.updated"));
   }, [toast, t]);
+
+  // The old address. The page leaves once nothing is being done on it and every sale kept here has reached the server.
+  useEffect(() => {
+    const home = newAddress(location, false);
+    if (!home) return;
+    let gone = false;
+    const leave = async () => {
+      if (gone || !untouched() || document.querySelector("dialog[open]") || client.isMutating() > 0) return;
+      // Until the new address opens on this device, the page stays here, where everything works.
+      if (!(await opens(home)) || gone || !(await mayLeave().catch(() => false)) || !untouched()) return;
+      gone = true;
+      // The panel has a sign-in of its own.
+      location.replace(newAddress(location, currentShop() !== null && !location.pathname.startsWith("/admin"))!);
+    };
+    void leave();
+    const trying = setInterval(() => void leave(), 10_000);
+    return () => { gone = true; clearInterval(trying); };
+  }, [client, pathname]);
 
   useEffect(() => {
     const workers = navigator.serviceWorker;

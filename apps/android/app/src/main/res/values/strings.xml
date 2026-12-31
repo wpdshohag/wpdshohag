@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">DokanOS</string>
+    <string name="app_name" translatable="false">Khatapati</string>
     <string name="sell">New sale</string>
     <string name="baki">Baki khata</string>
 </resources>
