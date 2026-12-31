@@ -6,9 +6,9 @@ const bn = {
   hero: {
     lines: [["আপনি বিক্রি করুন।"], ["বাকি", " হিসাব Khatapati-র।"]],
     lead: "একটা বিক্রি লিখলেই ক্যাশ, বাকি খাতা, স্টক আর লাভ নিজে থেকে মিলে যায়। ইন্টারনেট চলে গেলেও বিক্রি থামে না।",
-    note: "মোবাইল নম্বর হলেই চলে, কার্ড লাগে না।",
-    photo: "মুদি দোকানে বসে একজন দোকানদার ল্যাপটপে Khatapati-তে আজকের হিসাব দেখছেন",
-    try: "আগে নিচের খাতায় বিক্রি করে দেখুন",
+    photo: "মুদি দোকানে বসে একজন দোকানদার ল্যাপটপে Khatapati-তে আজকের হিসাব দেখছেন, বাইরে সন্ধ্যা নেমেছে",
+    try: "নিজে বিক্রি করে দেখুন",
+    figures: [["আজ বিক্রি", "3844"], ["বাকি পাওনা", "6587"], ["আজ হাতে লাভ", "436"]] as [string, string][],
   },
   till: {
     title: "বিক্রি", hint: "পণ্যে চাপ দিন", left: "{stock} আছে", empty: "বিলে কিছু নেই। ওপরের পণ্যে চাপ দিন।", total: "মোট", less: "{name} কমান", add: "{name} যোগ করুন",
@@ -94,9 +94,9 @@ const en: typeof bn = {
   hero: {
     lines: [["You do the selling."], ["Baki", " and books are on us."]],
     lead: "Write one sale, and the cash box, Baki khata, stock and profit agree by themselves. Selling goes on when the internet does not.",
-    note: "A mobile number is enough. No card.",
-    photo: "A shopkeeper in a grocery shop looks at today's accounts in Khatapati on a laptop",
-    try: "Make a sale in the khata below first",
+    photo: "A shopkeeper in a grocery shop looks at today's accounts in Khatapati on a laptop as evening falls",
+    try: "Try a sale yourself",
+    figures: [["Sold today", "3844"], ["Baki to collect", "6587"], ["Profit today", "436"]],
   },
   till: {
     title: "Sell", hint: "Tap a product", left: "{stock} left", empty: "The bill is empty. Tap a product above.", total: "Total", less: "One less {name}", add: "Add {name}",

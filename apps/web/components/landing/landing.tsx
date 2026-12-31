@@ -15,7 +15,7 @@ import "./landing.css";
 
 /** The public front page. Its colours do not follow dark mode: the page itself goes from morning to night. */
 export function Landing() {
-  const { language, setLanguage } = useI18n();
+  const { language, setLanguage, money } = useI18n();
   const c = copy[language];
   const phone = useOffers().data?.support_phone;
   const member = useBelongs();
@@ -43,15 +43,21 @@ export function Landing() {
         <section>
           <div className="front">
             <picture>
-              <source media="(min-width: 75rem)" srcSet="/app/landing/shop-wide.webp 2280w, /app/landing/shop-wide-2x.webp 3420w" sizes="max(100vw, 2100px)" />
-              <img src="/app/landing/shop-phone.webp" srcSet="/app/landing/shop-phone.webp 840w, /app/landing/shop-phone-2x.webp 1260w" sizes="100vw" width={840} height={756} fetchPriority="high" alt={c.hero.photo} className="front-photo" />
+              <source media="(min-width: 75rem)" srcSet="/app/landing/shop-wide.webp 1700w, /app/landing/shop-wide-2x.webp 2720w" sizes="max(100vw, 1960px)" />
+              <img src="/app/landing/shop-phone.webp" srcSet="/app/landing/shop-phone.webp 650w, /app/landing/shop-phone-2x.webp 1300w" sizes="100vw" width={650} height={650} fetchPriority="high" alt={c.hero.photo} className="front-photo" />
             </picture>
-            <div className="front-glass glass">
-              <h1 className="headline">{c.hero.lines.map(([first, rest], index) => <span key={index} className="block">{index === 1 ? <><span className="text-khata">{first}</span>{rest}</> : first}</span>)}</h1>
-              <p className="lead mt-5">{c.hero.lead}</p>
-              <Link href={href} className={`${cta} mt-7 max-sm:w-full`}>{start}</Link>
-              <p className="mt-3 text-ink-2">{c.hero.note}</p>
+            <div className="front-words">
+              <h1 className="headline">{c.hero.lines.map(([first, rest], index) => <span key={index} className="block">{index === 1 ? <><span className="front-baki">{first}</span>{rest}</> : first}</span>)}</h1>
+              <p className="front-lead">{c.hero.lead}</p>
+              <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3">
+                <Link href={href} className={`${cta} max-sm:w-full`}>{start}</Link>
+                <a href="#khata" className="inline-flex min-h-11 items-center gap-2 text-lg font-medium underline decoration-white/35 underline-offset-8 hover:decoration-white max-sm:mx-auto">{c.hero.try} <ArrowDown size={18} aria-hidden /></a>
+              </div>
             </div>
+            {/* The same figures as on the laptop in the picture. */}
+            <dl className="front-figures" aria-label={c.till.sample}>
+              {c.hero.figures.map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="num">{money(value)}</dd></div>)}
+            </dl>
           </div>
         </section>
 
@@ -59,7 +65,6 @@ export function Landing() {
 
         <section>
           <div className="wrap pb-6">
-            <a href="#khata" className="mt-6 mb-4 inline-flex min-h-11 items-center gap-2 text-lg font-semibold underline decoration-line-strong underline-offset-8 hover:decoration-ink lg:mt-10">{c.hero.try} <ArrowDown size={18} aria-hidden /></a>
             <Khata c={c.till} />
           </div>
         </section>

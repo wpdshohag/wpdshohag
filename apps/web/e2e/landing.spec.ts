@@ -9,6 +9,7 @@ test("a visitor tries the khata, sees today's prices and starts an account", asy
   // The market: every shop has its picture, and on a computer the one that is pressed opens.
   const market = page.getByRole("list", { name: "আপনার দোকানটা কেমন?" });
   await expect(market.locator("img")).toHaveCount(6);
+  await expect(page.getByLabel("নমুনা দোকান").first()).toContainText("৳৪৩৬");
   if (info.project.name !== "phone") await market.getByRole("button", { name: "মোবাইল ও ইলেকট্রনিকস" }).click();
   await market.getByText("প্রতিটি সেটের IMEI").scrollIntoViewIfNeeded();
   await expect(market.getByText("প্রতিটি সেটের IMEI")).toBeVisible();
