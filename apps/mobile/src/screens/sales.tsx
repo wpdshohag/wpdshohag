@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import ShoppingBasket from "lucide-react-native/icons/shopping-basket";
 import { Fragment, useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Linking, RefreshControl, Share, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, Linking, RefreshControl, Share, View } from "react-native";
 import type { Method, Sale, SaleRow } from "@web/api";
 import { dhakaDate } from "@web/date";
 import { compareQuantity, fromPaisa, isZero, paisa, parseNumber, sumQuantity } from "@web/money";
@@ -13,6 +13,7 @@ import type { Props } from "../nav";
 import { printReceipt } from "../print";
 import { newClientId, useOnline, useQueue, useSave, useSession } from "../session";
 import { Sheet } from "../sheet";
+import { useShopLogo } from "../shop-logo";
 import { putQueued, queuedSale, removeQueued, type QueuedSale } from "../store";
 import { useTheme } from "../theme";
 import { announceQueue, syncQueue } from "../till";
@@ -83,6 +84,7 @@ export function SaleScreen({ route, navigation }: Props<"Sale">) {
   const { can } = useSession();
   const toast = useToast();
   const queue = useQueue();
+  const logo = useShopLogo();
   const view = useQuery({ queryKey: ["sale", id, queue.length, queue.filter((sale) => sale.state === "synced").length], placeholderData: (previous) => previous, queryFn: () => loadSale(id) });
   const sale = view.data;
   const review = useSave(() => api("POST", `sales/${sale!.id}/review`));
@@ -100,7 +102,7 @@ export function SaleScreen({ route, navigation }: Props<"Sale">) {
       else await Share.share({ message });
     } catch { toast(o("open.failed")); }
   };
-  const print = () => void printReceipt(sale, i18n).catch(() => toast(o("print.failed")));
+  const print = () => void printReceipt(sale, i18n, logo).catch(() => toast(o("print.failed")));
   const changeable = !local && sale.status === "posted" && can("reverse_sale");
   const ink = { color: "#17191c" };
   const pair = (left: string, right: string, look: { w?: "bold" | "semibold"; size?: "small" | "large" | "title" } = {}, key?: string) => (
@@ -124,6 +126,7 @@ export function SaleScreen({ route, navigation }: Props<"Sale">) {
         {/* Paper stays white in the dark theme too. */}
         <View style={{ backgroundColor: "#fff", borderRadius: 20, paddingHorizontal: 20, paddingVertical: 24 }}>
           <View style={{ alignItems: "center", paddingBottom: 12 }}>
+            {logo && <Image source={{ uri: logo }} resizeMode="contain" fadeDuration={0} style={{ width: 176, height: 64, marginBottom: 8 }} />}
             <Txt size="title" w="bold" style={[ink, { textAlign: "center" }]}>{sale.shop.name}</Txt>
             {[sale.shop.branch, sale.shop.address, sale.shop.phone, sale.shop.vat_number && `BIN: ${sale.shop.vat_number}`].filter(Boolean).map((line) => <Txt key={line} style={[ink, { textAlign: "center" }]}>{line}</Txt>)}
             {sale.status === "reversed" && <Txt size="large" w="bold" tone="khata">{t("receipt.cancelled")}</Txt>}

@@ -14,6 +14,7 @@ import type { StringKey } from "@/lib/strings";
 import { DeliveryDialog, DeliveryForm, deliveryTone } from "./deliveries";
 import { useToast } from "./providers";
 import { ReturnForm } from "./return-form";
+import { PaperLogo } from "./shop-profile";
 import { Button, buttonClass, ErrorNote, Loading, LoadError, PageHead, ReasonDialog, Tag } from "./ui";
 
 /** A sale still on this device is read from its queue. Once sent, the server's record is shown. */
@@ -84,6 +85,7 @@ export function Receipt() {
       </div>
       <article className="receipt mx-4 max-w-sm border border-line-strong bg-white px-5 py-6 text-[#17191c] lg:mx-8">
         <header className="text-center">
+          <PaperLogo className="mx-auto mb-2 h-16 max-w-44" />
           <h2 className="text-xl font-bold">{sale.shop.name}</h2>
           {sale.shop.branch && <p className="font-medium">{sale.shop.branch}</p>}
           {sale.shop.address && <p className="leading-snug">{sale.shop.address}</p>}

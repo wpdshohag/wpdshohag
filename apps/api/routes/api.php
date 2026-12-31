@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\ExpenseController;
 use App\Http\Controllers\Api\ExportController;
 use App\Http\Controllers\Api\ImportController;
 use App\Http\Controllers\Api\InstalmentController;
+use App\Http\Controllers\Api\LogoController;
 use App\Http\Controllers\Api\NoticeController;
 use App\Http\Controllers\Api\PartyController;
 use App\Http\Controllers\Api\PayrollController;
@@ -67,7 +68,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('shop', [ShopController::class, 'show']);
         Route::patch('shop', [ShopController::class, 'update'])->middleware('can.shop:manage_shop');
 
+        Route::get('shop/logo', [LogoController::class, 'show']);
         Route::middleware('can.shop:manage_shop')->prefix('shop')->group(function () {
+            Route::put('logo', [LogoController::class, 'store'])->middleware('throttle:20,10,logo');
+            Route::delete('logo', [LogoController::class, 'destroy']);
             Route::get('backup', [ShopBooksController::class, 'backup'])->middleware('throttle:10,10');
             Route::get('books', [ShopBooksController::class, 'index']);
             // Each of these asks for the password, so guessing is slowed down.
