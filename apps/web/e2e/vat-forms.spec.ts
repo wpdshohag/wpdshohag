@@ -8,7 +8,7 @@ test("VAT is taken back on a purchase, printed on the invoice and added up for t
   await field(page, "ভ্যাটের হার (%)").fill("১৫");
   await field(page, /^BIN নম্বর/).fill("000123456-0101");
   await field(page, /^মূসক কাগজে কে সই করেন/).fill("রহিম মিয়া");
-  const save = page.getByRole("button", { name: "সেভ করুন" }).first();
+  const save = page.getByRole("button", { name: "সেভ করুন", exact: true });
   await save.click();
   await expect(page.getByText("সেভ হয়েছে").first()).toBeVisible();
 

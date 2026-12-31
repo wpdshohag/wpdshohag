@@ -14,7 +14,7 @@ const drawLogo = (page: Page, type: string, colour: string) => page.evaluate(([t
 
 test("an owner finds the shop's profile, gives it a logo, and the receipt carries it, also without internet", async ({ page, context }, info) => {
   const phone = info.project.name === "phone";
-  await openShop(page, phone ? "01755000071" : "01755000072", "রহিম মিয়া");
+  await openShop(page, phone ? "01755000171" : "01755000172", "রহিম মিয়া");
   await page.goto("/");
   if (phone) await click(page, "আরও");
   await page.getByRole("link", { name: phone ? /দোকানের লোগো ও প্রোফাইল/ : /^রহিম স্টোর/ }).click();
@@ -60,7 +60,7 @@ test("an owner finds the shop's profile, gives it a logo, and the receipt carrie
   // A cashier sees the logo and cannot change the shop.
   const other = await context.browser()!.newContext({ baseURL: info.project.use.baseURL, locale: "bn-BD" });
   const till = await other.newPage();
-  const number = phone ? "01855000071" : "01855000072";
+  const number = phone ? "01855000171" : "01855000172";
   await call(page, "POST", "employees", { name: "করিম", phone: number, password, role: "cashier" });
   await till.goto("/login");
   await call(till, "POST", "auth/login", { phone: number, password });
