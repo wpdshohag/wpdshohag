@@ -72,7 +72,7 @@ function ShopList({ start }: { start: Filter }) {
         </label>
       )}
       {list.error ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : list.data.data.length === 0 ? <Empty title={w("কোনো দোকান নেই", "No shops")} hint={filter === "care" && !term ? w("কারও মেয়াদ ফুরিয়ে আসছে না, আর সবাই নিয়মিত ঢুকছে।", "No plan is about to end and everyone comes in regularly.") : w("অন্য নাম বা মোবাইল দিয়ে খুঁজুন।", "Try another name or phone.")} /> : filter === "care" && list.data.data.every((shop) => shop.care) ? <CareList shops={list.data.data} pick={box} /> : (
-        <ul className="divide-y divide-line border-y border-line bg-sheet">
+        <ul className="divide-y divide-line panel">
           {list.data.data.map((shop) => (
             <li key={shop.id} className={clsx("flex items-center gap-x-1 pl-4 hover:bg-sunk lg:pl-8", picked.has(shop.id) && "bg-sunk")}>
               {box(shop)}
@@ -117,7 +117,7 @@ function ShopDetail({ id }: { id: string }) {
       </PageHead>
       {shop.is_blocked && <p className="mx-4 mb-4 rounded-md bg-khata-soft px-3 py-2 font-medium text-khata lg:mx-8">{w("বন্ধ", "Blocked")}: {shop.blocked_reason}</p>}
       <div className="px-4 lg:px-8"><ErrorNote error={unblock.error} /></div>
-      <div className="mb-7 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 border-y border-line bg-sheet px-4 py-4 lg:px-8"><DaysUsed days={shop.days_used} since={shop.counted_since} joined={shop.created_at} /><Contact shop={shop} wide /></div>
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 panel px-4 py-4 lg:px-8"><DaysUsed days={shop.days_used} since={shop.counted_since} joined={shop.created_at} /><Contact shop={shop} wide /></div>
       <div className="grid gap-x-12 gap-y-8 px-4 md:grid-cols-2 lg:px-8">
         <section>
           <h2 className={heading}>{w("পরিচয়", "About")}</h2>

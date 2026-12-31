@@ -15,7 +15,7 @@ export default function AdminActivity() {
     <>
       <PageHead title={w("আমরা যা করেছি", "What we did")} />
       <p className="max-w-prose px-4 pb-4 text-ink-2 lg:px-8">{w("প্যানেল থেকে কে কখন কী করেছে। এই লেখা কেউ বদলাতে বা মুছতে পারে না।", "Who did what from this panel, and when. Nobody can change or remove these lines.")}</p>
-      {events.error ? <LoadError error={events.error} retry={() => events.refetch()} /> : !events.data ? <Loading /> : <div className="border-y border-line bg-sheet px-4 lg:px-8"><Events events={events.data.data} /></div>}
+      {events.error ? <LoadError error={events.error} retry={() => events.refetch()} /> : !events.data ? <Loading /> : <div className="panel px-4 lg:px-8"><Events events={events.data.data} /></div>}
       {events.data && <Pager {...events.data.meta} onChange={setPage} />}
     </>
   );

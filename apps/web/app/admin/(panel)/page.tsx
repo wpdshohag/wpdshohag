@@ -44,7 +44,7 @@ export default function AdminOverview() {
         <h1 className="text-2xl font-bold">{w("সারসংক্ষেপ", "Overview")}</h1>
         <p className="text-ink-2">{longDay(dhakaDate())}</p>
       </header>
-      <div className="grid border-y border-line bg-sheet xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid panel xl:grid-cols-[minmax(0,1fr)_22rem]">
         <Income income={data.income} paying={data.standing.paying} />
         <Work data={data} care={care.data?.meta.total} />
       </div>
@@ -137,7 +137,7 @@ function Care({ list }: { list: { data?: Page<AdminShop>; error: unknown; refetc
         {total > CARE_SHOWN && <Link href="/admin/shops?filter=care" className="text-brand-ink underline underline-offset-4">{w(`সব ${count(total)}টি দেখুন`, `See all ${total}`)}</Link>}
       </div>
       {list.error ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading rows={3} /> : total === 0
-        ? <p className="border-y border-line bg-sheet px-4 py-5 text-ink-2 lg:px-8">{w("এখন কাউকে ফোন করার দরকার নেই। কারও মেয়াদ ফুরিয়ে এলে বা কেউ ৭ দিন না ঢুকলে এখানে আসবে।", "Nobody needs a call now. A shop shows here when its time is nearly over, or when it was not opened for 7 days.")}</p>
+        ? <p className="panel px-4 py-5 text-ink-2 lg:px-8">{w("এখন কাউকে ফোন করার দরকার নেই। কারও মেয়াদ ফুরিয়ে এলে বা কেউ ৭ দিন না ঢুকলে এখানে আসবে।", "Nobody needs a call now. A shop shows here when its time is nearly over, or when it was not opened for 7 days.")}</p>
         : <CareList shops={list.data.data.slice(0, CARE_SHOWN)} />}
     </section>
   );
@@ -153,7 +153,7 @@ function Growth({ data, days, setDays }: { data: Overview; days: "30" | "90"; se
     [w("মেয়াদ শেষ, ছাড়ের ৭ দিনে", "Ended, in the 7 extra days"), standing.grace], [w("ফ্রি প্ল্যানে", "On the free plan"), standing.free],
   ] as const;
   return (
-    <section className="px-4 pt-9 lg:px-8">
+    <section className="panel mt-9 px-4 pt-4 pb-4 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-strong pb-2">
         <h2 className="text-lg font-semibold">{w("দোকান", "Shops")} <span className="num ml-1">{count(data.shops)}</span></h2>
         <Choice hideLabel label={w("কত দিনের", "Days")} value={days} onChange={setDays} options={[{ value: "30", label: w("৩০ দিন", "30 days") }, { value: "90", label: w("৯০ দিন", "90 days") }]} />

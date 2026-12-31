@@ -35,7 +35,7 @@ export default function SettingsPage() {
   return (
     <>
       <PageHead title={t("nav.settings")} />
-      <div className="divide-y divide-line border-y border-line bg-sheet">
+      <div className="divide-y divide-line panel">
         {can("manage_shop") && (details.error ? <LoadError error={details.error} retry={() => details.refetch()} /> : !details.data ? <Loading rows={3} /> : <Fragment key={shop.id}><Group id="profile" title={t("settings.shop")}><ShopProfile details={details.data} /></Group><ShopRules details={details.data} /></Fragment>)}
         {can("manage_shop") && <Group title={t("branch.title")}><BranchList /></Group>}
         {can("manage_shop") && <Group id="backup" title={t("books.title")}><ShopBooks /></Group>}

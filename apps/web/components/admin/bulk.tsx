@@ -40,7 +40,7 @@ export function BulkBar({ shops, onClear }: { shops: AdminShop[]; onClear: () =>
 
   return (
     <>
-      <div role="region" aria-label={w("বাছা দোকানের কাজ", "Selected shops")} className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 mt-4 flex flex-wrap items-center gap-2 border-y border-line-strong bg-sheet px-4 py-2 shadow-lg lg:bottom-0 lg:px-8">
+      <div role="region" aria-label={w("বাছা দোকানের কাজ", "Selected shops")} className="glass sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 mx-3 mt-4 flex flex-wrap items-center gap-2 rounded-lg px-4 py-2 lg:bottom-3 lg:mx-8 lg:px-6">
         <p className="mr-auto font-semibold" aria-live="polite">{w(`${number}টি দোকান বেছেছেন`, `${shops.length} shops selected`)}{shops.length >= MOST && <span className="block text-sm font-normal text-ink-2">{w(`একবারে ${count(MOST)}টির বেশি নয়`, `No more than ${MOST} at once`)}</span>}</p>
         <Button look="quiet" onClick={onClear}>{w("বাছাই বাদ দিন", "Clear")}</Button>
         <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>button]:flex-1">

@@ -7,15 +7,15 @@ import { useI18n } from "@/lib/i18n";
 export default function AuthLayout({ children }: { children: ReactNode }) {
   const { t, language, setLanguage } = useI18n();
   return (
-    <div className="min-h-dvh bg-sheet lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:bg-page">
-      <div className="flex min-h-dvh flex-col bg-sheet px-5 py-5 sm:px-12">
-        <header className="flex items-center justify-between">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="flex min-h-dvh flex-col">
+        <header className="under-awning relative px-3 pt-2 pb-5 lg:px-12 lg:pt-5 lg:before:hidden"><div className="glass flex h-13 items-center justify-between rounded-lg pr-1 pl-3.5">
           <Wordmark />
-          <button type="button" className="min-h-11 px-2 font-medium text-brand-ink" onClick={() => setLanguage(language === "bn" ? "en" : "bn")}>
+          <button type="button" className="min-h-11 px-2 font-medium text-ink" onClick={() => setLanguage(language === "bn" ? "en" : "bn")}>
             {language === "bn" ? "English" : "বাংলা"}
           </button>
-        </header>
-        <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">{children}</main>
+        </div></header>
+        <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-5 py-8 sm:px-0">{children}</main>
       </div>
       <SampleKhata title={t("app.tagline")} />
     </div>
@@ -31,9 +31,11 @@ function SampleKhata({ title }: { title: string }) {
     { label: t("entry.collection"), amount: "-300", balance: "1200" },
   ];
   return (
-    <aside className="hidden flex-col justify-center px-14 lg:flex">
-      <p className="max-w-md text-4xl text-balance leading-snug font-bold">{title}</p>
-      <figure className="mt-10 max-w-lg border border-line-strong bg-sheet">
+    <aside className="relative isolate hidden flex-col justify-center px-14 lg:flex">
+      <div aria-hidden className="awning absolute inset-x-0 top-0 -z-10 h-[86%] [--stripe:72px]" />
+      <div className="glass max-w-xl rounded-lg p-9">
+      <p className="max-w-md text-4xl text-balance leading-snug font-extrabold">{title}</p>
+      <figure className="mt-8 overflow-hidden rounded-md bg-sheet">
         <figcaption className="border-b border-line px-5 py-3 text-ink-2">{language === "bn" ? "নমুনা: করিম সাহেবের বাকি" : "Example: Mr Karim's Baki"}</figcaption>
         <ul className="khata-rule text-lg [--rule-x:3.25rem]">
           {rows.map((row, index) => (
@@ -45,6 +47,7 @@ function SampleKhata({ title }: { title: string }) {
           ))}
         </ul>
       </figure>
+      </div>
     </aside>
   );
 }

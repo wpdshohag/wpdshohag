@@ -17,7 +17,7 @@ export default function DataPage() {
   return (
     <>
       <PageHead title={t("nav.data")} />
-      <div className="divide-y divide-line border-y border-line bg-sheet">
+      <div className="divide-y divide-line panel">
         <Part title={t("data.import")} lead={t("data.import.lead")}><Import /></Part>
         <Part title={t("data.export")} lead={t("data.export.lead")}>
           <ul className="max-w-xl divide-y divide-line border-y border-line">

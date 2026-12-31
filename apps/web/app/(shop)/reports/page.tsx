@@ -72,9 +72,9 @@ export default function ReportsPage() {
         )}
       </div>
       {report.error ? <LoadError error={report.error} retry={() => report.refetch()} /> : !report.data || !s ? <Loading /> : (
-        <div className="lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-10 lg:px-8">
+        <div className="lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:px-8">
           <section>
-            <dl className="border-y border-line bg-sheet lg:border-x">
+            <dl className="panel lg:mx-0">
               {line("report.sales", s.sales)}
               {line("report.discounts", s.discounts, "minus")}
               {!isZero(s.returns) && line("report.returns", s.returns, "minus")}
@@ -92,8 +92,8 @@ export default function ReportsPage() {
             {!isZero(s.uncosted_sales) && !s.uncosted_sales.startsWith("-") && <p className="max-w-prose px-4 pt-3 font-medium text-amber lg:px-0">{t("report.uncosted", { amount: money(s.uncosted_sales) })}</p>}
             <p className="max-w-prose px-4 pt-3 text-ink-2 lg:px-0">{t("report.explain")}</p>
           </section>
-          <div className="space-y-8 px-4 pt-8 lg:px-0 lg:pt-0">
-            {report.data.daily.length > 1 && report.data.daily.length <= 62 && <DailyChart days={report.data.daily} title={t("report.daily")} />}
+          <div className="space-y-4 pt-6 lg:space-y-6 lg:pt-0">
+            {report.data.daily.length > 1 && report.data.daily.length <= 62 && <div className={box}><DailyChart days={report.data.daily} title={t("report.daily")} /></div>}
             {report.data.money_flow.some((f) => !isZero(f.received) || !isZero(f.paid)) && (
               <Table title={t("report.flow")} head={["", t("report.in"), t("report.out")]}
                 rows={report.data.money_flow.filter((f) => !isZero(f.received) || !isZero(f.paid)).map((f) => [t(`method.${f.method}` as StringKey), money(f.received), money(f.paid)])} />
@@ -101,8 +101,8 @@ export default function ReportsPage() {
             {report.data.expenses.length > 0 && <Table title={t("report.by_expense")} head={["", t("common.amount")]} rows={report.data.expenses.map((e) => [t(`expense.${e.category}` as StringKey), money(e.amount)])} />}
             {report.data.top_products.length > 0 && <Table title={t("report.top")} head={["", t("purchase.quantity"), t("common.amount")]} rows={report.data.top_products.map((p) => [p.name, `${quantity(p.quantity)} ${unit(p.unit)}`, money(p.amount)])} />}
             {!!vat.data?.months.length && (
-              <div>
-                <Table title={t("vat.title")} head={[t("vat.month"), t("vat.collected"), t("vat.returned"), t("vat.credited"), t("vat.paid")]} rows={vat.data.months.map((m) => [month(m.month), money(m.collected), money(m.returned), money(m.credited), money(m.paid)])} />
+              <div className={box}>
+                <Table bare title={t("vat.title")} head={[t("vat.month"), t("vat.collected"), t("vat.returned"), t("vat.credited"), t("vat.paid")]} rows={vat.data.months.map((m) => [month(m.month), money(m.collected), money(m.returned), money(m.credited), money(m.paid)])} />
                 <p className="flex justify-between border-t border-line-strong py-2 font-semibold"><span>{t("vat.owed")}</span><span className="num">{money(vat.data.owed)}</span></p>
               </div>
             )}
@@ -114,12 +114,15 @@ export default function ReportsPage() {
   );
 }
 
-function Table({ title, head, rows }: { title: string; head: string[]; rows: ReactNode[][] }) {
-  return (
+const box = "panel px-4 pt-4 pb-3 lg:mx-0 lg:px-6";
+
+function Table({ title, head, rows, bare }: { title: string; head: string[]; rows: ReactNode[][]; bare?: boolean }) {
+  const table = (
     <table className="w-full">
       <caption className="pb-1 text-left text-lg font-semibold">{title}</caption>
       <thead className="border-b border-line-strong text-sm text-ink-2"><tr>{head.map((h, i) => <th key={i} className={clsx("py-1 font-medium", i ? "text-right" : "text-left")}>{h}</th>)}</tr></thead>
       <tbody className="divide-y divide-line">{rows.map((row, r) => <tr key={r}>{row.map((cell, i) => <td key={i} className={clsx("py-2", i ? "num text-right" : "pr-3")}>{cell}</td>)}</tr>)}</tbody>
     </table>
   );
+  return bare ? table : <div className={box}>{table}</div>;
 }

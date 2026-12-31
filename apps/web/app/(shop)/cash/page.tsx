@@ -55,7 +55,7 @@ export default function CashPage() {
           <span className="font-medium">{t("cash.counted", { user: count.user, counted: money(count.counted) })}, {time(count.occurred_at)}{t("sentence.end")} </span><Difference value={count.difference} />{count.note && ` (${count.note})`}
         </p>
       ))}
-      <div className="overflow-x-auto border-y border-line bg-sheet">
+      <div className="overflow-x-auto panel">
         <table className="w-full">
           <caption className="sr-only">{longDay(data.date)}</caption>
           <thead className="border-b border-line text-sm text-ink-2">

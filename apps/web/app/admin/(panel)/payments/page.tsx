@@ -31,7 +31,7 @@ export default function AdminPayments() {
       <PageHead title={w("টাকা", "Payments")} />
       <div className="px-4 pb-4 lg:px-8"><Choice hideLabel label={w("অবস্থা", "Status")} value={status} onChange={(value) => { setStatus(value); setPage(1); }} options={[{ value: "waiting", label: w("মিলিয়ে দেখুন", "To check") }, { value: "paid", label: w("পাওয়া গেছে", "Received") }, { value: "refused", label: w("পাওয়া যায়নি", "Refused") }, { value: "started", label: w("শুরু করেছে", "Started") }, { value: "failed", label: w("হয়নি", "Failed") }]} /></div>
       {list.error ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : list.data.data.length === 0 ? <Empty title={w("কিছু নেই", "Nothing here")} hint={w("এই অবস্থায় কোনো পেমেন্ট নেই।", "There are no payments with this status.")} /> : (
-        <ul className="divide-y divide-line border-y border-line bg-sheet">
+        <ul className="divide-y divide-line panel">
           {list.data.data.map((payment) => (
             <li key={payment.id} className="flex flex-wrap items-center gap-x-8 gap-y-3 px-4 py-4 lg:px-8">
               <p className="num w-28 text-2xl font-bold">{money(payment.amount)}</p>

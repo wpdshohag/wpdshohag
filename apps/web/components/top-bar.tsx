@@ -31,7 +31,8 @@ export function TopBar({ children, titleRef }: { children: ReactNode; titleRef: 
   const [searchingOn, setSearchingOn] = useState<string | null>(null);
   const searching = below && searchingOn === path;
   return (
-    <div className={clsx("no-print z-20 flex h-14 items-center justify-between gap-1 border-b border-line bg-sheet pr-2 pl-4 lg:sticky lg:top-0 lg:pr-6 lg:pl-8", path === "/pos" ? "relative" : "sticky top-0")}>
+    <div className={clsx("under-awning no-print z-20 px-3 pt-2 pb-5 lg:sticky lg:top-0 lg:px-8 lg:pt-3 lg:pb-7", path === "/pos" ? "relative" : "sticky top-0")}>
+    <div className="glass relative flex h-13 items-center justify-between gap-1 rounded-lg pr-1 pl-1.5 [&_input]:min-h-10">
       {below && !searching && <><BackButton /><div ref={titleRef} className="min-w-0 flex-1" /></>}
       {below && !searching && can("collect_due") && (
         <button type="button" aria-label={t("customer.search")} onClick={() => setSearchingOn(path)} className="grid size-11 shrink-0 place-items-center rounded-md text-ink-2"><Search size={21} strokeWidth={1.9} aria-hidden /></button>
@@ -39,6 +40,7 @@ export function TopBar({ children, titleRef }: { children: ReactNode; titleRef: 
       {(!below || searching) && (can("collect_due") ? <CustomerSearch focus={searching} onLeave={() => setSearchingOn(null)} /> : <span />)}
       <div className="flex shrink-0 items-center">{app.offered && (!phone || path === "/") && <GetAppButton link={app.link} className="mx-1 lg:mr-2" />}{!below && children}<ThemeButton /></div>
       {app.sheet}
+    </div>
     </div>
   );
 }
@@ -93,7 +95,7 @@ function CustomerSearch({ focus, onLeave }: { focus: boolean; onLeave: () => voi
       </div>
       {showing && (
         // Pressing on the list must not take the focus away, or the list would close before the click.
-        <div onMouseDown={(e) => e.preventDefault()} className="absolute inset-x-0 top-full max-h-[60dvh] overflow-y-auto border-y border-line-strong bg-sheet sm:mt-1 sm:rounded-md sm:border">
+        <div onMouseDown={(e) => e.preventDefault()} className="absolute inset-x-0 top-full max-h-[60dvh] overflow-y-auto mt-2 rounded-md border border-line bg-sheet shadow-lg">
           {found.length === 0 && <p role="status" className="px-4 py-4 text-ink-2">{list.error ? errorText(list.error) : t("common.nothing")}</p>}
           <ul id={listId} role="listbox" aria-label={t("customer.search")} className="divide-y divide-line">
             {found.map((customer, i) => (

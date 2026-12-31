@@ -38,7 +38,7 @@ export default function SerialsPage() {
       </form>
       {found.error ? <LoadError error={found.error} retry={() => found.refetch()} /> : wanted && !found.data ? <Loading rows={2} /> : found.data?.length === 0 ? <Empty title={t("serial.none")} hint={t("serial.none.hint")} /> : (
         found.data?.map((piece) => (
-          <section key={piece.id} className="border-y border-line bg-sheet px-4 py-5 lg:px-8">
+          <section key={piece.id} className="panel px-4 py-5 lg:px-8">
             <h2 className="text-xl font-semibold">{piece.name}</h2>
             <p className="num mb-3 text-ink-2">{piece.serial} <span className="ml-2"><Tag tone={piece.status === "in_stock" ? "green" : piece.status === "damaged" ? "khata" : "neutral"}>{t(`serial.${piece.status}` as StringKey)}</Tag></span></p>
             {piece.sales.length === 0 && piece.status !== "in_stock" && <p className="text-ink-2">{t("serial.no_sales")}</p>}

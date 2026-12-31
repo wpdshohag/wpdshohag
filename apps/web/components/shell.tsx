@@ -84,8 +84,9 @@ function Frame({ children }: { children: ReactNode }) {
   ];
 
   return (
-    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[15rem_minmax(0,1fr)]">
-      <aside className="no-print sticky top-0 hidden h-dvh flex-col overflow-y-auto border-r border-line bg-sheet p-3 lg:flex">
+    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+      <aside className="under-awning no-print sticky top-0 z-10 hidden h-dvh p-3 pr-0 lg:block">
+        <div className="glass flex h-full flex-col overflow-y-auto rounded-lg p-3 [scrollbar-width:thin]">
         <Link href="/settings" title={t(can("manage_shop") ? "profile.open" : "profile.own")} className="mb-3 flex items-center gap-2.5 rounded-md px-2 py-2 hover:bg-sunk">
           {logo ? <ShopLogo image={logo} className="size-9" /> : <Logo size={30} />}
           <span className="min-w-0 flex-1">
@@ -100,20 +101,21 @@ function Frame({ children }: { children: ReactNode }) {
           </Link>
         )}
         <nav className="space-y-0.5">{allowed.map((item) => link(item))}</nav>
+        </div>
       </aside>
 
-      <main className="relative min-w-0 pb-[calc(5rem+var(--bottom))] lg:pb-10 lg:[--bar:3.5rem] lg:has-[[data-offline-bar]]:[--bar:6.25rem]">
-        <OfflineBar />
+      <main className="relative min-w-0 pb-[calc(6.5rem+var(--bottom))] lg:pb-10 lg:[--bar:5.75rem] lg:has-[[data-offline-bar]]:[--bar:8.5rem]">
         <TopBar titleRef={setSlot}><NoticeBell key={shop.id} /></TopBar>
+        <OfflineBar />
         <TitleSlot value={slot}><PageSlide><Fragment key={branch?.id}>{children}</Fragment></PageSlide></TitleSlot>
       </main>
 
-      <nav className="tabs no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-sheet pb-(--bottom) lg:hidden">
+      <nav className="tabs glass no-print fixed inset-x-3 bottom-[calc(0.6rem+var(--bottom))] z-30 flex rounded-lg px-1 lg:hidden">
         {tabs.filter((item) => !item.needs || can(item.needs)).map((item) => (
           <Link key={item.href} href={item.href} aria-current={active(item) ? "page" : undefined}
             className={clsx(tab, active(item) ? "font-semibold text-brand-ink" : "text-ink-2")}>
             {item.href === "/pos"
-              ? <span className="-mt-5 grid size-11 place-items-center rounded-full bg-brand text-on-brand ring-4 ring-sheet"><item.icon size={22} aria-hidden /></span>
+              ? <span className="-mt-5 grid size-11 place-items-center rounded-full bg-brand text-on-brand shadow-[0_6px_14px_-4px_rgb(168_64_0/0.6)]"><item.icon size={22} aria-hidden /></span>
               : <item.icon size={21} strokeWidth={active(item) ? 2.3 : 1.8} aria-hidden />}
             {t(item.label)}
           </Link>
@@ -147,7 +149,7 @@ function OfflineBar() {
   const failed = mine.filter((sale) => sale.state === "failed").length;
   if (online && !pending && !failed) return null;
   return (
-    <div role="status" data-offline-bar className={clsx("no-print flex flex-wrap items-center gap-x-4 gap-y-0.5 px-4 py-2 font-medium lg:h-11 lg:flex-nowrap lg:px-8 lg:py-0 lg:whitespace-nowrap", failed ? "bg-khata-soft text-khata" : "bg-amber-soft text-amber")}>
+    <div role="status" data-offline-bar className={clsx("no-print mx-3 flex flex-wrap items-center gap-x-4 gap-y-0.5 rounded-md px-4 py-2 font-medium lg:mx-8 lg:h-11 lg:flex-nowrap lg:px-5 lg:py-0 lg:whitespace-nowrap", failed ? "bg-khata-soft text-khata" : "bg-amber-soft text-amber")}>
       {!online && <span>{t(can("sell") ? "offline.banner" : "offline.banner.plain")}</span>}
       {(pending > 0 || failed > 0) && <Link href="/waiting" className="underline underline-offset-4">{failed ? t("offline.failed", { count: failed }) : t("offline.waiting", { count: pending })}</Link>}
     </div>

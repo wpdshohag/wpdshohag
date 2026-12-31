@@ -104,12 +104,12 @@ function Till({ start }: { start?: Start }) {
   );
 
   return (
-    <div className="lg:grid lg:h-[calc(100dvh-var(--bar,0px))] lg:grid-cols-[minmax(0,1fr)_24rem] lg:-mb-10 lg:overflow-hidden">
+    <div className="lg:grid lg:h-[calc(100dvh-var(--bar,0px))] lg:grid-cols-[minmax(0,1fr)_25rem] lg:-mb-10 lg:overflow-hidden">
       <Picker onPick={add} cart={cart} onType={() => setTyping(true)} onMissing={() => toast(t("pos.barcode_missing"))} />
-      <section aria-label={t("pos.cart")} className="hidden min-h-0 flex-col border-l border-line bg-sheet lg:flex">{bill}</section>
+      <section aria-label={t("pos.cart")} className="glass mr-8 mb-4 hidden min-h-0 flex-col overflow-hidden rounded-lg lg:flex">{bill}</section>
 
       {cart.length > 0 && (
-        <button type="button" onClick={() => setStage("bill")} className="tabs fixed inset-x-3 bottom-[calc(4.1rem+var(--bottom))] z-20 flex min-h-14 items-center justify-between rounded-md bg-brand px-4 text-lg font-semibold text-on-brand lg:hidden">
+        <button type="button" onClick={() => setStage("bill")} className="tabs fixed inset-x-3 bottom-[calc(5.6rem+var(--bottom))] z-20 flex min-h-14 items-center justify-between rounded-lg bg-brand shadow-[0_12px_24px_-10px_rgb(168_64_0/0.7)] px-4 text-lg font-semibold text-on-brand lg:hidden">
           <span>{t("pos.cart")}, {t("pos.items", { count: cart.length })}</span><span className="num">{money(fromPaisa(total < 0n ? 0n : total))}</span>
         </button>
       )}
@@ -190,7 +190,7 @@ function Picker({ onPick, cart, onMissing, onType }: { onPick: (product: Product
   return (
     <section className="flex min-h-0 min-w-0 flex-col">
       <h1 className="sr-only">{t("nav.pos")}</h1>
-      <div className="sticky top-0 z-10 space-y-3 border-b border-line bg-page px-4 py-3 lg:static">
+      <div className="sticky top-0 z-10 space-y-2.5 bg-page/75 px-3 py-2.5 backdrop-blur-xl lg:static lg:bg-transparent lg:px-8 lg:pt-0 lg:backdrop-blur-none">
         <div className="flex gap-2">
         <form ref={input} className="min-w-0 flex-1 [&_input]:min-h-12 [&_input]:max-w-none [&_input]:text-lg" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <SearchBox value={search} onChange={setSearch} placeholder={t("pos.search")} />
@@ -199,21 +199,21 @@ function Picker({ onPick, cart, onMissing, onType }: { onPick: (product: Product
         <Button aria-label={t("pos.amount")} className="min-h-12 shrink-0 px-3" onClick={onType}><span className="sm:hidden">{t("pos.amount.short")}</span><span className="max-sm:hidden">{t("pos.amount")}</span></Button>
         </div>
         {!!categories.data?.length && (
-          <div className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none]">
+          <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 [scrollbar-width:none]">
             {[{ id: "", name: t("common.all") }, ...categories.data].map((c) => (
               <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setCategory(c.id)}
-                className={clsx("min-h-10 shrink-0 rounded-md px-3 font-medium", category === c.id ? "bg-ink text-page" : "text-ink-2 hover:bg-sunk")}>{c.name}</button>
+                className={clsx("min-h-10 shrink-0 rounded-md px-3 font-medium", category === c.id ? "bg-ink text-page" : "bg-(--panel) text-ink-2 hover:bg-sheet hover:text-ink")}>{c.name}</button>
             ))}
           </div>
         )}
       </div>
       {sizes && <SizePicker product={sizes} cart={cart} onClose={() => setSizes(null)} onPick={(product) => { onPick(product); setSizes(null); }} />}
       {scanning && <Scanner onClose={() => setScanning(false)} onCode={async (code) => { const product = await pickCode(code); if (product) toast(t("pos.scan.added", { name: product.name })); }} />}
-      <div className="min-h-0 flex-1 overflow-y-auto pb-24 lg:pb-0">
+      <div className="min-h-0 flex-1 overflow-y-auto pb-20 lg:pb-4">
         {products.error ? <LoadError error={products.error} retry={() => products.refetch()} /> : !products.data ? <Loading /> : blank ? (
           <Empty title={t("pos.no_products")} hint={t("pos.no_products.hint")}>{can("manage_products") && <Link href="/products?add=1" className={buttonClass("primary")}>{t("product.add")}</Link>}</Empty>
         ) : products.data.data.length === 0 ? <Empty title={t("common.nothing")} hint={t("common.nothing.hint")} /> : (
-          <ul className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+          <ul className="grid grid-cols-2 gap-2 px-3 pt-1 sm:grid-cols-3 lg:gap-2.5 lg:px-8 xl:grid-cols-4 2xl:grid-cols-5">
             {tiles(products.data.data).map((group) => {
               const product = group[0];
               if (group.length > 1) return <SizeTile key={product.product_id} group={group} cart={cart} onOpen={() => setSizes(product)} />;
@@ -221,7 +221,7 @@ function Picker({ onPick, cart, onMissing, onType }: { onPick: (product: Product
               const out = compareQuantity(product.stock, "0") <= 0;
               const low = !isZero(product.min_stock) && compareQuantity(product.stock, product.min_stock) <= 0;
               return (
-                <li key={product.id} className="border-r border-b border-line bg-sheet">
+                <li key={product.id} className={tile}>
                   <button type="button" onClick={() => onPick(product)} className={tileClass(!!inCart)}>
                     <span className="flex items-start justify-between gap-2">
                       <span className="line-clamp-2 leading-snug font-medium">{product.name}</span>
@@ -244,14 +244,15 @@ function Picker({ onPick, cart, onMissing, onType }: { onPick: (product: Product
 
 /** In the order the sizes were written, since IDs grow with time. */
 const bySize = (group: Product[]) => [...group].sort((a, b) => (a.id < b.id ? -1 : 1));
-const tileClass = (chosen: boolean) => clsx("flex h-full min-h-28 w-full flex-col justify-between p-3 text-left hover:bg-sunk active:bg-brand-soft", chosen && "bg-brand-soft");
+const tile = "overflow-hidden rounded-md border border-(--panel-edge) bg-(--panel) shadow-(--panel-shadow)";
+const tileClass = (chosen: boolean) => clsx("flex h-full min-h-28 w-full flex-col justify-between p-3 text-left hover:bg-sheet active:bg-brand-soft", chosen && "bg-brand-soft");
 
 function SizeTile({ group, cart, onOpen }: { group: Product[]; cart: CartLine[]; onOpen: () => void }) {
   const { money, count } = useI18n();
   const prices = group.map((p) => paisa(p.sale_price)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   const chosen = cart.filter((l) => l.product.product_id === group[0].product_id).length;
   return (
-    <li className="border-r border-b border-line bg-sheet">
+    <li className={tile}>
       <button type="button" aria-haspopup="dialog" onClick={onOpen} className={tileClass(chosen > 0)}>
         <span className="flex items-start justify-between gap-2">
           <span className="line-clamp-2 leading-snug font-medium">{group[0].base_name}</span>
@@ -336,7 +337,7 @@ function Bill({ cart, setCart, discount, setDiscount, subtotal, total, ready, qu
         ))}
       </ul>
       {cart.length > 0 && (
-        <div className="space-y-3 border-t border-line-strong bg-sheet p-4">
+        <div className="space-y-3 border-t border-line-strong p-4">
           <div className="flex items-center justify-between gap-4">
             <label htmlFor="discount" className="text-ink-2">{t("pos.discount")}</label>
             <input id="discount" inputMode="decimal" placeholder="0" value={discount} onChange={(e) => setDiscount(e.target.value)} aria-invalid={(discount !== "" && parseNumber(discount) === null) || total < 0n}

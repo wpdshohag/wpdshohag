@@ -44,7 +44,7 @@ export function Deliveries() {
       {none ? <Empty title={t("delivery.empty")} hint={t("delivery.empty.hint")}><Link href="/sales" className={buttonClass("primary")}>{t("nav.sales")}</Link></Empty> : (
         <>
           {meta.couriers.length > 0 && (
-            <section className="mb-5 border-y border-line bg-sheet">
+            <section className="mb-5 panel">
               <h2 className="px-4 pt-3 font-semibold lg:px-8">{t("delivery.owing")}</h2>
               <ul className="divide-y divide-line">
                 {meta.couriers.map((row) => (
@@ -66,7 +66,7 @@ export function Deliveries() {
                   options={[{ value: "all", label: t("common.all") }, ...FILTERS.filter((s) => meta.counts[s] || s === status).map((value) => ({ value, label: `${t(`delivery.${value}`)} ${count(meta.counts[value] ?? 0)}` }))]} />
               </div>
               {data.length === 0 ? <Empty title={t("common.nothing")} hint={t("common.nothing.hint")} /> : (
-                <ul className="divide-y divide-line border-y border-line bg-sheet">
+                <ul className="divide-y divide-line panel">
                   {data.map((parcel) => (
                     <li key={parcel.id} className="relative flex min-h-16 items-center gap-4 px-4 py-2 hover:bg-sunk lg:px-8">
                       <span className="min-w-0 flex-1">
@@ -242,7 +242,7 @@ function Settlements() {
   if (!list.data) return <Loading rows={3} />;
   return (
     <>
-      <ul className="divide-y divide-line border-y border-line bg-sheet">
+      <ul className="divide-y divide-line panel">
         {list.data.data.length === 0 && <li className="px-4 py-6 text-ink-2 lg:px-8">{t("delivery.received.empty")}</li>}
         {list.data.data.map((row) => (
           <li key={row.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 lg:px-8">

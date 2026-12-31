@@ -30,7 +30,7 @@ export default function ExpensesPage() {
       <PageHead title={t("nav.expenses")}>{!!list.data?.data.length && add}</PageHead>
       {list.error ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : list.data.meta.total === 0 ? <Empty title={t("expense.empty")} hint={t("expense.empty.hint")}>{add}</Empty> : (
         <>
-          <ul className="divide-y divide-line border-y border-line bg-sheet">
+          <ul className="divide-y divide-line panel">
             {list.data.data.map((expense) => (
               <li key={expense.id} className="flex min-h-16 items-center gap-4 px-4 py-2 lg:px-8">
                 <span className="min-w-0 flex-1">

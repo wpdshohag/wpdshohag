@@ -26,8 +26,8 @@ export function Landing() {
 
   return (
     <div className="landing bg-page text-ink">
-      <header className="sticky top-0 z-20 border-b border-line bg-page">
-        <div className="wrap flex h-16 items-center gap-1 sm:gap-4">
+      <header className="wrap sticky top-2 z-20 lg:top-3">
+        <div className="glass -mx-2 flex h-15 items-center gap-1 rounded-lg pr-2 pl-4 sm:gap-4 lg:mx-0">
           {/* The narrowest phones keep the mark and leave out the name. */}
           <a href="#top" aria-label="Khatapati" className="mr-auto max-[359px]:[&_svg+svg]:hidden"><span className="sm:hidden"><Wordmark size={26} /></span><span className="max-sm:hidden"><Wordmark /></span></a>
           <nav aria-label={c.nav.menu} className="mr-4 hidden gap-1 lg:flex">{sections.map(([to, label]) => <a key={to} href={to} className="flex min-h-11 items-center px-3 text-ink-2 hover:text-ink">{label}</a>)}</nav>
@@ -39,7 +39,8 @@ export function Landing() {
       </header>
 
       <main id="top">
-        <section className="wrap pt-10 pb-6 lg:pt-14">
+        <section>
+          <div className="front -mt-17 pt-21 pb-14 lg:-mt-18 lg:pt-27 lg:pb-24"><div className="wrap"><div className="glass board -mx-2 lg:mx-0">
           <h1 className="headline">{c.hero.lines.map(([first, rest], index) => <span key={index} className="block">{index === 1 ? <><span className="text-khata">{first}</span>{rest}</> : first}</span>)}</h1>
           <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
             <p className="lead">{c.hero.lead}</p>
@@ -47,8 +48,11 @@ export function Landing() {
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3"><Link href={href} className={`${cta} max-sm:w-full`}>{start}</Link><p className="text-ink-2">{c.hero.note}</p></div>
             </div>
           </div>
-          <a href="#khata" className="mt-8 mb-4 inline-flex min-h-11 items-center gap-2 font-medium underline decoration-line-strong underline-offset-8 hover:decoration-ink lg:mt-10">{c.hero.try} <ArrowDown size={18} aria-hidden /></a>
-          <Khata c={c.till} />
+          </div></div></div>
+          <div className="wrap pb-6">
+            <a href="#khata" className="mt-6 mb-4 inline-flex min-h-11 items-center gap-2 text-lg font-semibold underline decoration-line-strong underline-offset-8 hover:decoration-ink lg:mt-10">{c.hero.try} <ArrowDown size={18} aria-hidden /></a>
+            <Khata c={c.till} />
+          </div>
         </section>
 
         <Day c={c.day} />
@@ -118,12 +122,12 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="cloth py-24 lg:py-40">
-          <div className="wrap"><h2 className="headline max-w-5xl">{c.end.title}</h2><p className="mt-6 text-xl text-on-brand">{c.end.body}</p><Link href={href} className="mt-8 inline-flex min-h-14 items-center rounded-md bg-on-brand px-8 text-xl font-bold text-white hover:bg-ink-2">{start}</Link></div>
+        <section className="front py-14 pb-20 lg:py-28 lg:pb-40">
+          <div className="wrap"><div className="glass board -mx-2 lg:mx-0"><h2 className="headline max-w-5xl">{c.end.title}</h2><p className="mt-6 text-xl">{c.end.body}</p><Link href={href} className="mt-8 inline-flex min-h-14 items-center rounded-md bg-on-brand px-8 text-xl font-bold text-white hover:bg-ink-2">{start}</Link></div></div>
         </section>
       </main>
 
-      <footer className="border-t border-line">
+      <footer>
         <div className="wrap flex flex-wrap items-center gap-x-8 gap-y-4 py-8 text-ink-2">
           <span className="flex items-center gap-2"><Logo size={22} /> {c.end.made}</span>
           <nav aria-label={c.nav.menu} className="flex flex-wrap gap-x-5 lg:ml-auto">{sections.map(([to, label]) => <a key={to} href={to} className="flex min-h-11 items-center hover:text-ink">{label}</a>)}<a {...app.link} className="flex min-h-11 items-center hover:text-ink">{c.real.app}</a><Link href="/privacy" className="flex min-h-11 items-center hover:text-ink">{c.end.privacy}</Link></nav>

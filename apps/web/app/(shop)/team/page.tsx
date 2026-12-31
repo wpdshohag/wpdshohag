@@ -33,7 +33,7 @@ export default function TeamPage() {
         <Choice hideLabel label={t("common.show")} value={tab} onChange={setTab} options={[{ value: "people", label: t("team.people") }, { value: "activity", label: t("team.activity") }]} />
       </div>
       {tab === "activity" ? <Activity /> : (
-        <ul className="divide-y divide-line border-y border-line bg-sheet">
+        <ul className="divide-y divide-line panel">
           {people.map((person) => (
             <li key={person.id} className={clsx("relative flex min-h-16 items-center gap-4 px-4 py-2 lg:px-8", person.role !== "owner" && "hover:bg-sunk")}>
               <span className="min-w-0 flex-1">
@@ -170,7 +170,7 @@ function Activity() {
   };
   return (
     <>
-      <ul className="divide-y divide-line border-y border-line bg-sheet">
+      <ul className="divide-y divide-line panel">
         {list.data.data.length === 0 && <li className="px-4 py-6 text-ink-2 lg:px-8">{t("team.activity.empty")}</li>}
         {list.data.data.map((log) => (
           <li key={log.id} className="flex items-baseline gap-4 px-4 py-3 lg:px-8">

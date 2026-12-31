@@ -42,7 +42,7 @@ export function QuoteList() {
             <Choice hideLabel label={t("common.show")} value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={(["all", "open", "expired", "sold"] as const).map((value) => ({ value, label: value === "all" ? t("common.all") : t(`quote.${value}`) }))} />
           </div>
           {list.data.data.length === 0 ? <Empty title={t("common.nothing")} hint={t("common.nothing.hint")} /> : (
-            <ul className="divide-y divide-line border-y border-line bg-sheet">
+            <ul className="divide-y divide-line panel">
               {list.data.data.map((quote) => (
                 <li key={quote.id}>
                   <Link href={`/quotes/view?id=${quote.id}`} className="flex min-h-16 items-center gap-4 px-4 py-2 hover:bg-sunk lg:px-8">

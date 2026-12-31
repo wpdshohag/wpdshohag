@@ -66,7 +66,7 @@ export function Receipt() {
           </div>
         </PageHead>
         {sale.delivery && (
-          <button type="button" disabled={!can("collect_due")} onClick={() => setParcel("see")} className="mb-5 flex min-h-13 w-full items-center gap-3 border-y border-line bg-sheet px-4 py-2 text-left enabled:hover:bg-sunk lg:px-8">
+          <button type="button" disabled={!can("collect_due")} onClick={() => setParcel("see")} className="mb-5 flex min-h-13 w-full items-center gap-3 panel px-4 py-2 text-left enabled:hover:bg-sunk lg:px-8">
             <Tag tone={deliveryTone[sale.delivery.status]}>{t(`delivery.${sale.delivery.status}`)}</Tag>
             <span className="min-w-0 flex-1 truncate"><span className="font-medium">{sale.delivery.courier}</span>{sale.delivery.tracking && <span className="num">, {sale.delivery.tracking}</span>}</span>
             {!isZero(sale.delivery.cod_amount) && <span className="num font-semibold">{money(sale.delivery.cod_amount)}</span>}

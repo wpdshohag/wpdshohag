@@ -10,7 +10,7 @@ const bn = {
     try: "আগে নিচের খাতায় বিক্রি করে দেখুন",
   },
   till: {
-    cover: "দোকানের খাতা", title: "বিক্রি", hint: "পণ্যে চাপ দিন", left: "{stock} আছে", empty: "বিলে কিছু নেই। ওপরের পণ্যে চাপ দিন।", total: "মোট", less: "{name} কমান", add: "{name} যোগ করুন",
+    title: "বিক্রি", hint: "পণ্যে চাপ দিন", left: "{stock} আছে", empty: "বিলে কিছু নেই। ওপরের পণ্যে চাপ দিন।", total: "মোট", less: "{name} কমান", add: "{name} যোগ করুন",
     cash: "নগদে বিক্রি", credit: "রহিমার বাকিতে লিখুন",
     book: "আজকের খাতা", sample: "নমুনা দোকান", col: ["সময়", "কী হলো", "টাকা"], sold: "নগদ বিক্রি", owed: "রহিমা নিলেন, বাকি", opening: "সকাল থেকে বিক্রি",
     cashBox: "ক্যাশ বাক্স", due: "রহিমার বাকি", profit: "আজকের লাভ", now: "এইমাত্র",
@@ -96,7 +96,7 @@ const en: typeof bn = {
     try: "Make a sale in the khata below first",
   },
   till: {
-    cover: "Shop khata", title: "Sell", hint: "Tap a product", left: "{stock} left", empty: "The bill is empty. Tap a product above.", total: "Total", less: "One less {name}", add: "Add {name}",
+    title: "Sell", hint: "Tap a product", left: "{stock} left", empty: "The bill is empty. Tap a product above.", total: "Total", less: "One less {name}", add: "Add {name}",
     cash: "Sell for cash", credit: "Put it on Rahima's Baki",
     book: "Today's khata", sample: "Example shop", col: ["Time", "What happened", "Taka"], sold: "Cash sale", owed: "Rahima, on credit", opening: "Sales since morning",
     cashBox: "Cash box", due: "Rahima owes", profit: "Profit today", now: "Just now",

@@ -34,21 +34,21 @@ export function Today() {
     <>
       <header className="px-4 pt-5 pb-4 lg:px-8 lg:pt-7">
         <p className="text-ink-2 lg:hidden">{shop.name}</p>
-        <h1 className="text-2xl font-bold">{longDay(data.date)}</h1>
+        <h1 className="text-3xl leading-tight font-extrabold">{longDay(data.date)}</h1>
         {branch && <div className="mt-3 flex flex-wrap gap-3"><div className="w-full lg:hidden"><BranchSwitch /></div><ScopeChoice value={scope} onChange={setScope} /></div>}
       </header>
       <SetupSteps />
       {data.today && <TodaySum today={data.today} salesCount={data.sales_count ?? 0} />}
       {([["/customers?filter=promised", "home.promised", data.promised_today], ["/sales?status=review", "home.to_review", data.to_review], ["/products/expiry", "home.expiring", data.expiring], ["/products?filter=low", "home.low_stock", data.low_stock]] as const)
         .map(([href, label, count]) => !!count && (
-          <Link key={href} href={href} className="flex min-h-12 items-center justify-between border-b border-line bg-amber-soft px-4 font-medium text-amber lg:px-8">
+          <Link key={href} href={href} className="flex min-h-12 items-center justify-between mx-3 mt-2.5 rounded-md bg-amber-soft px-4 font-medium text-amber lg:mx-8">
             {t(label, { count })} <ChevronRight size={18} aria-hidden />
           </Link>
         ))}
 
-      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start xl:gap-8 xl:pr-8">
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start xl:pr-8">
         <div className="min-w-0">
-          {data.daily && <section className="px-4 pt-7 lg:px-8"><DailyChart days={data.daily} title={t("home.last14")} /></section>}
+          {data.daily && <section className="panel mt-4 px-4 pt-4 pb-3 lg:mt-6 lg:px-6"><DailyChart days={data.daily} title={t("home.last14")} /></section>}
           {data.recent && (
             <Section title={t("home.recent")} href="/sales">
               {data.recent.length === 0 ? <p className="px-4 py-6 text-ink-2 lg:px-8">{t("home.none_today")}</p> : <RecentSales rows={data.recent} />}
@@ -58,7 +58,7 @@ export function Today() {
         {data.position && data.money_flow && data.top_products && (
           <aside>
             <Section title={t("home.position")}>
-              <dl className="divide-y divide-line px-4 lg:px-8 xl:px-5">
+              <dl className="divide-y divide-line px-4 lg:px-6">
                 <Line href="/customers" label={t("home.receivable")} value={data.position.receivable} tone="khata" />
                 <Line href="/suppliers" label={t("home.payable")} value={data.position.payable} />
                 <Line href="/cash" label={t("home.cash")} value={data.position.money.cash} />
@@ -70,7 +70,7 @@ export function Today() {
             </Section>
             {data.money_flow.some((f) => !isZero(f.received)) && (
               <Section title={t("home.received")}>
-                <dl className="divide-y divide-line px-4 lg:px-8 xl:px-5">
+                <dl className="divide-y divide-line px-4 lg:px-6">
                   {data.money_flow.filter((f) => !isZero(f.received)).map((f) => <Line key={f.method} label={t(`method.${f.method}` as StringKey)} value={f.received} />)}
                 </dl>
               </Section>
@@ -90,7 +90,7 @@ function TodaySum({ today, salesCount }: { today: ProfitLoss; salesCount: number
   const costs = fromPaisa(paisa(today.expenses) + paisa(today.stock_loss) + paisa(today.cash_difference));
   const loss = today.net_profit.startsWith("-");
   const term = "px-4 py-3 lg:px-6 lg:py-5";
-  const sign = "num w-4 text-xl text-ink-3 lg:absolute lg:top-1/2 lg:-left-2 lg:-translate-y-1/2 lg:bg-sheet lg:text-center";
+  const sign = "num w-4 text-xl text-ink-3 lg:absolute lg:top-1/2 lg:-left-3.5 lg:w-7 lg:-translate-y-1/2 lg:rounded-full lg:border lg:border-line lg:bg-sheet lg:text-center lg:text-lg";
   const row = (label: string, value: string, operator?: string, note?: string) => (
     <div className={clsx(term, "relative flex items-baseline gap-2 lg:block lg:border-l lg:border-line lg:first:border-0")}>
       <span aria-hidden className={clsx(sign, !operator && "lg:hidden")}>{operator}</span>
@@ -99,7 +99,7 @@ function TodaySum({ today, salesCount }: { today: ProfitLoss; salesCount: number
     </div>
   );
   return (
-    <dl className="divide-y divide-line border-y border-line bg-sheet lg:grid lg:grid-cols-[1fr_1fr_1fr_1.35fr] lg:divide-y-0 lg:pl-2">
+    <dl className="divide-y divide-line panel lg:grid lg:grid-cols-[1fr_1fr_1fr_1.35fr] lg:divide-y-0 lg:pl-2">
       {row(t("home.sales"), today.net_sales, undefined, t(vat ? "home.sales_count.vat" : "home.sales_count", { count: salesCount }))}
       {row(t("home.cost"), today.cost_of_goods, "−")}
       {row(t("home.expenses"), costs, "−")}
@@ -143,11 +143,11 @@ function Section({ title, href, children }: { title: string; href?: string; chil
   const { t } = useI18n();
   return (
     <section className="pt-7">
-      <div className="flex items-baseline justify-between px-4 pb-2 lg:px-8 xl:[aside_&]:px-5">
+      <div className="flex items-baseline justify-between px-4 pb-2 lg:px-8 xl:[aside_&]:px-0">
         <h2 className="text-lg font-semibold">{title}</h2>
         {href && <Link href={href} className="py-1 text-brand-ink underline underline-offset-4">{t("home.view_all")}</Link>}
       </div>
-      <div className="border-y border-line bg-sheet">{children}</div>
+      <div className="panel xl:[aside_&]:mx-0">{children}</div>
     </section>
   );
 }
@@ -168,7 +168,7 @@ function RecentSales({ rows }: { rows: NonNullable<Dashboard["recent"]> }) {
     <ul className="divide-y divide-line">
       {rows.map((sale) => (
         <li key={sale.id}>
-          <Link href={`/sales/view?id=${sale.id}`} className="flex min-h-14 items-center gap-4 px-4 py-2 hover:bg-sunk lg:px-8">
+          <Link href={`/sales/view?id=${sale.id}`} className="flex min-h-14 items-center gap-4 px-4 py-2 hover:bg-sunk lg:px-6">
             <span className="min-w-0 flex-1 truncate font-medium">{sale.customer ?? products(sale.products)}</span>
             {sale.status === "reversed" ? <Tag>{t("receipt.cancelled")}</Tag> : !isZero(sale.due) && <Tag tone="khata">{t("receipt.due")} {money(sale.due)}</Tag>}
             <span className="num hidden text-ink-2 sm:block">{time(sale.occurred_at)}</span>
@@ -183,7 +183,7 @@ function RecentSales({ rows }: { rows: NonNullable<Dashboard["recent"]> }) {
 function TopProducts({ rows }: { rows: TopProduct[] }) {
   const { money, quantity, unit } = useI18n();
   return (
-    <ol className="divide-y divide-line px-4 lg:px-8 xl:px-5">
+    <ol className="divide-y divide-line px-4 lg:px-6">
       {rows.map((row) => (
         <li key={row.variant_id + row.unit} className="flex min-h-12 items-center justify-between gap-4 py-1.5">
           <span className="min-w-0"><span className="block truncate">{row.name}</span><span className="text-sm text-ink-2">{quantity(row.quantity)} {unit(row.unit)}</span></span>

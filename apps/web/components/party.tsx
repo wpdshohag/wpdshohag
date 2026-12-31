@@ -58,7 +58,7 @@ export function PartyList({ kind }: { kind: PartyKind }) {
             </div>
           </div>
           {list.data.data.length === 0 ? <Empty title={t("common.nothing")} hint={t("common.nothing.hint")} /> : (
-            <ul className="divide-y divide-line border-y border-line bg-sheet">
+            <ul className="divide-y divide-line panel">
               {list.data.data.map((party) => (
                 <li key={party.id}>
                   <Link href={`/${kind}s/view?id=${party.id}`} className="flex min-h-16 items-center justify-between gap-4 px-4 py-2 hover:bg-sunk lg:px-8">
@@ -144,7 +144,7 @@ function PartyPage({ kind, id }: { kind: PartyKind; id: string }) {
         </div>
       </div>
 
-      <div className="overflow-x-auto border-y border-line bg-sheet">
+      <div className="overflow-x-auto panel">
         <table className="khata-rule w-full [--rule-x:5.25rem] lg:[--rule-x:8rem]">
           <caption className="sr-only">{t("party.ledger")}</caption>
           <thead className="text-left text-sm text-ink-2">
