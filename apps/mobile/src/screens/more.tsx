@@ -10,7 +10,7 @@ import ReceiptText from "lucide-react-native/icons/receipt-text";
 import Trash from "lucide-react-native/icons/trash-2";
 import type { LucideIcon } from "lucide-react-native";
 import { useState } from "react";
-import { Linking, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { StringKey } from "@web/strings";
 import { api, build, isUnreachable, play, server, setToken, version } from "../api";
@@ -19,9 +19,10 @@ import { useGoogleClient } from "../google";
 import { useGo } from "../nav";
 import { useAppInfo, useQueue, useSave, useSession } from "../session";
 import { Sheet } from "../sheet";
+import { ShopFace } from "../shop-logo";
 import { forgetPhone } from "../store";
 import { useTheme } from "../theme";
-import { Avatar, Button, Choice, ErrorNote, Group, IconTile, Note, Page, Row, Tag, Txt, useToast } from "../ui";
+import { Button, Choice, ErrorNote, Group, IconTile, Note, Page, Row, Tag, Txt, useToast } from "../ui";
 
 /** Without a store, the app itself has to say that there is a newer one. Google Play does that for its own copy. */
 export function useNewer() {
@@ -46,13 +47,15 @@ export function MoreScreen() {
   );
   return (
     <Page>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingTop: insets.top + 18, paddingHorizontal: 16, paddingBottom: 20 }}>
-        <Avatar name={shop.name} size={60} />
+      <Pressable testID="profile" accessibilityRole="button" android_ripple={{ color: c.ripple }} onPress={() => go.navigate("Profile")} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingTop: insets.top + 18, paddingHorizontal: 16, paddingBottom: 20 }}>
+        <ShopFace size={60} />
         <View style={{ flex: 1 }}>
           <Txt accessibilityRole="header" size="title" w="bold" numberOfLines={2}>{shop.name}</Txt>
           <Txt tone="ink2">{me.name}, {t(`role.${shop.role}` as StringKey)}</Txt>
+          <Txt w="medium" tone="brandInk">{t(can("manage_shop") ? "profile.open" : "profile.own_name")}</Txt>
         </View>
-      </View>
+        <ChevronRight size={20} color={c.ink3} />
+      </Pressable>
       {newer && <View style={{ marginHorizontal: 16, marginBottom: 16, padding: 18, gap: 12, borderRadius: 26, backgroundColor: c.hero }}><Txt size="large" w="semibold" style={{ color: c.onHero }}>{o("update.ready")}</Txt><Button large look="primary" label={o("update.get")} onPress={() => open(newer.url)} /></View>}
       <Group>
         {can("sell") && item(t("nav.sales"), ReceiptText, () => go.navigate("Sales"))}

@@ -1,6 +1,7 @@
 import type { Me } from "@web/api";
 import { snapshotKey, type Place, type QueuedSale, type Snapshot } from "@web/offline/model";
 import { ids, read, readAll, remove, write } from "./disk";
+import { forgetLogo } from "./logo-copy";
 
 /** What the till keeps on this phone. Protocol: apps/docs/offline-sync.md. */
 export * from "@web/offline/model";
@@ -34,6 +35,7 @@ export const removeQueued = (id: string) => remove("queue", id);
 /** On logout everything copied from the server goes. Unsent sales are never removed here. */
 export async function forgetPhone() {
   last = undefined;
+  forgetLogo();
   for (const kind of ["me", "snapshot", "draft"] as const) for (const id of await ids(kind)) await remove(kind, id);
   for (const sale of await queuedSales()) if (sale.state === "synced") await removeQueued(sale.id);
 }

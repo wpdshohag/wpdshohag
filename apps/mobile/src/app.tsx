@@ -30,6 +30,7 @@ import { MoreScreen, useNewer } from "./screens/more";
 import { DoneScreen, PayScreen, PickCustomerScreen } from "./screens/pay";
 import { CountScreen, ProductFormScreen, ProductScreen, ProductsScreen } from "./screens/products";
 import { CancelSaleScreen, ReturnScreen, SaleScreen, SalesScreen, WaitingScreen } from "./screens/sales";
+import { ProfileScreen } from "./screens/profile";
 import { SellScreen } from "./screens/sell";
 import { SessionProvider, useMe, useOfflineKeeper, useOnline, useQueue, useSession } from "./session";
 import { ThemeProvider, fonts, useTheme } from "./theme";
@@ -107,6 +108,7 @@ function Shop() {
           <Stack.Screen name="Product" component={ProductScreen} options={title("nav.products.short")} />
           <Stack.Screen name="ProductForm" component={ProductFormScreen} options={({ route }) => title(route.params?.product ? "product.edit" : "product.add")} />
           <Stack.Screen name="Count" component={CountScreen} options={title("product.count")} />
+          <Stack.Screen name="Profile" component={ProfileScreen} options={title("profile.title")} />
           <Stack.Screen name="Password" component={PasswordScreen} options={title("password.change")} />
           <Stack.Screen name="Google" component={GoogleScreen} options={title("google.title")} />
           <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={title("delete.title")} />

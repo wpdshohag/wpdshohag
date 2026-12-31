@@ -93,6 +93,8 @@ export async function download(path: string) {
 export type Branch = { id: string; name: string };
 /** The branches are the ones this person may open. */
 export type Shop = { id: string; name: string; business_type: string; role: string; permissions: string[]; branches?: Branch[];
+  /** Changes with every new logo. Missing in what an older version left on a device. */
+  logo?: string | null;
   /** Closed books of the same shop, from before it started again. */
   earlier?: string[] };
 export type Letterhead = { name: string; phone: string | null; address: string | null; vat_number?: string | null; branch?: string | null };

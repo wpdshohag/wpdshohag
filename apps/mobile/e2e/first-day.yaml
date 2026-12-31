@@ -80,6 +80,14 @@ appId: com.floeb.khatapati
 - waitForAnimationToEnd
 - takeScreenshot: 15-more
 
+# The shop's profile opens and saves.
+- tapOn: { id: "profile" }
+- extendedWaitUntil: { visible: { id: "shop-name" }, timeout: 15000 }
+- waitForAnimationToEnd
+- takeScreenshot: 15-profile
+- tapOn: { id: "save-profile" }
+- extendedWaitUntil: { visible: { id: "tab-More" }, timeout: 15000 }
+
 # Google Play asks for a way to delete the account. A wrong password deletes nothing.
 - scrollUntilVisible: { element: "অ্যাকাউন্ট মুছুন", direction: DOWN }
 - tapOn: "অ্যাকাউন্ট মুছুন"

@@ -15,7 +15,7 @@ class Tenant extends Model
 
     protected $attributes = [
         'currency' => 'BDT', 'timezone' => 'Asia/Dhaka', 'allow_negative_stock' => false, 'cashier_discount_limit' => '5.00',
-        'blocked_at' => null, 'blocked_reason' => null, 'last_used_on' => null, 'auto_reminders' => false, 'vat_rate' => null, 'vat_number' => null, 'vat_signer_name' => null, 'vat_signer_title' => null, 'assistant_enabled' => false, 'first_id' => null, 'archived_at' => null, 'erased_at' => null,
+        'blocked_at' => null, 'blocked_reason' => null, 'last_used_on' => null, 'auto_reminders' => false, 'vat_rate' => null, 'vat_number' => null, 'vat_signer_name' => null, 'vat_signer_title' => null, 'assistant_enabled' => false, 'first_id' => null, 'archived_at' => null, 'erased_at' => null, 'logo_id' => null,
     ];
 
     /** The books in use. A shop that started again also has closed ones. */

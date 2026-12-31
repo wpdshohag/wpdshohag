@@ -75,6 +75,7 @@ final class ShopEraser
             $mine('subscription_payments')->update(['sender' => null, 'details' => null, 'note' => null]);
             $mine('subscription_invoices')->update(['user_id' => null]);
             DB::table('users')->where('managed_by', $id)->update(['managed_by' => null]);
+            DB::table('shop_logos')->whereIn('id', Tenant::whereKey($id)->select('logo_id'))->delete();
             // The owner's account stays linked, so a person whose shop was erased does not get a second free trial.
             Tenant::whereKey($id)->firstOrFail()->forceFill([
                 'name' => self::NAME, 'phone' => null, 'address' => null, 'vat_number' => null, 'vat_signer_name' => null, 'vat_signer_title' => null,

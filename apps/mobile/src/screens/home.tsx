@@ -20,6 +20,7 @@ import { api, isUnreachable } from "../api";
 import { useI18n } from "../i18n";
 import { useGo } from "../nav";
 import { useSession, useShopDetails } from "../session";
+import { ShopFace } from "../shop-logo";
 import { useTheme } from "../theme";
 import { Avatar, Button, Choice, Group, Heading, IconTile, Line, LoadError, Loading, Page, Row, Tag, Txt } from "../ui";
 
@@ -44,7 +45,7 @@ export function HomeScreen() {
 
   const top = (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingTop: insets.top + 14, paddingHorizontal: 16, paddingBottom: 16 }}>
-      <Avatar name={shop.name} size={48} />
+      <Pressable accessibilityRole="button" accessibilityLabel={t(can("manage_shop") ? "profile.open" : "profile.title")} hitSlop={8} onPress={() => go.navigate("Profile")}><ShopFace size={48} /></Pressable>
       <View style={{ flex: 1 }}>
         <Txt accessibilityRole="header" size="title" w="bold" numberOfLines={1}>{shop.name}</Txt>
         <Txt tone="ink2">{longDay(data?.date ?? dhakaDate())}</Txt>

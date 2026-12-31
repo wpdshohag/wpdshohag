@@ -3,13 +3,13 @@ type Policy = { title: string; date: string; lead: string; sections: { id: strin
 
 const bn: Policy = {
   title: "প্রাইভেসি পলিসি",
-  date: "কার্যকর: ২৫ ডিসেম্বর ২০২৬",
+  date: "কার্যকর: ৩১ ডিসেম্বর ২০২৬",
   lead: "Khatapati (khatapati.floeb.com ওয়েবসাইট আর Android অ্যাপ) দোকানের বিক্রি, বাকি, স্টক আর লাভের হিসাব রাখে। কী তথ্য নেওয়া হয়, কেন, আর আপনি কীভাবে তা মুছতে পারেন, এখানে লেখা আছে। আমরা কারও তথ্য বিক্রি করি না, আর অ্যাপে কোনো বিজ্ঞাপন নেই।",
   sections: [
     { id: "collect", title: "যে তথ্য রাখা হয়", list: [
       ["আপনার অ্যাকাউন্ট", "নাম, মোবাইল নম্বর আর পাসওয়ার্ড। পাসওয়ার্ড এমনভাবে রাখা হয় যে আমরাও পড়তে পারি না।"],
       ["Google দিয়ে ঢুকলে", "শুধু আপনি এই পথ বেছে নিলে: Google অ্যাকাউন্টের ইমেইল ও পরিচয় নম্বর, আর শুরুতে নামটা, যা আপনি বদলাতে পারেন। আপনার Gmail, কন্টাক্ট বা অন্য কিছু আমরা দেখতে পাই না।"],
-      ["দোকান", "নাম, ধরন, ঠিকানা, ফোন, আর দিলে ভ্যাট নম্বর।"],
+      ["দোকান", "নাম, ধরন, ঠিকানা, ফোন, আর দিলে ভ্যাট নম্বর ও লোগো।"],
       ["দোকানের হিসাব", "পণ্য, স্টক, বিক্রি, কেনা, খরচ, জমা, বাকি আর কর্মচারীর হাজিরা ও বেতন, যা আপনি বা আপনার কর্মচারী লেখেন।"],
       ["ক্রেতা ও মহাজন", "নাম, ফোন, ঠিকানা, নোট আর লেনদেন, যতটুকু আপনি লেখেন।"],
       ["প্ল্যান কেনা", "ওয়েবসাইটে প্ল্যান কিনলে টাকার অঙ্ক, পাঠানোর নম্বর ও Transaction ID। কার্ডের নম্বর আমরা দেখি না, রাখিও না।"],
@@ -18,7 +18,7 @@ const bn: Policy = {
     { id: "phone", title: "ফোনের অনুমতি", list: [
       ["ক্যামেরা", "শুধু বারকোড পড়তে। ছবি তোলা, রাখা বা পাঠানো হয় না। অনুমতি না দিলেও নাম লিখে বিক্রি চলে।"],
       ["ইন্টারনেট ছাড়া বিক্রি", "পণ্য, ক্রেতা আর না পাঠানো বিক্রি ফোনের ভেতরে অ্যাপের নিজের জায়গায় থাকে। লগআউট করলে মুছে যায়।"],
-      ["যা নেওয়া হয় না", "লোকেশন, কন্টাক্ট, SMS, মাইক্রোফোন আর ফোনের ছবি বা ফাইল।"],
+      ["যা নেওয়া হয় না", "লোকেশন, কন্টাক্ট, SMS, মাইক্রোফোন আর ফোনের ছবি বা ফাইল। দোকানের লোগো দিলে শুধু আপনার বেছে দেওয়া ওই একটা ছবিই আমাদের কাছে আসে।"],
     ] },
     { id: "use", title: "কেন লাগে", body: ["হিসাব রাখা ও দেখানো, লগইন নিরাপদ রাখা, আপনি চাইলে ক্রেতাকে তাগাদা পাঠানো আর আপনার প্রশ্নের উত্তর দেওয়া। আর কোনো কাজে নয়।"] },
     { id: "share", title: "কার কাছে যায়", body: ["এক দোকানের হিসাব অন্য দোকান দেখতে পায় না। কর্মচারী দেখেন ততটুকু, মালিক যতটুকু অনুমতি দেন। কাজ চালাতে এই প্রতিষ্ঠানগুলোর কাছে দরকারি অংশটুকু যায়:"], list: [
@@ -45,13 +45,13 @@ const bn: Policy = {
 
 const en: Policy = {
   title: "Privacy policy",
-  date: "In force from 25 December 2026",
+  date: "In force from 31 December 2026",
   lead: "Khatapati (the website khatapati.floeb.com and the Android app) keeps a shop's sales, credit, stock and profit. This page says what we collect, why, and how you can have it erased. We do not sell anyone's data, and there is no advertising.",
   sections: [
     { id: "collect", title: "What we keep", list: [
       ["Your account", "name, mobile number and password. The password is stored in a form that we cannot read either."],
       ["If you sign in with Google", "only if you choose to: the email and ID number of your Google account, and at the start your name, which you can change. We cannot see your Gmail, contacts or anything else."],
-      ["The shop", "name, type, address, phone and, if you give it, the VAT number."],
+      ["The shop", "name, type, address, phone and, if you give them, the VAT number and the logo."],
       ["The shop's accounts", "products, stock, sales, purchases, expenses, payments, credit, and staff attendance and wages, as you or your staff write them."],
       ["Customers and suppliers", "name, phone, address, notes and transactions, as far as you write them."],
       ["Buying a plan", "if you buy a plan on the website: the amount, the number you paid from and the transaction ID. We never see or keep card numbers."],
@@ -60,7 +60,7 @@ const en: Policy = {
     { id: "phone", title: "Permissions on your phone", list: [
       ["Camera", "only to read barcodes. No picture is taken, kept or sent. Without the permission you can still sell by typing a name."],
       ["Selling without internet", "products, customers and unsent sales are kept in the app's own private storage. Logging out removes them."],
-      ["What we do not take", "location, contacts, SMS, microphone, or the photos and files on your phone."],
+      ["What we do not take", "location, contacts, SMS, microphone, or the photos and files on your phone. If you add a shop logo, we receive only the one picture you choose."],
     ] },
     { id: "use", title: "Why we need it", body: ["To keep and show your accounts, to keep sign-in safe, to send your customers a reminder when you ask for it, and to answer your questions. For nothing else."] },
     { id: "share", title: "Who receives it", body: ["No shop can see the accounts of another. Staff see what the owner allows. To run the service, these companies receive the part they need:"], list: [

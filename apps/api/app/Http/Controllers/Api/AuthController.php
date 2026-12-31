@@ -301,6 +301,7 @@ class AuthController extends Controller
                     'id' => $m->tenant_id,
                     'name' => $m->tenant->name,
                     'business_type' => $m->tenant->business_type,
+                    'logo' => $m->tenant->logo_id,
                     'role' => $m->role->value,
                     'permissions' => array_column($m->allowed(), 'value'),
                     'branches' => $this->branches($m),

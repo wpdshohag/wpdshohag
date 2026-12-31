@@ -8,12 +8,12 @@ const server = process.env.DOKAN_SERVER ?? "https://khatapati.floeb.com";
  */
 const play = process.env.DOKAN_STORE === "play";
 /** Raise it for every APK that is given out, together with "mobile.version" in apps/api/config/dokanos.php. */
-const build = 5;
+const build = 6;
 
 const config: ExpoConfig = {
   name: "Khatapati",
   slug: "dokanos",
-  version: "1.4.0",
+  version: "1.5.0",
   orientation: "default",
   icon: "./assets/icon.png",
   userInterfaceStyle: "automatic",
@@ -35,6 +35,8 @@ const config: ExpoConfig = {
     "expo-sqlite",
     ["expo-secure-store", { configureAndroidBackup: false }],
     ["expo-camera", { recordAudioAndroid: false, cameraPermission: "বারকোড স্ক্যান করতে ক্যামেরা লাগে।" }],
+    // Android's own picture chooser. It needs no permission, and the picture of the camera is not used.
+    ["expo-image-picker", { cameraPermission: "বারকোড স্ক্যান করতে ক্যামেরা লাগে।", microphonePermission: false }],
     ["expo-splash-screen", { image: "./assets/icon.png", imageWidth: 220, backgroundColor: "#ffffff" }],
     ["expo-build-properties", {
       android: {

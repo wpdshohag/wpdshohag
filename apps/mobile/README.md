@@ -5,7 +5,7 @@ iPhone is not built now. Nothing in the code stands in its way, but it has never
 
 ## What it does, and what it does not
 
-In the app: sign-in, sign-up and deleting the account, today's figures, selling with the camera or a Bluetooth scanner, payment and Baki, receipt (print, PDF, share),
+In the app: sign-in, sign-up and deleting the account, the shop's profile and logo, today's figures, selling with the camera or a Bluetooth scanner, payment and Baki, receipt (print, PDF, share),
 returns and cancelling, customers and collections, products, stock counts, branches, dark theme, Bangla and English.
 
 Only on the website: purchases, suppliers, expenses, cash book, reports, staff, sizes, expiry dates, turning serial numbers on, instalment plans. The app says so and links there.

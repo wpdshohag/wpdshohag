@@ -41,6 +41,7 @@ export const removeQueued = async (id: string) => { await (await db()).delete("q
 
 /** On logout everything copied from the server goes. Unsent sales are never removed here. */
 export async function forgetDevice() {
+  localStorage.removeItem("dokanos.logo");
   const store = await db();
   await store.clear("me");
   await store.clear("snapshots");

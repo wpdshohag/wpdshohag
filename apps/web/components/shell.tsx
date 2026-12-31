@@ -1,13 +1,14 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowDownUp, BadgeCheck, Banknote, CalendarCheck, HandCoins, MessageCircleQuestion, BookUser, ChartNoAxesColumn, CircleHelp, House, Menu, Package, PackagePlus, ReceiptText, Settings, ShoppingBasket, Truck, Users, Wallet } from "lucide-react";
+import { ArrowDownUp, BadgeCheck, Banknote, CalendarCheck, ChevronRight, HandCoins, MessageCircleQuestion, BookUser, ChartNoAxesColumn, CircleHelp, House, Menu, Package, PackagePlus, ReceiptText, Settings, ShoppingBasket, Store, Truck, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useState, type ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useOfflineKeeper, useOnline, useQueue } from "@/lib/offline/hooks";
 import { SessionGate, useSession } from "@/lib/session";
+import { useShopLogo } from "@/lib/shop-logo";
 import type { StringKey } from "@/lib/strings";
 import { Invitations, PasswordForm } from "./account-gate";
 import { BranchSwitch } from "./branches";
@@ -15,6 +16,7 @@ import { Logo } from "./logo";
 import { NoticeBell } from "./notices";
 import { PageSlide, TitleSlot, useKeyboard } from "./phone-frame";
 import { useToast } from "./providers";
+import { ShopLogo } from "./shop-profile";
 import { TopBar } from "./top-bar";
 import { Dialog, LoadError } from "./ui";
 
@@ -59,6 +61,7 @@ function Frame({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const { shop, can, me, branch, place } = useSession();
   const [more, setMore] = useState(false);
+  const logo = useShopLogo();
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useKeyboard();
   const toast = useToast();
@@ -83,13 +86,13 @@ function Frame({ children }: { children: ReactNode }) {
   return (
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[15rem_minmax(0,1fr)]">
       <aside className="no-print sticky top-0 hidden h-dvh flex-col overflow-y-auto border-r border-line bg-sheet p-3 lg:flex">
-        <div className="mb-4 flex items-center gap-2.5 px-2 pt-2">
-          <Logo size={30} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate leading-tight font-bold">{shop.name}</p>
-            <p className="truncate text-sm text-ink-2">{me.name}, {t(`role.${shop.role}` as StringKey)}</p>
-          </div>
-        </div>
+        <Link href="/settings" title={t(can("manage_shop") ? "profile.open" : "profile.own")} className="mb-3 flex items-center gap-2.5 rounded-md px-2 py-2 hover:bg-sunk">
+          {logo ? <ShopLogo image={logo} className="size-9" /> : <Logo size={30} />}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate leading-tight font-bold">{shop.name}</span>
+            <span className="block truncate text-sm text-ink-2">{me.name}, {t(`role.${shop.role}` as StringKey)}</span>
+          </span>
+        </Link>
         <BranchSwitch className="mb-3" />
         {can("sell") && (
           <Link href="/pos" className="mb-3 flex min-h-12 items-center justify-center gap-2 rounded-md bg-brand text-lg font-semibold text-on-brand hover:bg-brand-hover">
@@ -119,7 +122,17 @@ function Frame({ children }: { children: ReactNode }) {
           <Menu size={21} strokeWidth={1.8} aria-hidden /> {t("nav.more")}
         </button>
       </nav>
-      {more && <Dialog title={shop.name} onClose={() => setMore(false)}><BranchSwitch className="mb-3" /><nav className="space-y-1">{allowed.map((item) => link(item, () => setMore(false)))}</nav></Dialog>}
+      {more && <Dialog title={shop.name} onClose={() => setMore(false)}>
+        <Link href="/settings" onClick={() => setMore(false)} className="mb-3 flex min-h-14 items-center gap-3 rounded-md bg-sunk px-3 py-2">
+          {logo ? <ShopLogo image={logo} className="size-10" /> : <Store size={21} strokeWidth={1.9} className="mx-2 shrink-0 text-ink-2" aria-hidden />}
+          <span className="min-w-0 flex-1">
+            <span className="block leading-tight font-semibold">{t(can("manage_shop") ? "profile.open" : "profile.own")}</span>
+            <span className="block truncate text-sm text-ink-2">{me.name}, {t(`role.${shop.role}` as StringKey)}</span>
+          </span>
+          <ChevronRight size={19} className="shrink-0 text-ink-3" aria-hidden />
+        </Link>
+        <BranchSwitch className="mb-3" /><nav className="space-y-1">{allowed.map((item) => link(item, () => setMore(false)))}</nav>
+      </Dialog>}
     </div>
   );
 }
