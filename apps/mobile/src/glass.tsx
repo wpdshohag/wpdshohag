@@ -24,7 +24,7 @@ export function Glass({ target, night, style, children }: { target: Target; nigh
   return (
     <View style={[shape, !frosts && { backgroundColor: night ? "#222427" : c.glassSolid }, style]}>
       {frosts && <BlurView blurTarget={target} blurMethod="dimezisBlurViewSdk31Plus" tint={dim ? "systemThickMaterialDark" : "light"} intensity={82} blurReductionFactor={2} style={[StyleSheet.absoluteFill, { borderRadius: radius.lg, overflow: "hidden" }]} />}
-      {frosts && !night && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius.lg, backgroundColor: c.glassSolid, opacity: 0.4 }]} />}
+      {frosts && !night && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius.lg, backgroundColor: c.glassSolid, opacity: 0.8 }]} />}
       {edge}
       {children}
     </View>
@@ -62,7 +62,7 @@ export function Shade({ height, foot }: { height: number; foot?: boolean }) {
   return (
     <View pointerEvents="none" style={{ position: "absolute", ...(foot ? { bottom: 0 } : { top: 0 }), left: 0, right: 0, height }}>
       <Svg width="100%" height={height}>
-        <Defs><LinearGradient id={foot ? "foot" : "clock"} x1="0" y1={foot ? "1" : "0"} x2="0" y2={foot ? "0" : "1"}><Stop offset="0" stopColor={c.page} stopOpacity={0.97} /><Stop offset="0.65" stopColor={c.page} stopOpacity={0.94} /><Stop offset="1" stopColor={c.page} stopOpacity={0} /></LinearGradient></Defs>
+        <Defs><LinearGradient id={foot ? "foot" : "clock"} x1="0" y1={foot ? "1" : "0"} x2="0" y2={foot ? "0" : "1"}><Stop offset="0" stopColor={c.page} stopOpacity={0.97} /><Stop offset="0.85" stopColor={c.page} stopOpacity={0.95} /><Stop offset="1" stopColor={c.page} stopOpacity={0} /></LinearGradient></Defs>
         <Rect width="100%" height={height} fill={foot ? "url(#foot)" : "url(#clock)"} />
       </Svg>
     </View>
