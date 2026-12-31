@@ -3,8 +3,8 @@ import { modelName } from "expo-device";
 import Eye from "lucide-react-native/icons/eye";
 import EyeOff from "lucide-react-native/icons/eye-off";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState, type ReactNode } from "react";
-import { Alert, BackHandler, KeyboardAvoidingView, Linking, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Alert, BackHandler, Image, KeyboardAvoidingView, Linking, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Me } from "@web/api";
 import { parseNumber, toEnglishDigits } from "@web/money";
@@ -16,9 +16,11 @@ import { useI18n } from "../i18n";
 import type { Props } from "../nav";
 import { useQueue, useSave, useSession } from "../session";
 import { forgetPhone, rememberMe } from "../store";
-import { useTheme } from "../theme";
+import { radius, useTheme } from "../theme";
 import { Button, Choice, ErrorNote, Field, IconButton, Note, NumberField, Page, Txt, useFieldError, useToast } from "../ui";
-import { Awning, Logo } from "../logo";
+import evening from "../../assets/evening.webp";
+import { Behind, EdgesProvider, Glass, Shade, type Target } from "../glass";
+import { Logo } from "../logo";
 
 export function PasswordField({ label, ...rest }: { label?: string; value: string; onChange: (value: string) => void; hint?: string; error?: string; fresh?: boolean; testID?: string }) {
   const { t } = useI18n();
@@ -31,27 +33,38 @@ export function PasswordField({ label, ...rest }: { label?: string; value: strin
   );
 }
 
-/** The pages before the shop opens: the shop's awning on top, the name, then the task. */
-function Front({ title, lead, children }: { title: string; lead?: string; children: ReactNode }) {
+/** The pages before the shop opens: the name on a glass bar, then the task. The first of them shows a shop in the evening behind the bar. */
+function Front({ title, lead, picture, children }: { title: string; lead?: string; picture?: boolean; children: ReactNode }) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const { c } = useTheme();
+  const { width, height } = useWindowDimensions();
+  const { c, isDark } = useTheme();
   const { language, setLanguage } = useI18n();
+  const target: Target = useRef(null);
+  // On a phone held sideways or a small one the fields matter more than the picture.
+  const tall = picture && height > 620 ? Math.min(insets.top + height * 0.26, 420) : 0;
+  const night = tall > 0;
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.page }}>
-      <StatusBar style="dark" />
-      <ScrollView keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never" contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 24 }}>
-        <Awning height={insets.top + 74} />
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setLanguage(language === "bn" ? "en" : "bn")} style={{ position: "absolute", top: insets.top + 12, right: 18, backgroundColor: "#ffffffe6", borderRadius: 20, paddingHorizontal: 16, paddingVertical: 7 }}>
-          <Txt w="semibold" style={{ color: "#1b1816" }}>{language === "bn" ? "English" : "বাংলা"}</Txt>
+    <View style={{ flex: 1 }}>
+      <StatusBar style={night || isDark ? "light" : "dark"} />
+      <Behind target={target}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never" contentContainerStyle={{ flexGrow: 1, paddingTop: night ? 0 : insets.top + 90 }}>
+            {night && <Image importantForAccessibility="no-hide-descendants" source={evening} resizeMode="cover" fadeDuration={0} style={{ width, height: tall }} />}
+            <View style={[{ width: "100%", maxWidth: 520, alignSelf: "center", paddingHorizontal: 20, paddingBottom: insets.bottom + 24, gap: 16 }, night && { flexGrow: 1, maxWidth: undefined, marginTop: -radius.lg, paddingTop: 22, backgroundColor: c.page, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg }]}>
+              <View style={{ gap: 2 }}><Txt accessibilityRole="header" size="figure" w="bold">{title}</Txt>{lead && <Txt tone="ink2">{lead}</Txt>}</View>
+              <EdgesProvider value={{ top: 0, bottom: 0 }}>{children}</EdgesProvider>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </Behind>
+      {!night && <Shade height={insets.top + 10} />}
+      <Glass target={target} night={night} style={{ position: "absolute", top: insets.top + 8, left: 12, right: 12, height: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 16, paddingRight: 6 }}>
+        <Logo night={night} />
+        <Pressable accessibilityRole="button" hitSlop={6} android_ripple={{ color: "#ffffff22", borderless: true, radius: 40 }} onPress={() => setLanguage(language === "bn" ? "en" : "bn")} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 12 }}>
+          <Txt w="semibold" style={night && { color: "#eceef0" }}>{language === "bn" ? "English" : "বাংলা"}</Txt>
         </Pressable>
-        <View style={{ alignItems: "center", paddingTop: 26 }}><Logo width={Math.min(width - 64, 340)} /></View>
-        <View style={{ paddingHorizontal: 22, paddingTop: 30, gap: 18 }}>
-          <View style={{ gap: 2 }}><Txt accessibilityRole="header" size="figure" w="bold">{title}</Txt>{lead && <Txt tone="ink2">{lead}</Txt>}</View>
-          {children}
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </Glass>
+    </View>
   );
 }
 
@@ -92,7 +105,7 @@ function Login({ onSignup, onReset, onGoogle }: { onGoogle: (person: NewGoogle) 
   const welcome = useWelcome();
   const login = useSave(() => api<SignedIn>("POST", "auth/login", { phone, password, device: device() }), { onSuccess: welcome });
   return (
-    <Front title={t("auth.login.title")}>
+    <Front picture title={t("auth.login.title")}>
       {wasSignedOut() && login.isIdle && <Note>{o("front.ended")}</Note>}
       <Field testID="phone" label={t("common.phone")} keyboardType="phone-pad" autoComplete="tel" value={phone} onChange={setPhone} error={missing(phone)} />
       <PasswordField testID="password" value={password} onChange={setPassword} error={missing(password)} />

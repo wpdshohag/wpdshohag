@@ -49,7 +49,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <ToastContext value={show}>
           <KeepCurrent />
           {children}
-          <div role="status" className="no-print pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 lg:bottom-8">
+          <div role="status" className="no-print pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4 lg:bottom-8">
             {toast && <p key={toast.id} className="rounded-md bg-ink px-4 py-2.5 font-medium text-page">{toast.message}</p>}
           </div>
         </ToastContext>

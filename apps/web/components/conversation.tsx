@@ -13,7 +13,7 @@ export function Conversation({ messages, label, action, busy, error, onSend }: {
   const [body, setBody] = useState("");
   return (
     <>
-      <ol className="divide-y divide-line border-y border-line bg-sheet">
+      <ol className="divide-y divide-line panel">
         {messages.map((message) => (
           <li key={message.id} className="px-4 py-4 lg:px-8">
             <p className="mb-1 flex flex-wrap items-baseline gap-x-3">

@@ -29,7 +29,7 @@ function List() {
       <PageHead title={w("প্রশ্ন", "Questions")} />
       <div className="px-4 pb-4 lg:px-8"><Choice hideLabel label={w("অবস্থা", "Status")} value={status} onChange={(value) => { setStatus(value); setPage(1); }} options={(["open", "answered", "closed"] as const).map((value) => ({ value, label: t(`support.${value}`) }))} /></div>
       {list.error ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : list.data.data.length === 0 ? <Empty title={w("কিছু নেই", "Nothing here")} hint={w("এই অবস্থায় কোনো প্রশ্ন নেই।", "There are no questions with this status.")} /> : (
-        <ul className="divide-y divide-line border-y border-line bg-sheet">
+        <ul className="divide-y divide-line panel">
           {list.data.data.map((ticket) => <li key={ticket.id}><Link href={`/admin/tickets?id=${ticket.id}`} className="block px-4 py-3 hover:bg-sunk lg:px-8"><span className="block font-semibold">{ticket.subject}</span><span className="num text-sm text-ink-2">{ticket.shop.name}, {day(ticket.last_message_at)}, {time(ticket.last_message_at)}</span></Link></li>)}
         </ul>
       )}

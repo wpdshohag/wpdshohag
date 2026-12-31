@@ -1,10 +1,19 @@
 import { expect, test } from "@playwright/test";
 import { click, openShop } from "./helpers";
 
-test("a visitor tries the khata, sees today's prices and starts an account", async ({ page }) => {
+test("a visitor tries the khata, sees today's prices and starts an account", async ({ page }, info) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("আপনি বিক্রি করুন।বাকি হিসাব Khatapati-র।");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+  // The market: every shop has its picture, and on a computer the one that is pressed opens.
+  const market = page.getByRole("list", { name: "আপনার দোকানটা কেমন?" });
+  await expect(market.locator("img")).toHaveCount(6);
+  await expect(page.getByLabel("নমুনা দোকান").first()).toContainText("৳৪৩৬");
+  if (info.project.name !== "phone") await market.getByRole("button", { name: "মোবাইল ও ইলেকট্রনিকস" }).click();
+  await market.getByText("প্রতিটি সেটের IMEI").scrollIntoViewIfNeeded();
+  await expect(market.getByText("প্রতিটি সেটের IMEI")).toBeVisible();
+  await expect.poll(() => market.locator("img").evaluateAll((all) => (all as HTMLImageElement[]).filter((image) => image.complete && !image.naturalWidth).length)).toBe(0);
 
   // 2 kg of rice and 4 eggs are on the bill: 200 taka, of which 17 is profit.
   const book = page.getByRole("region", { name: "আজকের খাতা" });

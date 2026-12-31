@@ -63,7 +63,7 @@ export function AssistantView() {
   return (
     <>
       <PageHead title={t("nav.assistant")}><ScopeChoice value={scope} onChange={setScope} /></PageHead>
-      <ul className="divide-y divide-line border-y border-line bg-sheet">
+      <ul className="divide-y divide-line panel">
         {mine.map((question) => (
           <li key={question.key}>
             <h2><button type="button" aria-expanded={open === question} onClick={() => setOpen(open === question ? null : question)} className="flex min-h-13 w-full items-center justify-between gap-4 px-4 text-left text-lg font-medium hover:bg-sunk lg:px-8">
@@ -160,7 +160,7 @@ function Chat({ state }: { state: State }) {
         </form>
       </div>
       <div aria-live="polite" className="bg-sheet">{now.map(block)}</div>
-      {before.length > 0 && <details className="mt-4 border-y border-line bg-sheet"><summary className="min-h-12 px-4 py-3 font-medium lg:px-8">{t("ask.before")}</summary>{before.map(block)}</details>}
+      {before.length > 0 && <details className="mt-4 panel"><summary className="min-h-12 px-4 py-3 font-medium lg:px-8">{t("ask.before")}</summary>{before.map(block)}</details>}
       <p className="max-w-prose px-4 pt-5 text-sm text-ink-2 lg:px-8">{t("ask.note")} {can("manage_shop") && <button type="button" className="font-medium text-brand-ink underline underline-offset-4" disabled={off.isPending} onClick={() => off.mutate()}>{t("ask.off")}</button>}</p>
     </section>
   );

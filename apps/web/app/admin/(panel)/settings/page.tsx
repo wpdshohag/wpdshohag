@@ -23,7 +23,7 @@ export default function AdminSettings() {
   return (
     <>
       <PageHead title={w("সেটিংস", "Settings")} />
-      <div className="divide-y divide-line border-y border-line bg-sheet [&>*]:px-4 [&>*]:py-6 lg:[&>*]:px-8">
+      <div className="divide-y divide-line panel [&>*]:px-4 [&>*]:py-6 lg:[&>*]:px-8">
         <SmsSettings account={view.data.sms} />
         <GoogleSettings google={view.data.google} />
         <Numbers settings={view.data} />

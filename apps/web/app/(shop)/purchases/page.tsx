@@ -26,7 +26,7 @@ export default function PurchasesPage() {
         <>
           <div className="px-4 pb-4 lg:px-8"><SearchBox value={search} placeholder={t("purchase.search")} onChange={(v) => { setSearch(v); setPage(1); }} /></div>
           {list.data.data.length === 0 ? <Empty title={t("common.nothing")} hint={t("common.nothing.hint")} /> : (
-            <ul className="divide-y divide-line border-y border-line bg-sheet">
+            <ul className="divide-y divide-line panel">
               {list.data.data.map((row) => (
                 <li key={row.id}>
                   <Link href={`/purchases/view?id=${row.id}`} className="flex min-h-16 items-center gap-4 px-4 py-2 hover:bg-sunk lg:px-8">

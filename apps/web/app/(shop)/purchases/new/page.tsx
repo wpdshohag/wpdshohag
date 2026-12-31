@@ -85,7 +85,7 @@ export default function NewPurchasePage() {
             )}
           </div>
           <ErrorNote error={found.error ?? suppliers.error} />
-          <ul className="divide-y divide-line border-y border-line bg-sheet">
+          <ul className="divide-y divide-line panel">
             {lines.length === 0 && <li className="px-4 py-10 text-ink-2 lg:px-8">{t("purchase.items.none")}</li>}
             {lines.map((line) => (
               <li key={line.key} className="px-4 py-3 lg:px-8">

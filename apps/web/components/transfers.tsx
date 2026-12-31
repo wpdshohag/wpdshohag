@@ -29,7 +29,7 @@ export function TransferList() {
   return (
     <>
       <PageHead title={t("transfer.title")}>{make}</PageHead>
-      <ul className="divide-y divide-line border-y border-line bg-sheet">
+      <ul className="divide-y divide-line panel">
         {list.data.data.map((row) => (
           <li key={row.id}>
             <Link href={`/transfers/view?id=${row.id}`} className="flex min-h-16 items-center gap-4 px-4 py-2 hover:bg-sunk lg:px-8">
@@ -113,7 +113,7 @@ export function NewTransfer() {
             )}
           </div>
           <ErrorNote error={found.error} />
-          <ul className="divide-y divide-line border-y border-line bg-sheet">
+          <ul className="divide-y divide-line panel">
             {lines.length === 0 && <li className="px-4 py-10 text-ink-2 lg:px-8">{t("transfer.none")}</li>}
             {lines.map((line) => (
               <li key={line.product.id} className="px-4 py-3 lg:px-8">

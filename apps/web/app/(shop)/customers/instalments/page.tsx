@@ -19,7 +19,7 @@ export default function InstalmentsPage() {
     <>
       <PageHead title={t("plan.title")} />
       {list.error ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : list.data.data.length === 0 ? <Empty title={t("plan.empty")} hint={t("plan.empty.hint")} /> : (
-        <ul className="divide-y divide-line border-y border-line bg-sheet">
+        <ul className="divide-y divide-line panel">
           {list.data.data.map((plan) => (
             <li key={plan.sale_id} className="px-4 py-4 lg:px-8">
               <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">

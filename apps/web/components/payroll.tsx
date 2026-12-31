@@ -56,7 +56,7 @@ export function Payroll() {
             <div className="w-52"><SelectField label={t("pay.month")} value={meta.month} onChange={setChosen}>{lastMonths(meta.this_month).map((m) => <option key={m} value={m}>{monthName(m)}</option>)}</SelectField></div>
             {open.length > 0 ? <Button look="primary" onClick={() => setDialog("run")}>{t("pay.run")}</Button> : <p className="flex min-h-11 items-center font-medium text-green-deep">{t("pay.run.done", { month: monthName(meta.month) })}</p>}
           </div>
-          <ul className="divide-y divide-line border-y border-line bg-sheet">
+          <ul className="divide-y divide-line panel">
             {workers.map((worker) => (
               <li key={worker.id}>
                 <Link href={`/payroll/view?id=${worker.id}`} className={clsx("flex min-h-16 items-center gap-4 px-4 py-2 hover:bg-sunk lg:px-8", !worker.is_active && "text-ink-3")}>
@@ -211,7 +211,7 @@ export function WorkerView() {
             <dd className="num font-medium">{t(commission.startsWith("-") ? "pay.commission.minus" : "pay.commission.earned", { amount: money(commission.replace("-", "")) })}{!isZero(now.sold) && <span className="block font-normal text-ink-2">{t("pay.sold", { amount: money(now.sold) })}</span>}</dd></div>
         )}
       </dl>
-      <ul className="divide-y divide-line border-y border-line bg-sheet">
+      <ul className="divide-y divide-line panel">
         {view.data.data.length === 0 && <li className="px-4 py-6 text-ink-2 lg:px-8">{t("pay.none")}</li>}
         {view.data.data.map((entry) => {
           const gone = entry.status === "reversed";

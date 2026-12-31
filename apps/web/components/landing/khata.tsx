@@ -3,7 +3,6 @@
 import clsx from "clsx";
 import { Minus } from "lucide-react";
 import { useState } from "react";
-import { Wordmark } from "@/components/logo";
 import { useI18n } from "@/lib/i18n";
 import { fromPaisa, lineTotal } from "@/lib/money";
 import { fill, type Copy } from "./copy";
@@ -53,9 +52,8 @@ export function Khata({ c }: { c: Copy["till"] }) {
   );
 
   return (
-    <div className="khata" id="khata">
-      <div className="khata-leaf">
-        <section aria-label={c.title} className="khata-page khata-left flex flex-col">
+    <div className="khata panel mx-0!" id="khata">
+        <section aria-label={c.title} className="khata-left flex flex-col">
           <h2 className="flex items-baseline justify-between px-5 pt-4 pb-3 sm:px-7"><span className="text-xl font-bold">{c.title}</span><span className="text-ink-2">{c.hint}</span></h2>
           <div className="grid grid-cols-3 border-y border-line">
             {products.map((p, index) => {
@@ -63,7 +61,7 @@ export function Khata({ c }: { c: Copy["till"] }) {
               const left = p.stock - (books.sold[p.id] ?? 0) - inBill;
               return (
                 <button key={p.id} type="button" disabled={left <= 0} onClick={() => change(p.id, 1)} aria-label={fill(c.add, { name: c.products[p.id] })}
-                  className={clsx("relative px-3 py-3 text-left transition-colors active:bg-brand-soft disabled:opacity-50 sm:px-5", index % 3 && "border-l border-line", index > 2 && "border-t border-line", inBill ? "bg-brand-soft" : "hover:bg-page")}>
+                  className={clsx("relative px-3 py-3 text-left transition-colors active:bg-brand-soft disabled:opacity-50 sm:px-5", index % 3 && "border-l border-line", index > 2 && "border-t border-line", inBill ? "bg-brand-soft" : "hover:bg-sheet")}>
                   <span className="block font-medium">{c.products[p.id]}</span>
                   <span className="num block text-xl font-bold">{money(p.price)}</span>
                   <span className="num block text-sm text-ink-2">{fill(c.left, { stock: `${count(left)} ${c.units[p.unit]}` })}</span>
@@ -90,10 +88,8 @@ export function Khata({ c }: { c: Copy["till"] }) {
             </div>
           </div>
         </section>
-        <div className="khata-cover" aria-hidden="true"><span className="rounded-lg bg-white px-7 py-6"><Wordmark size={64} /></span><span className="mt-6 text-3xl font-bold">{c.cover}</span></div>
-      </div>
 
-      <section aria-label={c.book} className="khata-page khata-right flex flex-col">
+      <section aria-label={c.book} className="khata-right flex flex-col">
         <h2 className="flex items-baseline justify-between px-5 pt-4 pb-3 sm:px-7"><span className="text-xl font-bold">{c.book}</span><span className="text-ink-2">{c.sample}</span></h2>
         <div className="khata-rule flex-1 border-t border-line-strong [--rule-x:5.75rem] sm:[--rule-x:6.75rem]">
           <Row time={c.col[0]} what={c.col[1]} amount={c.col[2]} head />

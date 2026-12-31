@@ -61,7 +61,7 @@ export function Billing() {
           {check.error ? <ErrorNote error={check.error} /> : <p role="status" className={clsx("rounded-md px-3 py-2 font-medium", check.data!.data.status === "paid" ? "bg-green-soft text-green-deep" : "bg-amber-soft text-amber")}>{t(`sub.result.${check.data!.data.status === "refused" ? "failed" : check.data!.data.status}`)}</p>}
         </div>
       )}
-      <section className="border-y border-line bg-sheet px-4 py-6 lg:grid lg:grid-cols-2 lg:gap-12 lg:px-8">
+      <section className="panel px-4 py-6 lg:grid lg:grid-cols-2 lg:gap-12 lg:px-8">
         <div>
           <p className={over ? "font-medium text-khata" : "text-ink-2"}>{t(`sub.status.${current.status}`)}</p>
           <h2 className="text-3xl font-bold">{name(running)}</h2>
@@ -75,7 +75,7 @@ export function Billing() {
       </section>
 
       <h2 className="px-4 pt-8 pb-3 text-xl font-semibold lg:px-8">{t("sub.plans")}</h2>
-      <div className="border-y border-line bg-sheet">
+      <div className="panel">
         <table className="w-full max-md:hidden">
           <thead className="border-b border-line-strong text-sm text-ink-2"><tr><th className="py-2 pl-8 text-left font-medium">{t("sub.plan")}</th><th className="px-3 text-right font-medium">{t("sub.month")}</th><th className="px-3 text-right font-medium">{t("sub.products")}</th><th className="px-3 text-right font-medium">{t("sub.staff")}</th><th className="px-3 text-right font-medium">{t("sub.branches")}</th><th className="px-3 text-right font-medium">SMS</th>{assistant && <th className="px-3 text-right font-medium">{t("sub.questions")}</th>}<th className="pr-8" /></tr></thead>
           <tbody className="divide-y divide-line">
@@ -101,8 +101,8 @@ export function Billing() {
       </div>
 
       <h2 className="px-4 pt-8 pb-3 text-xl font-semibold lg:px-8">{t("sub.bills")}</h2>
-      {invoices.length === 0 ? <p className="border-y border-line bg-sheet px-4 py-5 text-ink-2 lg:px-8">{t("sub.no_bills")}</p> : (
-        <ul className="divide-y divide-line border-y border-line bg-sheet">
+      {invoices.length === 0 ? <p className="panel px-4 py-5 text-ink-2 lg:px-8">{t("sub.no_bills")}</p> : (
+        <ul className="divide-y divide-line panel">
           {invoices.map((bill) => {
             const offer = plans.find((p) => p.id === bill.plan);
             return (

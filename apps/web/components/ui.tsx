@@ -121,8 +121,8 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
   }, []);
   return (
     <dialog ref={ref} aria-labelledby={titleId} onCancel={(e) => { e.preventDefault(); onClose(); }}
-      className="sheet m-auto max-h-(--sheet) w-full max-w-lg overflow-y-auto overscroll-contain rounded-lg bg-sheet p-0 max-sm:mb-(--keyboard) max-sm:max-w-none max-sm:rounded-b-none">
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-sheet py-2 pr-2 pl-5">
+      className="sheet m-auto max-h-(--sheet) w-full max-w-lg overflow-y-auto overscroll-contain rounded-lg p-0 max-sm:mb-(--keyboard) max-sm:max-w-none max-sm:rounded-b-none">
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-(--sheet-floor) py-2 pr-2 pl-5">
         <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
         <Button look="quiet" className="shrink-0 whitespace-nowrap" onClick={onClose}>{t("common.close")}</Button>
       </div>
@@ -151,7 +151,7 @@ export function useFieldError(error: unknown) {
 export function LoadError({ error, retry }: { error: unknown; retry: () => void }) {
   const { errorText, t } = useI18n();
   return (
-    <div role="alert" className="border-y border-line bg-sheet px-5 py-10">
+    <div role="alert" className="panel px-5 py-10">
       <p className="mb-4 text-lg font-medium">{errorText(error)}</p>
       <div className="flex flex-wrap gap-2">
         <Button onClick={retry}>{t("common.retry")}</Button>
@@ -163,7 +163,7 @@ export function LoadError({ error, retry }: { error: unknown; retry: () => void 
 
 export function Loading({ rows = 6 }: { rows?: number }) {
   return (
-    <div aria-busy="true" className="divide-y divide-line border-y border-line bg-sheet">
+    <div aria-busy="true" className="divide-y divide-line panel">
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex items-center justify-between px-5 py-5">
           <span className="h-3.5 rounded-sm bg-sunk" style={{ width: `${34 - (i % 3) * 7}%` }} />
@@ -176,7 +176,7 @@ export function Loading({ rows = 6 }: { rows?: number }) {
 
 export function Empty({ title, hint, children }: { title: string; hint: string; children?: ReactNode }) {
   return (
-    <div className="border-y border-line bg-sheet px-5 py-12">
+    <div className="panel px-5 py-12">
       <h2 className="text-xl font-semibold">{title}</h2>
       <p className="mt-1 mb-5 max-w-prose text-ink-2">{hint}</p>
       {children}
@@ -197,7 +197,7 @@ export function PageHead({ title, children }: { title: string; children?: ReactN
   }
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 px-4 pt-5 pb-4 lg:px-8 lg:pt-7">
-      <h1 className="text-2xl font-bold">{title}</h1>
+      <h1 className="text-3xl leading-tight font-extrabold">{title}</h1>
       {children}
     </header>
   );

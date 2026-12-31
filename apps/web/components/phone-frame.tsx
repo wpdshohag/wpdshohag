@@ -22,7 +22,7 @@ export function BackButton() {
     if (trail.length > 1) router.back(); else router.replace(parentOf(path));
   };
   return (
-    <button type="button" aria-label={t("common.back")} onClick={back} className="-ml-3 grid size-11 shrink-0 place-items-center rounded-md text-ink">
+    <button type="button" aria-label={t("common.back")} onClick={back} className="-ml-1 grid size-11 shrink-0 place-items-center rounded-md text-ink">
       <ChevronLeft size={26} strokeWidth={2} aria-hidden />
     </button>
   );

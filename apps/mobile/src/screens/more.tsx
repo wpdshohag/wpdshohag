@@ -56,7 +56,7 @@ export function MoreScreen() {
         </View>
         <ChevronRight size={20} color={c.ink3} />
       </Pressable>
-      {newer && <View style={{ marginHorizontal: 16, marginBottom: 16, padding: 18, gap: 12, borderRadius: 26, backgroundColor: c.hero }}><Txt size="large" w="semibold" style={{ color: c.onHero }}>{o("update.ready")}</Txt><Button large look="primary" label={o("update.get")} onPress={() => open(newer.url)} /></View>}
+      {newer && <Group style={{ marginBottom: 14, padding: 16, gap: 12 }}><Txt size="large" w="semibold">{o("update.ready")}</Txt><Button large look="primary" label={o("update.get")} onPress={() => open(newer.url)} /></Group>}
       <Group>
         {can("sell") && item(t("nav.sales"), ReceiptText, () => go.navigate("Sales"))}
         {can("sell") && item(t("offline.title"), CloudUpload, () => go.navigate("Waiting"), { note: waiting ? count(waiting) : undefined })}

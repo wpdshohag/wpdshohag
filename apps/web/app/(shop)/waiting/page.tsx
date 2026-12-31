@@ -40,7 +40,7 @@ export default function WaitingPage() {
       {!online && waiting && <p className="px-4 pb-4 font-medium text-amber lg:px-8">{t("offline.banner.plain")}</p>}
       {others > 0 && <p className="px-4 pb-4 font-medium text-amber lg:px-8">{t("offline.others", { count: others })}</p>}
       {mine.length === 0 ? <Empty title={t("offline.empty")} hint={t("offline.empty.hint")} /> : (
-        <ul className="divide-y divide-line border-y border-line bg-sheet">
+        <ul className="divide-y divide-line panel">
           {[...mine].reverse().map((sale) => (
             <li key={sale.id} className="px-4 py-3 lg:px-8">
               <div className="flex items-center gap-4">

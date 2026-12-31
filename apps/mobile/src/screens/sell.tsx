@@ -8,15 +8,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Product } from "@web/api";
 import { compareQuantity, fromPaisa, isZero, paisa, parseNumber } from "@web/money";
 import { addProduct, amountOf, sums, typedProduct } from "../cart";
+import { useEdges } from "../glass";
 import { useI18n } from "../i18n";
 import { useGo } from "../nav";
 import { ScanButton } from "../scanner";
 import { newClientId, useQueue, useSession } from "../session";
 import { Sheet } from "../sheet";
-import { useTheme } from "../theme";
+import { radius, useTheme } from "../theme";
 import { useTill } from "../till-cart";
 import { tillCategories, tillProducts } from "../till";
-import { Button, Choice, Empty, ErrorNote, Field, Group, LoadError, Loading, NumberField, Row, SearchBox, Txt, useSettled, useToast } from "../ui";
+import { Button, Choice, Empty, ErrorNote, Field, Group, LoadError, Loading, NumberField, Row, SearchBox, Txt, usePanel, useSettled, useToast } from "../ui";
 
 export const cleanSerial = (text: string) => text.replace(/\s+/g, "").toUpperCase();
 /** A name typed in full also finds one product. Only a code that is part of no name is a serial number. */
@@ -43,6 +44,8 @@ export function SellScreen() {
   const go = useGo();
   const toast = useToast();
   const insets = useSafeAreaInsets();
+  const { bottom } = useEdges();
+  const panel = usePanel();
   const { width } = useWindowDimensions();
   const columns = Math.max(2, Math.floor(width / 190));
   const [search, setSearch] = useState("");
@@ -80,17 +83,17 @@ export function SellScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top }}>
+    <View style={{ flex: 1, paddingTop: insets.top }}>
       <View style={{ paddingTop: 12, gap: 12, paddingBottom: 12 }}>
-        <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16 }}>
+        <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 12 }}>
           <SearchBox value={search} onChange={setSearch} onSubmit={() => void submit()} placeholder={t("pos.search")} style={{ flex: 1 }} />
           <ScanButton stay message={scanned} onCode={(code) => void pickCode(code)} />
-          <Pressable accessibilityRole="button" accessibilityLabel={t("pos.amount")} android_ripple={{ color: c.ripple }} onPress={() => setTyping(true)} style={{ width: 54, height: 54, borderRadius: 16, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.sheet }}><Txt size="figure" w="semibold">৳</Txt></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("pos.amount")} android_ripple={{ color: c.ripple }} onPress={() => setTyping(true)} style={{ width: 54, height: 54, borderRadius: radius.md, borderWidth: 1.5, borderColor: c.lineStrong, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.sheet }}><Txt size="figure" w="semibold">৳</Txt></Pressable>
         </View>
         {!!categories.data?.length && <Choice slide value={category} onChange={setCategory} options={[{ value: "", label: t("common.all") }, ...categories.data.map((k) => ({ value: k.id, label: k.name }))]} />}
       </View>
       {products.error ? <LoadError error={products.error} retry={() => products.refetch()} /> : !products.data ? <Loading /> : (
-        <FlatList key={columns} style={{ flex: 1 }} numColumns={columns} data={groups} keyExtractor={(group) => group[0].id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: 11, paddingBottom: cart.lines.length > 0 ? 110 : 34 }} initialNumToRender={12} windowSize={7}
+        <FlatList key={columns} style={{ flex: 1 }} numColumns={columns} data={groups} keyExtractor={(group) => group[0].id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: 7, paddingBottom: bottom + (cart.lines.length > 0 ? 64 : 0) }} initialNumToRender={12} windowSize={7}
           ListEmptyComponent={products.data.meta.total === 0 && !query && !category
             ? <Empty title={t("pos.no_products")} hint={t("pos.no_products.hint")}>{can("manage_products") && <Button look="primary" label={t("product.add")} onPress={() => go.navigate("ProductForm")} />}</Empty>
             : <Empty title={t("common.nothing")} hint={t("common.nothing.hint")} />}
@@ -104,9 +107,9 @@ export function SellScreen() {
             const low = !isZero(product.min_stock) && compareQuantity(product.stock, product.min_stock) <= 0;
             return (
               <View style={{ width: `${100 / columns}%`, padding: 5 }}>
-              <View style={{ flex: 1, borderRadius: 20, overflow: "hidden", backgroundColor: c.sheet }}>
+              <View style={[panel, { flex: 1, borderRadius: 16, overflow: "hidden" }, badge !== null && { backgroundColor: c.brandSoft, borderColor: c.brandSoft }]}>
               <Pressable accessibilityRole="button" android_ripple={{ color: c.ripple }} onPress={() => (group.length > 1 ? setSizes(product) : pick(product))}
-                style={{ flex: 1, minHeight: 124, padding: 14, justifyContent: "space-between", gap: 8, borderRadius: 20, borderWidth: 2, borderColor: badge ? c.brand : "transparent" }}>
+                style={{ flex: 1, minHeight: 118, padding: 13, justifyContent: "space-between", gap: 8 }}>
                 <View>
                   <Txt w="semibold" numberOfLines={2}>{group.length > 1 ? product.base_name : product.name}</Txt>
                   {group.length > 1 ? <Txt size="small" tone="ink3" numberOfLines={1}>{bySize(group).map((p) => p.label).filter(Boolean).join(", ")}</Txt>
@@ -114,8 +117,8 @@ export function SellScreen() {
                 </View>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <Txt num size={prices[0] === prices.at(-1) ? "title" : "large"} w="bold" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1 }}>{money(fromPaisa(prices[0]))}{prices[0] !== prices.at(-1) && `–${money(fromPaisa(prices.at(-1)!))}`}</Txt>
-                  {badge ? <View style={{ minWidth: 36, height: 36, borderRadius: 18, paddingHorizontal: 9, backgroundColor: c.brand, alignItems: "center", justifyContent: "center" }}><Txt num w="bold" tone="onBrand">{badge}</Txt></View>
-                    : <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.brandSoft, alignItems: "center", justifyContent: "center" }}><Plus size={20} color={c.brandInk} /></View>}
+                  {badge ? <View style={{ minWidth: 34, height: 34, borderRadius: 10, paddingHorizontal: 8, backgroundColor: c.brand, alignItems: "center", justifyContent: "center" }}><Txt num w="bold" tone="onBrand">{badge}</Txt></View>
+                    : <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.brandSoft, alignItems: "center", justifyContent: "center" }}><Plus size={20} color={c.brandInk} /></View>}
                 </View>
               </Pressable>
               </View>
@@ -124,13 +127,13 @@ export function SellScreen() {
           }} />
       )}
       {cart.lines.length > 0 && (
-        <View style={{ position: "absolute", left: 16, right: 16, bottom: 34, borderRadius: 22, overflow: "hidden", backgroundColor: c.hero, elevation: 10 }}>
-          <Pressable accessibilityRole="button" testID="open-bill" android_ripple={{ color: "#ffffff22" }} onPress={() => go.navigate("Bill")} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 66, paddingLeft: 20, paddingRight: 10 }}>
+        <View style={{ position: "absolute", left: 12, right: 12, bottom: bottom - 10, borderRadius: radius.lg, backgroundColor: c.brand, boxShadow: "0 12px 24px -10px rgba(168,64,0,0.7)" }}>
+          <Pressable accessibilityRole="button" testID="open-bill" android_ripple={{ color: "#17191c22" }} onPress={() => go.navigate("Bill")} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingLeft: 18, paddingRight: 18, borderRadius: radius.lg, overflow: "hidden" }}>
             <View style={{ flex: 1 }}>
-              <Txt num size="title" w="bold" style={{ color: c.onHero, lineHeight: 27 }}>{money(fromPaisa(total < 0n ? 0n : total))}</Txt>
-              <Txt size="small" style={{ color: c.onHero2 }}>{t("pos.items", { count: cart.lines.length })}</Txt>
+              <Txt num size="title" w="bold" tone="onBrand" style={{ lineHeight: 27 }}>{money(fromPaisa(total < 0n ? 0n : total))}</Txt>
+              <Txt size="small" tone="onBrand">{t("pos.items", { count: cart.lines.length })}</Txt>
             </View>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 48, borderRadius: 16, paddingHorizontal: 18, backgroundColor: c.brand }}><Txt w="bold" tone="onBrand">{o("bill.open")}</Txt><ArrowRight size={18} color={c.onBrand} /></View>
+            <Txt size="large" w="bold" tone="onBrand">{o("bill.open")}</Txt><ArrowRight size={20} color={c.onBrand} />
           </Pressable>
         </View>
       )}

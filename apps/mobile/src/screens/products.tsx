@@ -8,13 +8,14 @@ import type { Page as Rows, Product } from "@web/api";
 import { compareQuantity, isZero, parseNumber, trimQuantity } from "@web/money";
 import type { StringKey } from "@web/strings";
 import { api } from "../api";
+import { useEdges } from "../glass";
 import { useI18n } from "../i18n";
 import { useList } from "../list";
 import { useGo, type Props, type Tabs } from "../nav";
 import { ScanButton } from "../scanner";
 import { useSave, useSession } from "../session";
-import { useTheme } from "../theme";
-import { Avatar, Button, Choice, Empty, ErrorNote, Field, Group, Heading, IconButton, Line, LoadError, Loading, NumberField, Page, Row, SearchBox, Tag, Txt, useFieldError, useSettled, useToast } from "../ui";
+import { radius, useTheme } from "../theme";
+import { Avatar, Button, Choice, Empty, ErrorNote, Field, Group, Heading, IconButton, Line, LoadError, Loading, NumberField, Page, Row, SearchBox, Tag, Txt, useFieldError, usePanel, useSettled, useToast } from "../ui";
 
 const UNITS = ["pc", "kg", "g", "litre", "metre", "packet", "dozen", "box", "sack"];
 type Filter = "" | "low" | "inactive";
@@ -25,6 +26,7 @@ export function ProductsScreen({ route, navigation }: BottomTabScreenProps<Tabs,
   const { can } = useSession();
   const go = useGo();
   const insets = useSafeAreaInsets();
+  const { bottom } = useEdges();
   const [search, setSearch] = useState("");
   const [stopped, setStopped] = useState(false);
   const query = useSettled(search);
@@ -32,12 +34,12 @@ export function ProductsScreen({ route, navigation }: BottomTabScreenProps<Tabs,
   const { query: list, rows, meta, more, pulled, pull } = useList<Product>(["products", "list"], "products", { search: query, filter });
   const blank = meta?.total === 0 && !query && !filter;
   return (
-    <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top }}>
-      <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 16, paddingTop: 14 }}>
+    <View style={{ flex: 1, paddingTop: insets.top }}>
+      <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 12, paddingTop: 12 }}>
         <Txt accessibilityRole="header" size="figure" w="bold" style={{ flex: 1 }}>{t("nav.products")}</Txt>
-        {can("manage_products") && <IconButton label={t("product.add")} onPress={() => go.navigate("ProductForm")} style={{ width: 54, height: 54, borderRadius: 18, backgroundColor: c.brand }}><Plus size={26} color={c.onBrand} /></IconButton>}
+        {can("manage_products") && <IconButton label={t("product.add")} onPress={() => go.navigate("ProductForm")} style={{ width: 50, height: 50, borderRadius: radius.md, backgroundColor: c.brand }}><Plus size={26} color={c.onBrand} /></IconButton>}
       </View>
-      <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingVertical: 12 }}>
+      <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 12, paddingVertical: 12 }}>
         <SearchBox value={search} onChange={setSearch} placeholder={t("product.search")} style={{ flex: 1 }} />
         <ScanButton onCode={setSearch} />
       </View>
@@ -46,7 +48,7 @@ export function ProductsScreen({ route, navigation }: BottomTabScreenProps<Tabs,
           options={[{ value: "", label: t("common.all") }, { value: "low", label: t("product.low") }, { value: "inactive", label: t("product.inactive") }]} />
       </View>
       {list.error && !list.data ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : (
-        <FlatList style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }} data={rows} keyExtractor={(product) => product.id} onEndReached={more} onEndReachedThreshold={0.6} keyboardShouldPersistTaps="handled"
+        <FlatList style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: bottom }} data={rows} keyExtractor={(product) => product.id} onEndReached={more} onEndReachedThreshold={0.6} keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={pulled} onRefresh={() => void pull()} colors={[c.brand]} progressBackgroundColor={c.sheet} />}
           ListEmptyComponent={blank ? <Empty title={t("product.empty")} hint={t("product.empty.hint")}>{can("manage_products") && <Button look="primary" label={t("product.add")} onPress={() => go.navigate("ProductForm")} />}</Empty> : <Empty title={t("common.nothing")} hint={t("common.nothing.hint")} />}
           ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={c.brand} style={{ padding: 16 }} /> : undefined}
@@ -90,11 +92,11 @@ export function ProductScreen({ route, navigation }: Props<"Product">) {
     [t("product.barcode"), product.barcode],
     [t("warranty.label"), product.warranty_months && t("warranty.length", { count: product.warranty_months })],
   ] as const).flatMap(([label, value]) => (value ? [[label, value] as const] : []));
-  const panel = { flex: 1, borderRadius: 20, padding: 16, backgroundColor: c.sheet } as const;
+  const panel = [usePanel(), { flex: 1, padding: 16 }];
   return (
     <Page refresh={{ busy: false, run: () => { void view.refetch(); void history.refetch(); } }}>
-      <View style={{ padding: 16, gap: 14 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}><Avatar name={product.name} size={56} /><Txt accessibilityRole="header" size="title" w="bold" style={{ flex: 1 }}>{product.name}</Txt></View>
+      <View style={{ paddingHorizontal: 12, paddingTop: 6, paddingBottom: 14, gap: 14 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 4 }}><Avatar name={product.name} size={56} /><Txt accessibilityRole="header" size="title" w="bold" style={{ flex: 1 }}>{product.name}</Txt></View>
         <View style={{ flexDirection: "row", gap: 10 }}>
           <View style={panel}><Txt tone="ink2">{t("product.stock")}</Txt><Txt num size="figure" w="bold" tone={compareQuantity(product.stock, "0") <= 0 ? "khata" : "ink"}>{quantity(product.stock)} {unit(product.unit)}</Txt></View>
           <View style={panel}><Txt tone="ink2">{t("product.sale_price")}</Txt><Txt num size="figure" w="bold">{money(product.sale_price)}</Txt></View>

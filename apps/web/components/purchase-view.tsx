@@ -43,7 +43,7 @@ export function PurchaseView() {
         {p.supplier ? <Link className="font-medium text-brand-ink underline underline-offset-4" href={`/suppliers/view?id=${p.supplier.id}`}>{p.supplier.name}</Link> : t("purchase.supplier.none")}
         <span className="num text-ink-2">, {day(p.occurred_at)}{p.reference && `, ${p.reference}`}{p.vat_invoice_number && `, ${t("mushak.supplier_invoice")} ${p.vat_invoice_number}${p.vat_invoice_date ? ` (${day(p.vat_invoice_date)})` : ""}`}</span>
       </p>
-      <ul className="divide-y divide-line border-y border-line bg-sheet">
+      <ul className="divide-y divide-line panel">
         {p.items.map((item) => (
           <li key={item.id} className="flex items-baseline justify-between gap-4 px-4 py-3 lg:px-8">
             <span><span className="block font-medium">{item.name}</span><span className="num text-ink-2">{quantity(item.quantity)} {unit(item.unit)} × {money(item.unit_cost)}</span>
@@ -65,7 +65,7 @@ export function PurchaseView() {
         {!isZero(p.due) && total(t("receipt.due"), p.due)}
       </dl>
       {p.returns.length > 0 && (
-        <ul className="divide-y divide-line border-y border-line bg-sheet">
+        <ul className="divide-y divide-line panel">
           {p.returns.map((back) => (
             <li key={back.id} className="flex items-baseline justify-between gap-4 px-4 py-3 lg:px-8">
               <span><span className="block font-medium">{t("back.row", { number: back.number })}</span><span className="text-sm text-ink-2">{[day(back.occurred_at), back.reason, !isZero(back.credited) && t("back.credited", { amount: money(back.credited) }), !isZero(back.refunded) && t("back.refunded", { amount: money(back.refunded) })].filter(Boolean).join(", ")}</span></span>

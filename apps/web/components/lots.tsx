@@ -110,7 +110,7 @@ export function ExpiringGoods() {
         <Choice hideLabel label={t("common.show")} value={days} onChange={(v) => { setDays(v); setPage(1); }} options={[{ value: "0", label: t("expiry.today") }, { value: "30", label: t("expiry.days", { count: 30 }) }, { value: "90", label: t("expiry.days", { count: 90 }) }]} />
       </div>
       {list.error ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : list.data.data.length === 0 ? <Empty title={t("expiry.empty")} hint={t("expiry.empty.hint")} /> : (
-        <ul className="divide-y divide-line border-y border-line bg-sheet">
+        <ul className="divide-y divide-line panel">
           {list.data.data.map((lot) => {
             const expired = lot.expires_on < list.data.meta.today;
             return (

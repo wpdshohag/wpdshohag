@@ -57,7 +57,7 @@ export function Products() {
               options={[{ value: "all", label: t("common.all") }, { value: "low", label: t("product.low") }, { value: "inactive", label: t("product.inactive") }]} />
           </div>
           {list.data.data.length === 0 ? <Empty title={t("common.nothing")} hint={t("common.nothing.hint")} /> : (
-            <div className="border-y border-line bg-sheet">
+            <div className="panel">
               <table className="w-full">
                 <thead className="border-b border-line text-left text-sm text-ink-2 max-sm:sr-only">
                   <tr>

@@ -18,7 +18,7 @@ export function CareList({ shops, pick }: { shops: AdminShop[]; pick?: (shop: Ad
     trial_ending: w(`${day(date)} ট্রায়াল শেষ হবে`, `Trial ends ${day(date)}`), quiet: w(`${day(date)}-এর পর আর ঢোকেনি`, `Not opened since ${day(date)}`),
   })[reason];
   return (
-    <ul className="divide-y divide-line border-y border-line bg-sheet">
+    <ul className="divide-y divide-line panel">
       {shops.map((shop) => shop.care && (
         <li key={shop.id} className="flex items-center gap-x-4 px-4 py-2 hover:bg-sunk lg:px-8">
           {pick?.(shop)}

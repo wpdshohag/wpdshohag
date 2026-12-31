@@ -86,7 +86,7 @@ function Return({ range, label }: { range: Range; label: string }) {
         <p><span className="block text-ink-2">{t(r.payable.startsWith("-") ? "mushak.left_over" : "mushak.payable")}, {label}</span><strong className={clsx("num text-4xl leading-tight font-bold", r.payable.startsWith("-") ? "text-green" : !isZero(r.payable) && "text-khata")}>{money(r.payable.replace("-", ""))}</strong></p>
         <Button className="no-print" onClick={() => window.print()}>{t("receipt.print")}</Button>
       </div>
-      <table className="khata-rule w-full border-y border-line bg-sheet [--rule-x:4rem] lg:[--rule-x:6rem]">
+      <table className="khata-rule w-full panel [--rule-x:4rem] lg:[--rule-x:6rem]">
         <caption className="sr-only">{t("mushak.return")}</caption>
         <thead className="text-sm text-ink-2"><tr className="border-b border-line"><th className="py-2 pl-4 text-left font-medium lg:pl-8">{t("mushak.note")}</th><th className="py-2 pl-4 text-left font-medium">{t("mushak.what")}</th><th className="py-2 pl-3 text-right font-medium max-sm:hidden">{t("mushak.value")}</th><th className="py-2 pr-4 pl-3 text-right font-medium lg:pr-8">{t("vat.title")}</th></tr></thead>
         <tbody>
@@ -130,7 +130,7 @@ function RegisterList({ range }: { range: Range }) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4 px-4 pb-4 lg:px-8"><p className="max-w-prose text-ink-2">{t("mushak.register.lead")}</p><div className="w-full sm:w-72"><SearchBox value={search} onChange={setSearch} placeholder={t("mushak.register.find")} /></div></div>
-      <ul className="divide-y divide-line border-y border-line bg-sheet">
+      <ul className="divide-y divide-line panel">
         {rows.length === 0 && <li className="px-4 py-8 text-ink-2 lg:px-8">{t("common.nothing")}</li>}
         {rows.map((p) => (
           <li key={p.id}><Link href={`/vat?form=register&product=${p.id}`} className="flex min-h-14 flex-wrap items-center justify-between gap-x-6 px-4 py-2 hover:bg-sunk lg:px-8">

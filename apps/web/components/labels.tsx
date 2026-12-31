@@ -60,7 +60,7 @@ export function Labels() {
               )}
             </div>
             <ErrorNote error={found.error ?? given.error ?? make.error} />
-            <ul className="divide-y divide-line border-y border-line bg-sheet">
+            <ul className="divide-y divide-line panel">
               {rows.length === 0 && <li className="px-4 py-10 text-ink-2 lg:px-8">{t("label.empty")}</li>}
               {rows.map((row) => {
                 const { product } = row;

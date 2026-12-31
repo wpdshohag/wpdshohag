@@ -54,7 +54,7 @@ export function NoticeBell() {
         {unseen > 0 && <span aria-hidden className="num absolute top-1 right-1 min-w-4.5 rounded-sm bg-brand px-1 text-center text-xs leading-4.5 font-semibold text-on-brand">{count(unseen)}</span>}
       </button>
       {open && (
-        <div role="dialog" aria-label={t("nav.notices")} className="absolute inset-x-0 top-full flex max-h-[70dvh] flex-col overflow-hidden border-y border-line-strong bg-sheet shadow-lg sm:left-auto sm:mt-1 sm:w-96 sm:rounded-md sm:border">
+        <div role="dialog" aria-label={t("nav.notices")} className="absolute inset-x-0 top-full flex max-h-[70dvh] flex-col overflow-hidden mt-2 rounded-md border border-line bg-sheet shadow-lg sm:left-auto sm:w-96">
           <NoticeList onLeave={() => setOpen(false)} />
         </div>
       )}

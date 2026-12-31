@@ -67,7 +67,7 @@ function Sales() {
             byDay(list.data.data).map(({ date, rows }) => (
               <section key={date} className="pb-5">
                 <h2 className="px-4 pb-1.5 font-medium text-ink-2 lg:px-8">{longDay(date)}</h2>
-                <ul className="divide-y divide-line border-y border-line bg-sheet">
+                <ul className="divide-y divide-line panel">
                   {rows.map((sale) => (
                     <li key={sale.id}>
                       <Link href={`/sales/view?id=${sale.id}`} className="flex min-h-16 items-center gap-4 px-4 py-2 hover:bg-sunk lg:px-8">

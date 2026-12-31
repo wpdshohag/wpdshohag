@@ -75,7 +75,7 @@ function DaySheet() {
       {save.error && <div className="px-4 pb-4 lg:px-8"><ErrorNote error={save.error} /></div>}
       {!list.data ? <Loading /> : people.length === 0 ? <NoPeople /> : (
         <>
-          <ul className="divide-y divide-line border-y border-line bg-sheet">
+          <ul className="divide-y divide-line panel">
             {people.map((person) => (
               <li key={person.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:px-8">
                 <span className="min-w-40 flex-1"><span className="block text-lg leading-snug font-medium">{person.name}</span>{person.job && <span className="block text-sm text-ink-2">{person.job}</span>}</span>

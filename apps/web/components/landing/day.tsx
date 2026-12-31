@@ -51,7 +51,7 @@ export function Day({ c }: { c: Copy["day"] }) {
 }
 
 const Sheet = ({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) => (
-  <div className="border border-line-strong bg-sheet">
+  <div className="panel mx-0!">
     <div className="flex min-h-12 items-center justify-between gap-3 border-b border-line-strong px-5"><p className="font-semibold">{title}</p>{aside}</div>
     {children}
   </div>
@@ -145,7 +145,7 @@ function Ask({ c }: { c: Copy["day"]["ask"] }) {
             className={clsx("min-h-11 rounded-md border px-4 text-left font-medium", picked === index ? "border-ink bg-ink text-page" : "border-line-strong bg-sheet hover:border-ink")}>{item.q}</button>
         ))}
       </div>
-      <div aria-live="polite" className="mt-4 min-h-54"><div className="border border-line-strong bg-sheet">
+      <div aria-live="polite" className="mt-4 min-h-54"><div className="panel mx-0!">
         {c.items[picked].rows.map(([label, amount], index, all) => <Line key={label} label={label} value={money(amount)} className={clsx(picked === 0 && index === all.length - 1 && "bg-green-soft text-xl font-bold text-green-deep")} />)}
       </div></div>
     </div>

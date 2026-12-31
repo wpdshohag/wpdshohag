@@ -10,7 +10,7 @@ import { api } from "../api";
 import { useI18n } from "../i18n";
 import type { Props } from "../nav";
 import { ScanButton } from "../scanner";
-import { fonts, useTheme } from "../theme";
+import { fonts, radius, useTheme } from "../theme";
 import { useTill } from "../till-cart";
 import { Avatar, Button, Group, IconButton, Input, Page, Txt } from "../ui";
 import { cleanSerial } from "./sell";
@@ -29,7 +29,7 @@ export function BillScreen({ navigation }: Props<"Bill">) {
       <>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           <Txt tone="ink2">{t("pos.discount")}</Txt>
-          <Input accessibilityLabel={t("pos.discount")} testID="discount" keyboardType="decimal-pad" selectTextOnFocus placeholder="0" value={cart.discount} onChange={(discount) => change({ discount })} bad={badDiscount} style={{ width: 120, minHeight: 46, textAlign: "right", backgroundColor: c.sunk }} />
+          <Input accessibilityLabel={t("pos.discount")} testID="discount" keyboardType="decimal-pad" selectTextOnFocus placeholder="0" value={cart.discount} onChange={(discount) => change({ discount })} bad={badDiscount} style={{ width: 120, minHeight: 46, textAlign: "right" }} />
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <Txt size="large" w="semibold">{t("pos.payable")}</Txt>
@@ -53,11 +53,11 @@ export function BillScreen({ navigation }: Props<"Bill">) {
                 <IconButton label={`${t("pos.remove")}: ${product.name}`} onPress={() => change((now) => ({ lines: now.lines.filter((l) => l.product.id !== product.id) }))} style={{ marginRight: -12 }}><X size={18} color={c.ink3} /></IconButton>
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 2, borderColor: bad ? c.khata : c.sunk, borderRadius: 16, backgroundColor: c.sunk }}>
+                <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1.5, borderColor: bad ? c.khata : c.sunk, borderRadius: radius.md, backgroundColor: c.sunk }}>
                   <IconButton label={`${t("pos.minus")}: ${product.name}`} onPress={() => change((now) => ({ lines: step(now.lines, product.id, -1) }))}><Minus size={18} color={c.ink} /></IconButton>
                   <Input accessibilityLabel={`${t("pos.quantity")}: ${product.name}`} keyboardType="decimal-pad" selectTextOnFocus value={line.quantity}
                     onChange={(quantity) => change((now) => ({ lines: now.lines.map((l) => (l.product.id === product.id ? { ...l, quantity } : l)) }))}
-                    style={{ width: 70, minHeight: 42, paddingHorizontal: 4, paddingVertical: 4, textAlign: "center", borderWidth: 0, borderRadius: 12, fontFamily: fonts.semibold }} />
+                    style={{ width: 70, minHeight: 42, paddingHorizontal: 4, paddingVertical: 4, textAlign: "center", borderWidth: 0, borderRadius: 10, fontFamily: fonts.semibold }} />
                   <IconButton label={`${t("pos.plus")}: ${product.name}`} onPress={() => change((now) => ({ lines: step(now.lines, product.id, 1) }))}><Plus size={18} color={c.ink} /></IconButton>
                 </View>
                 <Txt num right size="title" w="bold">{money(fromPaisa(lineTotal(product.sale_price, amountOf(line))))}</Txt>
@@ -86,7 +86,7 @@ function Serials({ line, onChange }: { line: CartLine; onChange: (serials: strin
   };
   const needed = Number(amountOf(line));
   const free = value.length < needed ? (known.data ?? []).filter((serial) => !value.includes(serial)).slice(0, 12) : [];
-  const chip = { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1 } as const;
+  const chip = { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1 } as const;
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: "row", gap: 8 }}>

@@ -27,7 +27,7 @@ export default function SupportPage() {
         </div>
       </PageHead>
       {!list.data ? <Loading rows={3} /> : list.data.data.length === 0 ? <Empty title={t("support.empty")} hint={t("support.lead")} /> : (
-        <ul className="divide-y divide-line border-y border-line bg-sheet">
+        <ul className="divide-y divide-line panel">
           {list.data.data.map((ticket) => (
             <li key={ticket.id}>
               <button type="button" className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left hover:bg-sunk lg:px-8" onClick={() => setOpen(ticket.id)}>

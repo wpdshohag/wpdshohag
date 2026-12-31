@@ -113,6 +113,14 @@ What staff do there is written to an append-only log. There is no two-factor sig
 - Search engines may list it only when `APP_ENV=production`. Set `NEXT_PUBLIC_SITE_URL` when building for the final domain.
 - The two pictures in `web/public/landing` are real screens of the example shop.
 
+## How it looks
+
+- **Frosted glass in daylight.** `glass` and `panel` in `web/app/globals.css`. Orange is for what can be pressed. An awning over every page was tried and taken away at the owner's wish; it stays in the logo only.
+- `glass` blurs what is behind it, so it is only for the few things with something behind them: the bars, the menu, the bill. A list or form of a page is a `panel`, which is only see-through and costs nothing to draw.
+- A device with 2 GB of memory or less, and anyone who asked for less transparency, gets the same shapes without the blur.
+- The people on the front page (`web/public/landing`) are made pictures, not customers. Only the screens in them are real: a screenshot of the example shop is set into each display. Retake them when the look of the shop pages changes.
+- Paper stays paper: receipts, invoices and labels are plain white in both themes and in print.
+
 ## Decisions that differ from the first plan
 
 - **Static export served by Laravel, on one hostname.** One server process and first-party session cookies. No token is stored in the browser.
