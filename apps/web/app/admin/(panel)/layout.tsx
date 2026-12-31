@@ -66,7 +66,7 @@ function Frame({ me, children }: { me: Admin; children: ReactNode }) {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)]">
-      <aside className="under-awning sticky top-0 z-10 hidden h-dvh p-3 pr-0 lg:block"><div className="glass flex h-full flex-col overflow-y-auto rounded-lg p-3">
+      <aside className="under-awning sticky top-0 z-10 hidden h-dvh p-3 pr-0 lg:block"><div className="glass menu-scroll flex h-full flex-col overflow-y-auto rounded-lg p-3">
         <div className="mb-5 flex items-center gap-2.5 px-2 pt-2"><Logo size={30} />{who}</div>
         <nav className="flex-1 space-y-0.5">{daily.map((item) => link(item))}<hr className="my-3 border-line" />{rare.map((item) => link(item))}</nav>
         <div className="border-t border-line pt-2">{account}</div>

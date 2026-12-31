@@ -124,9 +124,9 @@ function SetupSteps() {
   ];
   const next = steps.findIndex((step) => !step.done);
   return (
-    <section className="px-4 pb-6 lg:px-8">
-      <h2 className="mb-2 text-lg font-semibold">{t("home.start")}</h2>
-      <ol className="max-w-xl border-y border-line-strong">
+    <section className="panel mb-4 max-w-2xl px-4 pt-4 pb-1 lg:mb-6 lg:px-8">
+      <h2 className="mb-1 text-lg font-semibold">{t("home.start")}</h2>
+      <ol>
         {steps.map((step, index) => (
           <li key={step.href} className="border-b border-line last:border-0">
             {step.done

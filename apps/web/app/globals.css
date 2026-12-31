@@ -214,6 +214,9 @@ html[data-keyboard] .tabs { display: none; }
 }
 
 @layer components {
+  /* A scrollbar with a track would cut a hard edge into the glass. It shows as a thin line while the pointer is on the menu. */
+  .menu-scroll { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  .menu-scroll:hover, .menu-scroll:focus-within { scrollbar-color: var(--color-line-strong) transparent; }
   /* The awning behind the first bar of a column. It stays when the page scrolls, and the page passes under its edge. */
   .under-awning::before { content: ""; position: absolute; inset: 0 0 auto; z-index: -1; height: 4.625rem; pointer-events: none; @apply awning; --stripe: 28px; }
   .under-awning { isolation: isolate; }
