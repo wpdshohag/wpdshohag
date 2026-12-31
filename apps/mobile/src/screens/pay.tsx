@@ -10,18 +10,20 @@ import { fromPaisa, isZero, paisa, parseNumber } from "@web/money";
 import { localSale } from "@web/offline/local";
 import { api, ApiError, failedJustNow, isUnreachable } from "../api";
 import { saleBody, sums } from "../cart";
+import { BelowBar } from "../glass";
 import { useI18n } from "../i18n";
 import type { Props } from "../nav";
 import { useSave, useSession } from "../session";
-import { useTheme } from "../theme";
+import { radius, useTheme } from "../theme";
 import { useTill } from "../till-cart";
 import { enqueue, tillCopy, tillCustomers, tillSellers } from "../till";
-import { Avatar, Button, Choice, DayChoice, ErrorNote, Field, Footer, Group, IconTile, Line, Loading, NumberField, Note, Page, Row, SearchBox, Txt, useMethodOptions, useSettled } from "../ui";
+import { Avatar, Button, Choice, DayChoice, ErrorNote, Field, Footer, Group, IconTile, Line, Loading, NumberField, Note, Page, Row, SearchBox, Txt, useMethodOptions, usePanel, useSettled } from "../ui";
 import { FlatList } from "react-native";
 
 export function PayScreen({ navigation }: Props<"Pay">) {
   const { t, money } = useI18n();
   const { c } = useTheme();
+  const panel = usePanel();
   const { me, shop, place } = useSession();
   const { cart, change, clear } = useTill();
   const { customer } = cart;
@@ -95,8 +97,8 @@ export function PayScreen({ navigation }: Props<"Pay">) {
           label={t(due === 0n ? "pos.finish" : customer ? "pos.finish.due" : "pos.customer.pick")} onPress={() => (needsCustomer ? navigation.navigate("PickCustomer") : save.mutate())} />
       </>
     }>
-      <View style={{ alignItems: "center", borderRadius: 26, backgroundColor: c.hero, paddingVertical: 16 }}>
-        <Txt w="medium" style={{ color: c.onHero2 }}>{t("pos.payable")}</Txt><Txt num size="hero" w="bold" style={{ color: c.onHero }}>{money(fromPaisa(total))}</Txt>
+      <View style={[panel, { alignItems: "center", paddingVertical: 12 }]}>
+        <Txt w="medium" tone="ink2">{t("pos.payable")}</Txt><Txt num size="hero" w="bold">{money(fromPaisa(total))}</Txt>
       </View>
       <Choice label={t("method.label")} value={method} options={methods} onChange={(next) => { setMethod(next); if (next === "cash") setSplit(false); save.reset(); }} />
       <View style={{ gap: 10 }}>
@@ -113,7 +115,7 @@ export function PayScreen({ navigation }: Props<"Pay">) {
           <Field optional label={t("common.reference")} value={reference} onChange={setReference} maxLength={60} autoCapitalize="characters" autoCorrect={false} hint={method === "bank" ? undefined : t("pos.unverified")} />
         </>
       )}
-      <Row first last onPress={() => navigation.navigate("PickCustomer")} style={{ borderWidth: 2, borderRadius: 20, borderColor: needsCustomer ? c.khata : "transparent" }}>
+      <Row first last onPress={() => navigation.navigate("PickCustomer")} style={{ borderWidth: 1.5, borderRadius: radius.lg, borderColor: needsCustomer ? c.khata : c.panelEdge }}>
         {customer ? <Avatar name={customer.name} /> : <IconTile tone={needsCustomer ? "khata" : "neutral"}><UserRound size={21} color={needsCustomer ? c.khata : c.ink2} /></IconTile>}
         <View style={{ flex: 1 }}>
           <Txt w="medium" numberOfLines={1}>{customer?.name ?? t(needsCustomer ? "pos.customer.need" : "common.walkin")}</Txt>
@@ -132,6 +134,7 @@ export function DoneScreen({ navigation, route }: Props<"Done">) {
   const { t, money } = useI18n();
   const { sale } = route.params;
   const { c } = useTheme();
+  const panel = usePanel();
   const change = !isZero(sale.change);
   return (
     <Page padded footer={
@@ -144,7 +147,7 @@ export function DoneScreen({ navigation, route }: Props<"Done">) {
         <View style={{ width: 84, height: 84, borderRadius: 42, alignItems: "center", justifyContent: "center", backgroundColor: c.greenSoft }}><Check size={42} strokeWidth={2.6} color={c.green} /></View>
         <Txt accessibilityRole="header" size="figure" w="bold">{t("pos.done")}</Txt>
       </View>
-      {change && <View style={{ alignItems: "center", borderRadius: 26, backgroundColor: c.hero, paddingVertical: 18 }}><Txt size="large" w="medium" style={{ color: c.onHero2 }}>{t("pos.change")}</Txt><Txt num w="bold" style={{ fontSize: 60, lineHeight: 78, color: c.heroGreen }}>{money(sale.change)}</Txt></View>}
+      {change && <View style={[panel, { alignItems: "center", paddingVertical: 14, backgroundColor: c.greenSoft }]}><Txt size="large" w="medium">{t("pos.change")}</Txt><Txt num w="bold" style={{ fontSize: 60, lineHeight: 78, color: c.greenDeep }}>{money(sale.change)}</Txt></View>}
       {sale.id.startsWith("local:") && <Note>{t("offline.done")}</Note>}
       <Group style={{ marginHorizontal: 0 }}>
         <Line last={isZero(sale.due)} label={`${t("common.total")} (${sale.number})`} value={money(sale.total)} />
@@ -164,10 +167,10 @@ export function PickCustomerScreen({ navigation }: Props<"PickCustomer">) {
   const list = useQuery({ queryKey: ["customer", "pick", query], queryFn: () => tillCustomers(place, query), placeholderData: (previous) => previous });
   const name = search.trim() && !/[\d০-৯]/.test(search) ? search.trim() : "";
   return (
-    <View style={{ flex: 1, backgroundColor: c.page }}>
-      <SearchBox value={search} onChange={setSearch} placeholder={t("pos.customer.find")} style={{ marginHorizontal: 16, marginVertical: 12 }} />
+    <BelowBar>
+      <SearchBox value={search} onChange={setSearch} placeholder={t("pos.customer.find")} style={{ marginHorizontal: 12, marginBottom: 12 }} />
       <View style={{ paddingHorizontal: 16 }}><ErrorNote error={list.error} /></View>
-      <FlatList style={{ flex: 1 }} data={list.data?.data ?? []} keyExtractor={(party) => party.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
+      <FlatList style={{ flex: 1 }} data={list.data?.data ?? []} keyExtractor={(party) => party.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 24 }}
         ListHeaderComponent={<Row first last={!list.data?.data.length} onPress={() => { change({ customer: null }); navigation.goBack(); }}><IconTile><UserRound size={21} color={c.ink2} /></IconTile><Txt size="large" w="medium">{t("common.walkin")}</Txt></Row>}
         ListEmptyComponent={list.isPending ? <Loading /> : undefined}
         renderItem={({ item, index }) => (
@@ -178,6 +181,6 @@ export function PickCustomerScreen({ navigation }: Props<"PickCustomer">) {
           </Row>
         )} />
       {can("manage_customers") && <Footer><Button label={name ? t("pos.customer.new", { name }) : t("customer.add")} onPress={() => navigation.navigate("CustomerForm", { forBill: true, name })} /></Footer>}
-    </View>
+    </BelowBar>
   );
 }

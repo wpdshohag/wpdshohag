@@ -14,13 +14,14 @@ import { draftCustomer } from "@web/offline/local";
 import { normalizePhone } from "@web/phone";
 import type { StringKey } from "@web/strings";
 import { api, ApiError, isUnreachable } from "../api";
+import { useEdges } from "../glass";
 import { useI18n } from "../i18n";
 import { useList } from "../list";
 import { useGo, type Props, type Tabs } from "../nav";
 import { newClientId, useSave, useSession, useShopDetails } from "../session";
-import { useTheme } from "../theme";
+import { radius, useTheme } from "../theme";
 import { useTill } from "../till-cart";
-import { Avatar, Button, Choice, DayChoice, Empty, ErrorNote, Field, Heading, IconButton, IconTile, LoadError, Loading, Note, NumberField, Page, Row, SearchBox, Txt, useFieldError, useMethodOptions, useSettled, useToast } from "../ui";
+import { Avatar, Button, Choice, DayChoice, Empty, ErrorNote, Field, Heading, IconButton, IconTile, LoadError, Loading, Note, NumberField, Page, Row, SearchBox, Txt, useFieldError, useMethodOptions, usePanel, useSettled, useToast } from "../ui";
 
 const isPast = (date: string) => date <= dhakaDate();
 const owes = (party: Party) => !isZero(party.balance) && !party.balance.startsWith("-");
@@ -28,6 +29,8 @@ const owes = (party: Party) => !isZero(party.balance) && !party.balance.startsWi
 export function BakiScreen({ route, navigation }: BottomTabScreenProps<Tabs, "Baki">) {
   const { t, money, day } = useI18n();
   const { c } = useTheme();
+  const panel = usePanel();
+  const { bottom } = useEdges();
   const { can } = useSession();
   const go = useGo();
   const insets = useSafeAreaInsets();
@@ -39,21 +42,21 @@ export function BakiScreen({ route, navigation }: BottomTabScreenProps<Tabs, "Ba
   const { query: list, rows, meta, more, pulled, pull } = useList<Party, { total_due: string; due_count: number }>(["customer", "list"], "customers", { search: query, filter });
   const blank = meta?.total === 0 && !query && !filter;
   return (
-    <View style={{ flex: 1, backgroundColor: c.page, paddingTop: insets.top }}>
-      <View style={{ flexDirection: "row", alignItems: "center", marginHorizontal: 16, marginTop: 14, borderRadius: 26, backgroundColor: c.hero, paddingLeft: 20, paddingRight: 14, paddingVertical: 14 }}>
+    <View style={{ flex: 1, paddingTop: insets.top }}>
+      <View style={[panel, { flexDirection: "row", alignItems: "center", marginHorizontal: 12, marginTop: 12, paddingLeft: 18, paddingRight: 14, paddingVertical: 12 }]}>
         <View style={{ flex: 1 }}>
-          <Txt w="medium" style={{ color: c.onHero2 }}>{t("customer.total_due")}{meta && `, ${t("customer.due_count", { count: meta.due_count })}`}</Txt>
-          <Txt num size="total" w="bold" numberOfLines={1} adjustsFontSizeToFit style={{ color: c.heroRed }}>{meta ? money(meta.total_due) : " "}</Txt>
+          <Txt w="medium" tone="ink2">{t("customer.total_due")}{meta && `, ${t("customer.due_count", { count: meta.due_count })}`}</Txt>
+          <Txt num size="total" w="bold" numberOfLines={1} adjustsFontSizeToFit tone="khata">{meta ? money(meta.total_due) : " "}</Txt>
         </View>
-        {can("manage_customers") && <IconButton label={t("customer.add")} onPress={() => go.navigate("CustomerForm")} style={{ width: 54, height: 54, borderRadius: 18, backgroundColor: c.brand }}><UserPlus size={24} color={c.onBrand} /></IconButton>}
+        {can("manage_customers") && <IconButton label={t("customer.add")} onPress={() => go.navigate("CustomerForm")} style={{ width: 50, height: 50, borderRadius: radius.md, backgroundColor: c.brand }}><UserPlus size={24} color={c.onBrand} /></IconButton>}
       </View>
-      <SearchBox value={search} onChange={setSearch} placeholder={t("pos.customer.find")} style={{ marginHorizontal: 16, marginVertical: 12 }} />
+      <SearchBox value={search} onChange={setSearch} placeholder={t("pos.customer.find")} style={{ marginHorizontal: 12, marginVertical: 12 }} />
       <View style={{ paddingBottom: 12 }}>
         <Choice slide value={filter} onChange={(next) => { setDue(next === "due"); navigation.setParams({ filter: next === "promised" ? "promised" : undefined }); }}
           options={[{ value: "", label: t("common.all") }, { value: "due", label: t("customer.only_due") }, { value: "promised", label: t("customer.filter.promised") }]} />
       </View>
       {list.error && !list.data ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : (
-        <FlatList style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }} data={rows} keyExtractor={(party) => party.id} onEndReached={more} onEndReachedThreshold={0.6} keyboardShouldPersistTaps="handled"
+        <FlatList style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: bottom }} data={rows} keyExtractor={(party) => party.id} onEndReached={more} onEndReachedThreshold={0.6} keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={pulled} onRefresh={() => void pull()} colors={[c.brand]} progressBackgroundColor={c.sheet} />}
           ListEmptyComponent={blank ? <Empty title={t("customer.empty")} hint={t("customer.empty.hint")}>{can("manage_customers") && <Button look="primary" label={t("customer.add")} onPress={() => go.navigate("CustomerForm")} />}</Empty> : <Empty title={t("common.nothing")} hint={t("common.nothing.hint")} />}
           ListFooterComponent={list.isFetchingNextPage ? <ActivityIndicator color={c.brand} style={{ padding: 16 }} /> : undefined}
@@ -83,6 +86,8 @@ export function CustomerScreen({ route, navigation }: Props<"Customer">) {
   const { id } = route.params;
   const { t, o, money, day } = useI18n();
   const { c } = useTheme();
+  const panel = usePanel();
+  const { top, bottom } = useEdges();
   const { can } = useSession();
   const { query: view, rows, meta, more, pulled, pull } = useList<Entry, { party: Party }>(["customer", id], `customers/${id}`, {});
   const party = meta?.party;
@@ -98,17 +103,17 @@ export function CustomerScreen({ route, navigation }: Props<"Customer">) {
   const open = (phone: string) => void Linking.openURL(`tel:${phone}`).catch(() => {});
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.page }}>
-      <FlatList contentContainerStyle={{ paddingHorizontal: 16 }} data={rows} keyExtractor={(entry) => entry.id} onEndReached={more} onEndReachedThreshold={0.6} refreshControl={<RefreshControl refreshing={pulled} onRefresh={() => void pull()} colors={[c.brand]} progressBackgroundColor={c.sheet} />}
+    <View style={{ flex: 1 }}>
+      <FlatList contentContainerStyle={{ paddingHorizontal: 12, paddingTop: top, paddingBottom: bottom }} data={rows} keyExtractor={(entry) => entry.id} onEndReached={more} onEndReachedThreshold={0.6} refreshControl={<RefreshControl refreshing={pulled} onRefresh={() => void pull()} colors={[c.brand]} progressBackgroundColor={c.sheet} progressViewOffset={top} />}
         ListHeaderComponent={
           <>
-            <View style={{ borderRadius: 26, backgroundColor: c.hero, padding: 20, marginTop: 4, gap: 2 }}>
+            <View style={[panel, { padding: 18, gap: 2 }]}>
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <View style={{ flex: 1 }}>
-                  <Txt w="medium" style={{ color: c.onHero2 }}>{t(isZero(party.balance) ? "party.balance.clear" : advance ? "party.balance.advance" : "party.balance.due")}</Txt>
-                  <Txt num size="hero" w="bold" numberOfLines={1} adjustsFontSizeToFit style={{ color: isZero(party.balance) ? c.onHero : advance ? c.heroGreen : c.heroRed }}>{money(party.balance.replace("-", ""))}</Txt>
+                  <Txt w="medium" tone="ink2">{t(isZero(party.balance) ? "party.balance.clear" : advance ? "party.balance.advance" : "party.balance.due")}</Txt>
+                  <Txt num size="hero" w="bold" numberOfLines={1} adjustsFontSizeToFit tone={isZero(party.balance) ? "ink" : advance ? "green" : "khata"}>{money(party.balance.replace("-", ""))}</Txt>
                 </View>
-                {party.phone && <IconButton label={party.phone} onPress={() => open(party.phone!)} style={{ width: 52, height: 52, borderRadius: 18, backgroundColor: c.heroLine }}><Phone size={22} color={c.onHero} /></IconButton>}
+                {party.phone && <IconButton label={party.phone} onPress={() => open(party.phone!)} style={{ width: 50, height: 50, borderRadius: radius.md, backgroundColor: c.sunk }}><Phone size={22} color={c.ink} /></IconButton>}
               </View>
               {[
                 [party.phone, party.address].filter(Boolean).join(", "),
@@ -116,23 +121,19 @@ export function CustomerScreen({ route, navigation }: Props<"Customer">) {
                 party.last_reminded_at && t("customer.remind.last", { date: day(party.last_reminded_at) }),
                 party.credit_limit && `${t("customer.limit")}: ${money(party.credit_limit)}`,
                 party.note,
-              ].filter(Boolean).map((line) => <Txt num key={String(line)} style={{ color: c.onHero2 }}>{line}</Txt>)}
+              ].filter(Boolean).map((line) => <Txt num key={String(line)} tone="ink2">{line}</Txt>)}
               {can("collect_due") && (
                 <View style={{ flexDirection: "row", gap: 10, marginTop: 14 }}>
                   <Button large look="primary" testID="collect" label={t("customer.collect")} onPress={() => navigation.navigate("Collect", { party })} style={{ flex: 1.2 }} />
-                  {owes(party) && (
-                    <View style={{ flex: 1, borderRadius: 18, overflow: "hidden", backgroundColor: c.heroLine }}>
-                      <Pressable accessibilityRole="button" android_ripple={{ color: "#ffffff22" }} onPress={() => navigation.navigate("Remind", { party })} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Txt size="large" w="medium" style={{ color: c.onHero }}>{t("customer.remind")}</Txt></Pressable>
-                    </View>
-                  )}
+                  {owes(party) && <Button large label={t("customer.remind")} onPress={() => navigation.navigate("Remind", { party })} style={{ flex: 1 }} />}
                 </View>
               )}
             </View>
-            <View style={{ marginHorizontal: -16 }}><Heading>{t("party.ledger")}</Heading></View>
+            <View style={{ marginHorizontal: -12 }}><Heading>{t("party.ledger")}</Heading></View>
           </>
         }
         ListEmptyComponent={<Txt tone="ink2" style={{ paddingHorizontal: 4 }}>{t("party.balance.clear")}</Txt>}
-        ListFooterComponent={<View style={{ height: 40 }}>{view.isFetchingNextPage && <ActivityIndicator color={c.brand} />}</View>}
+        ListFooterComponent={<View>{view.isFetchingNextPage && <ActivityIndicator color={c.brand} />}</View>}
         renderItem={({ item: entry, index }) => {
           const paid = !isZero(entry.credit);
           return (

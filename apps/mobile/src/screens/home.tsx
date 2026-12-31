@@ -92,7 +92,7 @@ export function HomeScreen() {
       <View style={{ flexDirection: "row", paddingHorizontal: 10, paddingTop: 18 }}>
         {actions.map(({ label, Icon, open }, i) => (
           <Pressable key={label} accessibilityRole="button" onPress={open} android_ripple={{ color: c.ripple, borderless: true, radius: 52 }} style={{ flex: 1, alignItems: "center", gap: 7, paddingVertical: 4 }}>
-            <View style={{ width: 58, height: 58, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: i === 0 ? c.brand : c.sheet }}><Icon size={25} color={i === 0 ? c.onBrand : c.brandInk} /></View>
+            <View style={{ width: 56, height: 56, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: i === 0 ? c.brand : c.panel, boxShadow: c.panelShadow }}><Icon size={25} color={i === 0 ? c.onBrand : c.brandInk} /></View>
             <Txt size="small" w="medium" numberOfLines={1}>{label}</Txt>
           </Pressable>
         ))}
@@ -167,23 +167,25 @@ function TodaySum({ today, salesCount }: { today: ProfitLoss; salesCount: number
   const loss = today.net_profit.startsWith("-");
   const row = (label: string, value: string, sign = "") => (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 5 }}>
-      <Txt style={{ color: c.onHero2 }}>{label}</Txt>
-      <Txt num w="semibold" style={{ color: c.onHero }}>{!isZero(value) && sign}{money(value)}</Txt>
+      <Txt tone="ink2">{label}</Txt>
+      <Txt num w="semibold">{!isZero(value) && sign}{money(value)}</Txt>
     </View>
   );
   return (
-    <View style={{ marginHorizontal: 16, borderRadius: 26, backgroundColor: c.hero, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 14 }}>
+    <Group>
+      <View style={{ paddingHorizontal: 18, paddingTop: 14, paddingBottom: 8, backgroundColor: loss ? c.khataSoft : c.greenSoft }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Txt w="medium" style={{ color: c.onHero2 }}>{t(loss ? "home.net.loss" : "home.net")}</Txt>
-        <View style={{ backgroundColor: c.heroLine, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 2 }}><Txt size="small" w="medium" style={{ color: c.onHero }}>{t(vat ? "home.sales_count.vat" : "home.sales_count", { count: salesCount })}</Txt></View>
+        <Txt w="medium">{t(loss ? "home.net.loss" : "home.net")}</Txt>
+        <Txt size="small" tone="ink2">{t(vat ? "home.sales_count.vat" : "home.sales_count", { count: salesCount })}</Txt>
       </View>
-      <Txt num size="hero" w="bold" numberOfLines={1} adjustsFontSizeToFit style={{ color: loss ? c.heroRed : c.heroGreen }}>{money(today.net_profit.replace("-", ""))}</Txt>
-      <View style={{ borderTopWidth: 1, borderColor: c.heroLine, marginTop: 10, paddingTop: 8 }}>
+      <Txt num size="hero" w="bold" numberOfLines={1} adjustsFontSizeToFit style={{ color: loss ? c.khata : c.greenDeep }}>{money(today.net_profit.replace("-", ""))}</Txt>
+      </View>
+      <View style={{ paddingHorizontal: 18, paddingVertical: 8 }}>
         {row(t("home.sales"), today.net_sales)}
         {row(t("home.cost"), today.cost_of_goods, "−")}
         {row(t("home.expenses"), costs, "−")}
       </View>
-    </View>
+    </Group>
   );
 }
 
@@ -205,7 +207,7 @@ function DailyChart({ days }: { days: Daily[] }) {
       <View style={{ flexDirection: "row", height: 112, marginTop: 14, marginHorizontal: -2 }}>
         {days.map((d, i) => (
           <Pressable key={d.date} accessibilityRole="button" accessibilityLabel={`${day(d.date)}: ${money(d.net_sales)}`} onPress={() => setChosen(i)} style={{ flex: 1, justifyContent: "flex-end", paddingHorizontal: 2.5 }}>
-            <View style={{ height: Math.max(5, (Number(d.net_sales) / top) * 112), backgroundColor: i === chosen ? c.brand : c.sunk, borderRadius: 6 }} />
+            <View style={{ height: Math.max(5, (Number(d.net_sales) / top) * 112), backgroundColor: i === chosen ? c.brand : c.line, borderRadius: 5 }} />
           </Pressable>
         ))}
       </View>

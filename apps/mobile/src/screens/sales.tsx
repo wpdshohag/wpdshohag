@@ -7,6 +7,7 @@ import { dhakaDate } from "@web/date";
 import { compareQuantity, fromPaisa, isZero, paisa, parseNumber, sumQuantity } from "@web/money";
 import type { StringKey } from "@web/strings";
 import { api, ApiError } from "../api";
+import { BelowBar } from "../glass";
 import { useI18n } from "../i18n";
 import { useList } from "../list";
 import type { Props } from "../nav";
@@ -15,7 +16,7 @@ import { newClientId, useOnline, useQueue, useSave, useSession } from "../sessio
 import { Sheet } from "../sheet";
 import { useShopLogo } from "../shop-logo";
 import { putQueued, queuedSale, removeQueued, type QueuedSale } from "../store";
-import { useTheme } from "../theme";
+import { radius, useTheme } from "../theme";
 import { announceQueue, syncQueue } from "../till";
 import { Avatar, Button, Choice, Empty, ErrorNote, Field, Group, IconTile, LoadError, Loading, NumberField, Note, Page, Row, SearchBox, Tag, Txt, useMethodOptions, useSettled, useToast } from "../ui";
 
@@ -30,13 +31,13 @@ export function SalesScreen({ route, navigation }: Props<"Sales">) {
   const query = useSettled(search);
   const { query: list, rows, meta, more, pulled, pull } = useList<SaleRow>(["sales"], "sales", { search: query, status });
   return (
-    <View style={{ flex: 1, backgroundColor: c.page }}>
-      <SearchBox value={search} onChange={setSearch} placeholder={t("sales.search")} style={{ marginHorizontal: 16, marginVertical: 12 }} />
+    <BelowBar>
+      <SearchBox value={search} onChange={setSearch} placeholder={t("sales.search")} style={{ marginHorizontal: 12, marginBottom: 12 }} />
       <View style={{ paddingBottom: 8 }}>
         <Choice<Status> slide value={status} onChange={setStatus} options={[{ value: "", label: t("common.all") }, { value: "due", label: t("sales.due") }, { value: "returned", label: t("sales.returned") }, { value: "reversed", label: t("sales.reversed") }, ...(can("reverse_sale") ? [{ value: "review" as const, label: t("sales.review") }] : [])]} />
       </View>
       {list.error && !list.data ? <LoadError error={list.error} retry={() => list.refetch()} /> : !list.data ? <Loading /> : (
-        <FlatList contentContainerStyle={{ paddingHorizontal: 16 }} data={rows} keyExtractor={(sale) => sale.id} onEndReached={more} onEndReachedThreshold={0.6} keyboardShouldPersistTaps="handled"
+        <FlatList contentContainerStyle={{ paddingHorizontal: 12 }} data={rows} keyExtractor={(sale) => sale.id} onEndReached={more} onEndReachedThreshold={0.6} keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={pulled} onRefresh={() => void pull()} colors={[c.brand]} progressBackgroundColor={c.sheet} />}
           ListEmptyComponent={meta?.total === 0 && !query && !status ? <Empty title={t("sales.empty")} hint={t("sales.empty.hint")} /> : <Empty title={t("common.nothing")} hint={t("common.nothing.hint")} />}
           ListFooterComponent={<View style={{ height: 48 }}>{list.isFetchingNextPage && <ActivityIndicator color={c.brand} />}</View>}
@@ -62,7 +63,7 @@ export function SalesScreen({ route, navigation }: Props<"Sales">) {
             );
           }} />
       )}
-    </View>
+    </BelowBar>
   );
 }
 
@@ -116,7 +117,7 @@ export function SaleScreen({ route, navigation }: Props<"Sale">) {
         {local && <Note>{`${t("offline.pending")}: ${t("offline.number.hint")}`}</Note>}
         {sale.synced_at && sale.flags.length === 0 && <Tag>{t("offline.tag")}</Tag>}
         {sale.flags.length > 0 && (
-          <View style={{ backgroundColor: c.amberSoft, borderRadius: 20, padding: 16, gap: 8 }}>
+          <View style={{ backgroundColor: c.amberSoft, borderRadius: radius.lg, padding: 16, gap: 8 }}>
             <Txt w="semibold">{t("flag.title")}</Txt>
             {sale.flags.map((flag, i) => <Txt key={i}>{flagText(flag)}</Txt>)}
             {sale.reviewed_at ? <Txt tone="ink2">{t("flag.reviewed")}, {day(sale.reviewed_at)}</Txt> : can("reverse_sale") && <Button label={t("flag.review")} busy={review.isPending} onPress={() => review.mutate()} style={{ alignSelf: "flex-start" }} />}
@@ -124,7 +125,7 @@ export function SaleScreen({ route, navigation }: Props<"Sale">) {
           </View>
         )}
         {/* Paper stays white in the dark theme too. */}
-        <View style={{ backgroundColor: "#fff", borderRadius: 20, paddingHorizontal: 20, paddingVertical: 24 }}>
+        <View style={{ backgroundColor: "#fff", borderRadius: radius.md, boxShadow: c.panelShadow, paddingHorizontal: 20, paddingVertical: 24 }}>
           <View style={{ alignItems: "center", paddingBottom: 12 }}>
             {logo && <Image source={{ uri: logo }} resizeMode="contain" fadeDuration={0} style={{ width: 176, height: 64, marginBottom: 8 }} />}
             <Txt size="title" w="bold" style={[ink, { textAlign: "center" }]}>{sale.shop.name}</Txt>

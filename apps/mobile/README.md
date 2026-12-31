@@ -18,6 +18,8 @@ Only on the website: purchases, suppliers, expenses, cash book, reports, staff, 
 - **Offline.** Same protocol as the website: [offline-sync.md](../docs/offline-sync.md). Copies and unsent sales are in SQLite in the app's private folder, which Android does not back up.
   Someone with unsent sales cannot sign out.
 - **Numbers and dates** are written by `src/format.ts`, because Android's own formatting differs from phone to phone. A test compares it with the browser's.
+- **Look.** The same as the website's ([How it looks](../README.md)): `src/theme.tsx` holds the values of `globals.css`, `src/glass.tsx` the floor and the frosted glass, `src/frame.tsx`
+  the bars over every screen. What a bar blurs stands in `Behind`, never the glass itself. Android 11 and older, and phones with 3 GB of memory or less, get the same shapes without the blur.
 - **No `android/` folder is committed.** `app.config.ts` is the source, and `expo prebuild` writes the folder.
 - **Two copies, two application IDs.** The APK from the website is `com.floeb.dokanos.app`. With `DOKAN_STORE=play` the build is `com.floeb.khatapati`, for Google Play.
   Play signs with a key of its own, so its copy could never update the website's one anyway. Play's rules also forbid an app to bring its own updates or to lead people

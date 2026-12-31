@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Linking, Modal, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useI18n } from "./i18n";
-import { useTheme } from "./theme";
+import { radius, useTheme } from "./theme";
 import { Button, IconButton, Txt } from "./ui";
 
 const TYPES: BarcodeType[] = ["ean13", "ean8", "upc_a", "upc_e", "code128", "code39", "code93", "itf14", "codabar", "qr"];
@@ -63,7 +63,7 @@ export function ScanButton({ onCode, message, stay }: { onCode: (code: string) =
   const [open, setOpen] = useState(false);
   return (
     <>
-      <IconButton label={t("pos.scan")} onPress={() => setOpen(true)} style={{ width: 54, height: 54, borderRadius: 16, backgroundColor: c.sheet }}><ScanBarcode size={24} color={c.ink} /></IconButton>
+      <IconButton label={t("pos.scan")} onPress={() => setOpen(true)} style={{ width: 54, height: 54, borderRadius: radius.md, borderWidth: 1.5, borderColor: c.lineStrong, backgroundColor: c.sheet }}><ScanBarcode size={24} color={c.ink} /></IconButton>
       {open && <Scanner message={message} onClose={() => setOpen(false)} onCode={(code) => { if (!stay) setOpen(false); onCode(code); }} />}
     </>
   );

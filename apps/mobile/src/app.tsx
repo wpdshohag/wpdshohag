@@ -21,6 +21,7 @@ import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from "reac
 import type { StringKey } from "@web/strings";
 import { ApiError, hasToken, watchToken } from "./api";
 import { I18nProvider, useI18n } from "./i18n";
+import { GlassTabs, PageFrame, TabFrame, TabTargets } from "./frame";
 import { useGo, type Screens, type Tabs } from "./nav";
 import { AuthFlow, DeleteAccountScreen, FirstPasswordScreen, GoogleScreen, InvitationScreen, PasswordScreen, SetupScreen } from "./screens/auth";
 import { BillScreen } from "./screens/bill";
@@ -33,7 +34,7 @@ import { CancelSaleScreen, ReturnScreen, SaleScreen, SalesScreen, WaitingScreen 
 import { ProfileScreen } from "./screens/profile";
 import { SellScreen } from "./screens/sell";
 import { SessionProvider, useMe, useOfflineKeeper, useOnline, useQueue, useSession } from "./session";
-import { ThemeProvider, fonts, useTheme } from "./theme";
+import { ThemeProvider, useTheme } from "./theme";
 import { TillProvider } from "./till-cart";
 import { LoadError, Loading, ToastProvider, Txt, useToast } from "./ui";
 
@@ -90,8 +91,8 @@ function Shop() {
   return (
     <TillProvider key={`${place.shopId}:${place.branchId}`}>
       <NavigationContainer theme={{ ...DefaultTheme, dark: isDark, colors: { primary: c.brandInk, background: c.page, card: c.sheet, text: c.ink, border: c.line, notification: c.brand } }}>
-        <Stack.Navigator screenOptions={{ headerTitleStyle: { fontFamily: fonts.bold, fontSize: 20 }, headerTintColor: c.ink, headerShadowVisible: false, headerStyle: { backgroundColor: c.page }, animation: "slide_from_right" }}>
-          <Stack.Screen name="Main" component={Main} options={{ headerShown: false }} />
+        <Stack.Navigator screenOptions={{ headerShown: false, animation: "slide_from_right" }} screenLayout={(page) => (page.route.name === "Main" ? page.children : <PageFrame {...page} />)}>
+          <Stack.Screen name="Main" component={Main} />
           <Stack.Screen name="Bill" component={BillScreen} options={title("pos.cart")} />
           <Stack.Screen name="Pay" component={PayScreen} options={title("pos.pay")} />
           <Stack.Screen name="Done" component={DoneScreen} options={{ title: "", headerBackVisible: false, animation: "fade" }} />
@@ -130,17 +131,15 @@ function Main() {
       {notice && <NoticeBar {...notice} />}
       {/* The line takes the place under the clock, so the screens below it need no space there. */}
       <SafeAreaInsetsContext.Provider value={notice ? { ...insets, top: 0 } : insets}>
-        <Tab.Navigator screenOptions={{
-          headerShown: false, tabBarActiveTintColor: c.brandInk, tabBarInactiveTintColor: c.ink3, tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 20 }, tabBarHideOnKeyboard: true, tabBarLabelPosition: "below-icon",
-          tabBarStyle: { backgroundColor: c.sheet, borderTopWidth: 0, elevation: 16, shadowColor: "#000", shadowOpacity: 0.07, shadowRadius: 14, height: 68 + insets.bottom, paddingTop: 7 }, tabBarAllowFontScaling: false,
-          tabBarButton: ({ ref: _, href: __, ...props }) => <Pressable {...props} android_ripple={{ color: c.ripple, borderless: true, radius: 44 }} />,
-        }}>
+        <TabTargets>
+        <Tab.Navigator screenOptions={{ headerShown: false }} screenLayout={(page) => <TabFrame {...page} />} tabBar={(props) => <GlassTabs {...props} />}>
           <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarButtonTestID: "tab-Home", title: t("nav.home.short"), tabBarIcon: ({ color }) => <House size={23} color={color} /> }} />
           {can("collect_due") && <Tab.Screen name="Baki" component={BakiScreen} options={{ tabBarButtonTestID: "tab-Baki", title: t("nav.customers.short"), tabBarIcon: ({ color }) => <BookUser size={23} color={color} /> }} />}
-          {can("sell") && <Tab.Screen name="Sell" component={SellScreen} options={{ tabBarButtonTestID: "tab-Sell", title: t("nav.pos.short"), tabBarIcon: () => <View style={{ backgroundColor: c.brand, borderRadius: 30, borderWidth: 5, borderColor: c.sheet, width: 60, height: 60, marginTop: -32, alignItems: "center", justifyContent: "center" }}><ShoppingBasket size={24} color={c.onBrand} /></View> }} />}
+          {can("sell") && <Tab.Screen name="Sell" component={SellScreen} options={{ tabBarButtonTestID: "tab-Sell", title: t("nav.pos.short"), tabBarIcon: () => <View style={{ backgroundColor: c.brand, borderRadius: 25, width: 50, height: 50, marginTop: -24, alignItems: "center", justifyContent: "center", boxShadow: "0 6px 14px -4px rgba(168,64,0,0.6)" }}><ShoppingBasket size={24} color={c.onBrand} /></View> }} />}
           <Tab.Screen name="Products" component={ProductsScreen} options={{ tabBarButtonTestID: "tab-Products", title: t("nav.products.short"), tabBarIcon: ({ color }) => <PackageIcon size={23} color={color} /> }} />
-          <Tab.Screen name="More" component={MoreScreen} options={{ tabBarButtonTestID: "tab-More", title: t("nav.more"), tabBarBadge: newer ? "" : undefined, tabBarBadgeStyle: { backgroundColor: c.brand, minWidth: 10, maxHeight: 10 }, tabBarIcon: ({ color }) => <Menu size={23} color={color} /> }} />
+          <Tab.Screen name="More" component={MoreScreen} options={{ tabBarButtonTestID: "tab-More", title: t("nav.more"), tabBarBadge: newer ? "" : undefined, tabBarIcon: ({ color }) => <Menu size={23} color={color} /> }} />
         </Tab.Navigator>
+        </TabTargets>
       </SafeAreaInsetsContext.Provider>
     </View>
   );

@@ -14,7 +14,8 @@ import { parseNumber } from "@web/money";
 import type { StringKey } from "@web/strings";
 import { ApiError } from "./api";
 import { useI18n } from "./i18n";
-import { fonts, tints, useTheme, type Weight } from "./theme";
+import { useEdges, EdgesProvider } from "./glass";
+import { fonts, radius, tints, useTheme, type Weight } from "./theme";
 
 /** Sizes and line heights. Bangla letters reach higher and lower than Latin ones, so lines are open. */
 const sizes = { small: [14, 20], body: [16, 24], large: [18, 26], title: [22, 31], figure: [27, 36], total: [36, 47], hero: [44, 58] } as const;
@@ -30,12 +31,12 @@ export function Button({ label, look = "plain", busy, icon, large, style, disabl
   const { c } = useTheme();
   const { t } = useI18n();
   const off = busy || disabled;
-  const back = off && !busy && look !== "quiet" ? c.sunk : { primary: c.brand, plain: c.sunk, danger: c.khata, quiet: "transparent" }[look];
+  const back = off && !busy && look !== "quiet" ? c.sunk : { primary: c.brand, plain: c.sheet, danger: c.khata, quiet: "transparent" }[look];
   const ink = off && !busy ? "ink3" : ({ primary: "onBrand", plain: "ink", danger: "sheet", quiet: "brandInk" } as const)[look];
   return (
-    <View style={[styles.clip, { borderRadius: large ? 18 : 14 }, busy && { opacity: 0.6 }, style]}>
+    <View style={[styles.clip, { borderRadius: radius.md }, look === "plain" && { borderWidth: 1, borderColor: c.lineStrong }, busy && { opacity: 0.6 }, style]}>
       <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!off, busy }} android_ripple={{ color: c.ripple }} {...rest} disabled={off}
-        style={[styles.button, { backgroundColor: back, minHeight: large ? 58 : 48 }]}>
+        style={[styles.button, { backgroundColor: back, minHeight: large ? 56 : 46 }]}>
         {icon}
         <Txt size={large ? "large" : "body"} w={look === "primary" || look === "danger" ? "semibold" : "medium"} tone={ink} style={{ textAlign: "center", flexShrink: 1 }}>
           {busy ? t("common.saving") : label}
@@ -45,10 +46,14 @@ export function Button({ label, look = "plain", busy, icon, large, style, disabl
   );
 }
 
-/** Lines that belong together, on one white panel. */
-export function Group({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+/** The shape of one panel on the floor of the shop. */
+export function usePanel() {
   const { c } = useTheme();
-  return <View style={[styles.group, { backgroundColor: c.sheet }, style]}>{children}</View>;
+  return { borderRadius: radius.lg, borderWidth: 1, borderColor: c.panelEdge, backgroundColor: c.panel, boxShadow: c.panelShadow } as const;
+}
+/** Lines that belong together, on one panel. */
+export function Group({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[styles.group, usePanel(), style]}>{children}</View>;
 }
 
 /** The first letter of a name in its own colour, so a face-less list can still be scanned. */
@@ -75,7 +80,7 @@ export function IconTile({ children, tone = "neutral", size = 44 }: { children: 
 export function Row({ onPress, children, style, first, last, ...rest }: Omit<PressableProps, "style" | "children"> & { children: ReactNode; style?: StyleProp<ViewStyle>; first?: boolean; last?: boolean }) {
   const { c } = useTheme();
   return (
-    <View style={[{ backgroundColor: c.sheet, overflow: "hidden" }, first && styles.first, last && styles.last]}>
+    <View style={[(first !== undefined) && { backgroundColor: c.panel }, { overflow: "hidden" }, first && styles.first, last && styles.last]}>
       <Pressable accessibilityRole={onPress ? "button" : undefined} android_ripple={onPress ? { color: c.ripple } : undefined} onPress={onPress} disabled={!onPress} {...rest} style={[styles.row, style]}>
         {children}
       </Pressable>
@@ -101,7 +106,7 @@ export function Input({ value, onChange, bad, big, style, onFocus, onBlur, selec
   return (
     <TextInput {...rest} ref={box} value={value} onChangeText={onChange} onFocus={(e) => { setFocused(true); if (selectTextOnFocus && value) box.current?.setSelection?.(0, value.length); onFocus?.(e); }} onBlur={(e) => { setFocused(false); onBlur?.(e); }}
       placeholderTextColor={c.ink3} selectionColor={c.brand} cursorColor={c.brand} keyboardAppearance={isDark ? "dark" : "light"} maxFontSizeMultiplier={1.4}
-      style={[styles.input, { backgroundColor: c.sheet, color: c.ink, borderColor: bad ? c.khata : focused ? c.brand : "transparent", fontFamily: fonts[big ? "semibold" : "regular"], fontSize: big ? 30 : 17, minHeight: big ? 72 : 54, minWidth: 0 }, style]} />
+      style={[styles.input, { backgroundColor: c.sheet, color: c.ink, borderColor: bad ? c.khata : focused ? c.brand : c.lineStrong, outlineStyle: "none" as never, fontFamily: fonts[big ? "semibold" : "regular"], fontSize: big ? 30 : 17, minHeight: big ? 72 : 54, minWidth: 0 }, style]} />
   );
 }
 
@@ -134,9 +139,9 @@ export function Choice<T extends string>({ label, value, options, onChange, slid
   const buttons = options.map((option) => {
     const chosen = option.value === value;
     return (
-      <View key={option.value} style={[{ borderRadius: option.icon ? 16 : 22, overflow: "hidden" }, option.icon && { flexGrow: 1, flexBasis: "44%" }]}>
+      <View key={option.value} style={[{ borderRadius: radius.md, overflow: "hidden" }, option.icon && { flexGrow: 1, flexBasis: "44%" }]}>
         <Pressable accessibilityRole="radio" accessibilityState={{ checked: chosen }} android_ripple={{ color: c.ripple }} onPress={() => onChange(option.value)}
-          style={[styles.chip, option.icon && styles.tile, { backgroundColor: chosen ? c.ink : c.sheet }]}>
+          style={[styles.chip, option.icon && styles.tile, { backgroundColor: chosen ? c.ink : c.panel }]}>
           {option.icon?.(chosen ? c.page : c.ink2)}
           <Txt w={chosen ? "semibold" : "medium"} style={{ color: chosen ? c.page : c.ink }}>{option.label}</Txt>
         </Pressable>
@@ -164,7 +169,7 @@ export function DayChoice({ label, value, onChange }: { label: string; value: st
 export function Tag({ tone = "neutral", children }: { tone?: "neutral" | "khata" | "amber" | "green"; children: string }) {
   const { c } = useTheme();
   const back = { neutral: c.sunk, khata: c.khataSoft, amber: c.amberSoft, green: c.greenSoft }[tone];
-  return <View style={{ backgroundColor: back, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 1, alignSelf: "flex-start" }}><Txt size="small" w="medium" tone={tone === "neutral" ? "ink2" : tone}>{children}</Txt></View>;
+  return <View style={{ backgroundColor: back, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 1, alignSelf: "flex-start" }}><Txt size="small" w="medium" tone={tone === "neutral" ? "ink2" : tone}>{children}</Txt></View>;
 }
 
 export function ErrorNote({ error }: { error: unknown }) {
@@ -187,12 +192,13 @@ export function Note({ tone = "amber", children }: { tone?: "amber" | "green"; c
 
 export function Loading() {
   const { c } = useTheme();
-  return <View accessibilityState={{ busy: true }} style={{ padding: 48, alignItems: "center" }}><ActivityIndicator size="large" color={c.brand} /></View>;
+  return <View accessibilityState={{ busy: true }} style={{ padding: 48, paddingTop: useEdges().top + 48, alignItems: "center" }}><ActivityIndicator size="large" color={c.brand} /></View>;
 }
 
 export function LoadError({ error, retry }: { error: unknown; retry: () => void }) {
   const { errorText, t } = useI18n();
-  return <View style={{ padding: 20, gap: 16 }}><Txt size="large" w="medium">{errorText(error)}</Txt><Button label={t("common.retry")} onPress={retry} style={{ alignSelf: "flex-start" }} /></View>;
+  const { top } = useEdges();
+  return <View style={{ padding: 20, paddingTop: top + 20, gap: 16 }}><Txt size="large" w="medium">{errorText(error)}</Txt><Button label={t("common.retry")} onPress={retry} style={{ alignSelf: "flex-start" }} /></View>;
 }
 
 export function Empty({ title, hint, children }: { title: string; hint: string; children?: ReactNode }) {
@@ -229,19 +235,19 @@ export function Line({ label, value, tone = "ink", last, onPress }: { label: str
 /** A page that scrolls and keeps its main button above the keyboard. */
 export function Page({ children, footer, refresh, padded }: { children: ReactNode; footer?: ReactNode; refresh?: { busy: boolean; run: () => void }; padded?: boolean }) {
   const { c } = useTheme();
-  const insets = useSafeAreaInsets();
+  const { top, bottom } = useEdges();
   return (
-    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={insets.top + 56} style={{ flex: 1, backgroundColor: c.page }}>
-      <ScrollView keyboardShouldPersistTaps="handled" refreshControl={refresh && <RefreshControl refreshing={refresh.busy} onRefresh={refresh.run} colors={[c.brand]} progressBackgroundColor={c.sheet} />}
-        contentContainerStyle={[{ paddingBottom: footer ? 20 : insets.bottom + 24 }, padded && { padding: 16, gap: 20 }]}>
-        {children}
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" refreshControl={refresh && <RefreshControl refreshing={refresh.busy} onRefresh={refresh.run} colors={[c.brand]} progressBackgroundColor={c.sheet} progressViewOffset={top} />}
+        contentContainerStyle={[padded && { paddingHorizontal: 16, gap: 20 }, { paddingTop: top + (padded ? 6 : 0), paddingBottom: footer ? 20 : bottom }]}>
+        <EdgesProvider value={{ top: 0, bottom: 0 }}>{children}</EdgesProvider>
       </ScrollView>
       {footer && <Footer>{footer}</Footer>}
     </KeyboardAvoidingView>
   );
 }
 /** An open keyboard covers the phone's own buttons, so no space has to be left for them. */
-function useKeyboardOpen() {
+export function useKeyboardOpen() {
   const [open, setOpen] = useState(() => Keyboard.isVisible());
   useEffect(() => {
     const events = [Keyboard.addListener("keyboardDidShow", () => setOpen(true)), Keyboard.addListener("keyboardDidHide", () => setOpen(false))];
@@ -253,7 +259,7 @@ export function Footer({ children }: { children: ReactNode }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const typing = useKeyboardOpen();
-  return <View style={{ gap: 12, paddingHorizontal: 16, paddingTop: 14, paddingBottom: (typing ? 0 : insets.bottom) + 14, backgroundColor: c.sheet, borderTopLeftRadius: 24, borderTopRightRadius: 24, elevation: 12, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 16 }}>{children}</View>;
+  return <View style={{ gap: 12, paddingHorizontal: 16, paddingTop: 14, paddingBottom: (typing ? 0 : insets.bottom) + 14, backgroundColor: c.glassSolid, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderTopWidth: 1, borderColor: c.glassEdge, boxShadow: "0 -10px 28px -16px rgba(23,25,28,0.35)" }}>{children}</View>;
 }
 
 export function SearchBox({ value, onChange, placeholder, onSubmit, style }: { value: string; onChange: (value: string) => void; placeholder: string; onSubmit?: () => void; style?: StyleProp<ViewStyle> }) {
@@ -304,8 +310,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <Toasts value={show}>
       {children}
       {message && (
-        <View pointerEvents="none" style={{ position: "absolute", left: 16, right: 16, bottom: insets.bottom + 84, alignItems: "center" }}>
-          <View accessibilityLiveRegion="polite" style={{ backgroundColor: c.ink, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 12, elevation: 6 }}><Txt w="medium" style={{ color: c.page }}>{message}</Txt></View>
+        <View pointerEvents="none" style={{ position: "absolute", left: 16, right: 16, bottom: insets.bottom + 92, alignItems: "center" }}>
+          <View accessibilityLiveRegion="polite" style={{ backgroundColor: c.ink, borderRadius: radius.md, paddingHorizontal: 18, paddingVertical: 12, boxShadow: c.glassShadow }}><Txt w="medium" style={{ color: c.page }}>{message}</Txt></View>
         </View>
       )}
     </Toasts>
@@ -314,14 +320,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   clip: { overflow: "hidden" },
-  group: { marginHorizontal: 16, borderRadius: 20, overflow: "hidden" },
-  first: { borderTopLeftRadius: 20, borderTopRightRadius: 20 },
-  last: { borderBottomLeftRadius: 20, borderBottomRightRadius: 20 },
+  group: { marginHorizontal: 12, overflow: "hidden" },
+  first: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
+  last: { borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg },
   button: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 68, paddingHorizontal: 16, paddingVertical: 10 },
   icon: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  input: { borderWidth: 2, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 8 },
-  chip: { minHeight: 44, paddingHorizontal: 17, justifyContent: "center" },
+  input: { borderWidth: 1.5, borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 8 },
+  chip: { minHeight: 44, paddingHorizontal: 16, justifyContent: "center" },
   tile: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "flex-start", gap: 10 },
-  note: { flexDirection: "row", gap: 10, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 },
+  note: { flexDirection: "row", gap: 10, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12 },
 });
